@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+ket_qua/
+lich_su.db
+lich_su.db-journal
+config.yaml
+dong_goi/dist/
+dong_goi/build/

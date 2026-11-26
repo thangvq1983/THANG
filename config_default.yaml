@@ -1,0 +1,241 @@
+# ==========================================================================
+#  CẤU HÌNH BINANCE FUTURES SCANNER
+#  - config_default.yaml: giá trị mặc định của phiên bản (bị thay mỗi lần nâng cấp, KHÔNG sửa file này)
+#  - config.yaml: thiết lập của bạn (tự tạo ở lần chạy đầu, giữ nguyên khi nâng cấp). Chỉ cần giữ trong
+#    config.yaml những dòng bạn muốn đổi; dòng nào thiếu sẽ lấy theo config_default.yaml.
+#  Sửa xong lưu file (UTF-8). Ứng dụng đọc lại cấu hình ở mỗi lượt quét.
+# ==========================================================================
+
+# ---------------- Ứng dụng (app.py / biểu tượng trên Desktop) ----------------
+app:
+  port: 8686               # địa chỉ http://127.0.0.1:8686
+  open_browser: true       # tự mở trình duyệt khi khởi động
+  scan_on_start: true      # quét ngay khi mở ứng dụng
+  auto_scan: true          # bật sẵn chế độ tự động quét (chu kỳ = watch.interval_min)
+
+api:
+  base_url: https://fapi.binance.com   # API công khai, không cần key
+  timeout_s: 15            # thời gian chờ mỗi request (giây)
+  max_retries: 5           # số lần thử lại khi lỗi mạng / 429 / 5xx
+  max_workers: 4           # số luồng tải song song
+  weight_safety: 0.8       # chỉ dùng tối đa 80% hạn mức weight/phút của Binance
+
+# Danh sách cần quét: short = coin suy yếu (cân nhắc short), pump = coin sắp tăng mạnh (cân nhắc long)
+modes: [short, pump]
+
+# ---------------- BƯỚC 1: lọc ứng viên (danh sách SUY YẾU) ----------------
+candidates:
+  min_change_pct: 15               # % tăng giá 24h tối thiểu
+  min_quote_volume_usdt: 20000000  # khối lượng 24h tối thiểu (USDT) = 20 triệu
+  top_n: 30                        # giữ tối đa bao nhiêu coin tăng mạnh nhất
+  only_crypto: true                # bỏ qua hợp đồng không phải coin (cổ phiếu, hàng hoá...)
+  exclude_symbols: []              # ví dụ: [BTCDOMUSDT, XYZUSDT]
+
+# ---------------- BƯỚC 3: chấm điểm (danh sách SUY YẾU) ----------------
+scoring:
+  # Trọng số CỘNG ĐIỂM. Tổng trọng số được quy về thang 100.
+  # Mỗi tiêu chí cho điểm từ 0 đến đủ trọng số tuỳ mức độ.
+  weights:
+    funding_high: 15        # funding dương cao (long đông, đang trả phí)
+    oi_divergence: 20       # giá còn tăng/đi ngang nhưng OI giảm trong 4-8h
+    retail_vs_top: 15       # nhỏ lẻ nghiêng long, top trader giảm long
+    taker_fading: 10        # taker buy ratio giảm dần ở vùng đỉnh
+    rsi_overbought: 10      # RSI 1h/4h trên ngưỡng quá mua
+    rsi_divergence: 12      # phân kỳ RSI giảm (1h hoặc 4h)
+    upper_wick_volume: 10   # nến râu trên dài kèm khối lượng lớn
+    break_low_1h: 8         # giá đã thủng đáy gần nhất khung 1h
+
+  # Điểm TRỪ (trừ thẳng vào thang 100) + gắn cờ CẢNH BÁO
+  penalties:
+    funding_negative: 25    # funding âm: phe short đã đông -> nguy cơ short squeeze
+    price_oi_rising: 25     # giá và OI cùng tăng mạnh: dòng tiền mới vẫn vào
+    low_volume: 10          # khối lượng 24h thấp
+    new_listing: 15         # coin mới list
+
+  params:
+    funding_min_pct: 0.01        # funding (%/8h) bắt đầu được cộng điểm (0.01% là mức mặc định của sàn)
+    funding_high_pct: 0.05       # funding (%/8h) đạt điểm tối đa
+    funding_negative_full_pct: -0.05  # funding âm tới mức này thì trừ đủ điểm
+    flat_price_tolerance_pct: 1.0     # giá giảm ít hơn mức này vẫn coi là "đi ngang"
+    oi_drop_full_pct: 5          # OI giảm 5% trong 4-8h là đủ điểm
+    retail_long_ratio: 1.8       # L/S tài khoản toàn sàn >= 1.8 (~64% long) là nhỏ lẻ nghiêng long tối đa
+    top_lookback_h: 8            # so sánh L/S của top trader với đỉnh trong 8h gần nhất
+    top_drop_full_pct: 10        # top trader giảm long 10% so với đỉnh là đủ điểm
+    taker_recent_h: 3            # so trung bình taker ratio 3h gần nhất với 3h trước đó
+    taker_drop_full_pct: 25      # giảm 25% là đủ điểm
+    near_high_pct: 5             # cách đỉnh 24h <= 5% coi là "vùng đỉnh"
+    rsi_overbought: 75
+    divergence_lookback: 40      # số nến tìm phân kỳ
+    divergence_min_rsi: 65       # đỉnh RSI trước phải >= mức này
+    wick_lookback_candles: 3     # xét 3 nến đã đóng gần nhất
+    wick_ratio: 0.5              # râu trên >= 50% biên độ nến
+    wick_vs_body: 1.5            # râu trên >= 1.5 lần thân nến
+    wick_volume_mult: 1.5        # khối lượng >= 1.5 lần trung bình 20 nến = "khối lượng lớn"
+    price_oi_up_price_pct: 3     # giá tăng >= 3% trong 4h ...
+    price_oi_up_oi_pct: 5        # ... và OI tăng >= 5% trong 4h => cảnh báo
+    low_volume_usdt: 50000000    # dưới 50 triệu USDT/24h coi là khối lượng thấp
+    min_listing_days: 14         # list dưới 14 ngày coi là coin mới
+
+# ==========================================================================
+#  DANH SÁCH "SẮP TĂNG MẠNH" (cân nhắc long)
+# ==========================================================================
+pump:
+  candidates:
+    min_change_pct: -10              # chỉ xét coin có giá 24h từ -10% ...
+    max_change_pct: 15               # ... đến dưới +15% (coin đã tăng mạnh nằm ở danh sách suy yếu)
+    min_quote_volume_usdt: 20000000  # khối lượng 24h tối thiểu (USDT)
+    stage1_max: 300                  # tầng 1: chấm sơ bộ tối đa bao nhiêu coin (theo khối lượng lớn nhất)
+    stage2_n: 30                     # tầng 2: phân tích chi tiết bao nhiêu coin điểm sơ bộ cao nhất
+    min_prescore: 5                  # điểm sơ bộ tối thiểu để vào tầng 2
+
+  weights:
+    oi_build: 20            # OI tăng khi giá đi ngang (vị thế mới tích lũy)
+    short_fuel: 15          # funding âm / nhỏ lẻ nghiêng short (nhiên liệu short squeeze)
+    top_long_rising: 15     # top trader tăng long
+    taker_buy_rising: 10    # lực mua chủ động tăng
+    volume_surge: 10        # khối lượng 1h đột biến (nến xanh)
+    compression: 10         # biên độ co hẹp (Bollinger squeeze)
+    breakout: 12            # nến 1h phá đỉnh vùng tích lũy
+    rsi_momentum: 8         # RSI 1h tăng nhưng chưa quá mua
+
+  penalties:
+    crowded_long: 25        # funding dương cao: phe long đã đông
+    dump_oi_up: 25          # giá giảm trong khi OI tăng: phe short đang ép giá
+    already_moved: 15       # giá đã chạy mạnh trong 4h (dễ mua đuổi đỉnh)
+    rsi_overbought: 10      # RSI quá mua
+    low_volume: 10
+    new_listing: 15
+
+  params:
+    flat_price_pct: 3            # giá 4-8h thay đổi trong ±3% coi là đi ngang
+    early_move_pct: 6            # giá tăng tới 6% vẫn tính "mới nhích" (được 60% điểm OI)
+    oi_rise_full_pct: 8          # OI tăng 8% trong 4-8h là đủ điểm
+    funding_neg_full_pct: 0.03   # funding âm tới -0.03%/8h là đủ điểm
+    retail_short_ratio: 0.7      # L/S tài khoản <= 0.7 (~41% long) là nhỏ lẻ nghiêng short tối đa
+    top_lookback_h: 8
+    top_rise_full_pct: 10        # top trader tăng long 10% so với đáy 8h là đủ điểm
+    taker_recent_h: 3
+    taker_rise_full_pct: 25
+    vol_surge_min: 1.8           # khối lượng >= 1.8 lần TB20 mới tính đột biến
+    vol_surge_full: 4            # >= 4 lần là đủ điểm
+    squeeze_pct: 20              # độ rộng Bollinger thuộc nhóm 20% thấp nhất -> đang nén
+    breakout_lookback: 24        # phá đỉnh của 24 nến 1h trước đó
+    breakout_vol_mult: 1.5
+    rsi_max: 70
+    rsi_rise_min: 5              # RSI 1h tăng ít nhất 5 điểm trong 3 nến
+    funding_crowded_pct: 0.05    # funding >= 0.05%/8h: phe long đã đông
+    dump_price_pct: 3            # giá giảm >= 3% ...
+    dump_oi_pct: 5               # ... và OI tăng >= 5% trong 4h => cảnh báo
+    late_move_pct: 8             # giá tăng >= 8% trong 4h: đã chạy
+    rsi_overbought: 75
+    low_volume_usdt: 50000000
+    min_listing_days: 14
+
+  alert_score: 65          # (--watch) báo khi có coin MỚI vượt ngưỡng này
+  review_min_score: 60     # (review) ngưỡng điểm tín hiệu
+
+# ==========================================================================
+#  NGUỒN DỮ LIỆU BỔ SUNG (ngoài chỉ số futures của Binance)
+#  Đây là ĐIỂM CỘNG THÊM chồng lên điểm gốc (tối đa vẫn là 100). Nguồn nào lỗi/bị chặn thì tự bỏ qua.
+# ==========================================================================
+extras:
+  enabled: true
+  okx: true                     # funding + OI của OKX
+  bybit: true                   # funding + OI của Bybit
+  spot: true                    # khối lượng & lực mua chủ động trên spot Binance
+  spot_base_url: https://data-api.binance.vision   # tên miền dữ liệu thị trường spot công khai của Binance
+  orderbook: true               # sổ lệnh futures (thêm 1 request weight 5/coin)
+  binance_announcements: true   # thông báo niêm yết / hủy niêm yết / nhãn Monitoring (API web không chính thức)
+  announce_days: 7              # xét thông báo trong 7 ngày gần nhất
+  upbit: true                   # coin mới lên sàn KRW của Upbit + cờ cảnh báo của Upbit
+  upbit_new_days: 3             # coin xuất hiện trên Upbit KRW trong 3 ngày gần nhất = "mới niêm yết"
+  liquidations: true            # nghe luồng thanh lý theo thời gian thực (hữu ích nhất khi chạy --watch)
+  liquidation_ws_url: wss://fstream.binance.com/market/stream?streams=!forceOrder@arr
+  unlock_file: lich_mo_khoa.csv # lịch mở khóa token do bạn tự điền (xem README)
+  coingecko_global_url: https://api.coingecko.com/api/v3/global
+  fear_greed_url: https://api.alternative.me/fng/
+
+  short_bonus:                  # điểm cộng thêm cho danh sách SUY YẾU
+    btc_weak: 8                 # BTC đang giảm
+    perp_led: 8                 # cú tăng chủ yếu do futures (spot yếu / không có spot)
+    multi_ex_funding: 6         # funding OKX/Bybit cũng dương cao
+    orderbook_ask_heavy: 5      # sổ lệnh lệch về phía bán
+    basis_premium: 4            # giá futures cao hơn giá chỉ số
+    long_liquidations: 6        # long đang bị thanh lý hàng loạt
+    leverage_crowd: 5           # OI lớn so với vốn hóa + funding dương
+    bearish_event: 10           # sắp mở khóa / hủy niêm yết / nhãn Monitoring / cảnh báo Upbit
+  short_penalties:
+    btc_strong_up: 15           # BTC đang tăng mạnh
+    bullish_event: 20           # có tin niêm yết mới (Binance spot, Upbit) – CỜ ĐỎ
+    short_squeeze_live: 10      # short đang bị thanh lý hàng loạt – CỜ ĐỎ
+
+  pump_bonus:                   # điểm cộng thêm cho danh sách SẮP TĂNG
+    btc_strong: 8               # BTC đang tăng
+    spot_led: 8                 # spot mua thật
+    multi_ex_short_fuel: 6      # funding OKX/Bybit cũng âm
+    orderbook_bid_heavy: 5      # sổ lệnh lệch về phía mua
+    basis_discount: 4           # giá futures thấp hơn giá chỉ số
+    short_liquidations: 6       # short bắt đầu bị thanh lý
+    leverage_crowd: 5           # OI lớn so với vốn hóa + funding âm
+    bullish_event: 10           # tin niêm yết mới (Binance spot, Upbit KRW)
+  pump_penalties:
+    btc_weak: 15                # BTC đang giảm
+    bearish_event: 20           # sắp mở khóa / hủy niêm yết / Monitoring / cảnh báo Upbit – CỜ ĐỎ
+    long_liquidations_live: 10  # long đang bị thanh lý hàng loạt (giá đang bị xả)
+
+  params:
+    btc_strong_pct: 3           # BTC thay đổi >= 3%/24h coi là "mạnh"
+    perp_led_ratio: 0.25        # KL spot < 25% KL futures => cú tăng do futures
+    spot_led_ratio: 0.5         # KL spot >= 50% KL futures => spot tham gia mạnh
+    depth_pct: 2                # xét sổ lệnh trong ±2% quanh giá
+    ob_imbalance_min: 0.15      # chênh lệch mua/bán >= 15% mới tính
+    ob_imbalance_full: 0.4      # >= 40% là đủ điểm
+    basis_min_pct: 0.05
+    basis_full_pct: 0.3
+    oi_mcap_high_pct: 10        # OI >= 10% vốn hóa lưu hành = đòn bẩy cao
+    liq_window_h: 1             # xét thanh lý trong 1 giờ gần nhất
+    liq_min_usd: 50000          # tổng thanh lý một phía >= 50K USD mới tính
+    liq_full_usd: 500000        # >= 500K USD là đủ điểm
+    unlock_days: 7              # xét lịch mở khóa trong 7 ngày tới
+    unlock_min_pct: 1           # mở khóa >= 1% lượng lưu hành mới tính
+    unlock_full_pct: 3          # >= 3% là đủ điểm
+
+# ==========================================================================
+#  KẾ HOẠCH VÀO LỆNH (vùng vào, SL, TP) – tính theo ATR 14 nến 1h và các đỉnh/đáy gần nhất
+# ==========================================================================
+plan:
+  atr_period: 14
+  lookback_candles: 48       # tìm kháng cự / hỗ trợ trong 48 nến 1h gần nhất
+  max_zone_atr: 2.5          # kháng cự/hỗ trợ cách giá hiện tại tối đa 2.5 ATR mới dùng làm vùng vào lệnh
+  zone_width_atr: 0.5        # độ rộng vùng vào lệnh
+  sl_buffer_atr: 1.0         # SL đặt cách mép vùng vào thêm 1 ATR
+  min_sl_pct: 1.0            # SL cách giá vào tối thiểu 1% (tránh bị quét khi biên độ quá hẹp)
+  tp1_r: 1.5                 # nếu không có hỗ trợ/kháng cự phù hợp: TP1 = 1.5 lần rủi ro
+  tp2_r: 3                   # TP2 = 3 lần rủi ro (hoặc mức hỗ trợ/kháng cự tiếp theo nếu xa hơn)
+  breakout_lookback: 24      # (long) mức vừa phá = đỉnh 24 nến 1h trước đó
+  min_rr: 1.5                # R:R tới TP1 thấp hơn mức này -> cảnh báo "không nên vào"
+  verdict_require_good_rr: true   # phần GỢI Ý chỉ liệt kê coin có R:R đạt min_rr
+
+# ---------------- BƯỚC 4: kết quả ----------------
+report:
+  output_dir: ket_qua      # thư mục chứa HTML, CSV, log
+  open_browser: true       # tự mở báo cáo HTML sau khi quét
+  green_score: 60          # từ điểm này trở lên tô xanh đậm
+  verdict_score: 65        # phần GỢI Ý: coin đạt từ điểm này (và không có cờ đỏ) được liệt kê "đáng cân nhắc"
+  verdict_top: 5           # tối đa bao nhiêu coin mỗi chiều trong phần GỢI Ý
+  html_refresh_s: 120      # (chế độ --watch) trang moi_nhat.html tự tải lại sau bao nhiêu giây
+
+watch:
+  interval_min: 15         # chu kỳ quét lặp lại (phút)
+  alert_score: 65          # (danh sách suy yếu) báo khi có coin MỚI vượt ngưỡng này (và không bị cờ đỏ)
+  beep: true               # kêu bíp khi có cảnh báo
+
+# ---------------- BƯỚC 5: lịch sử & kiểm chứng ----------------
+database:
+  path: lich_su.db
+
+review:
+  min_score: 60            # (danh sách suy yếu) chỉ liệt kê các tín hiệu từ điểm này trở lên
+  days: 30                 # xét các lượt quét trong bao nhiêu ngày gần nhất
+  dedupe_hours: 12         # một coin chỉ tính 1 tín hiệu trong mỗi 12 giờ (tránh đếm trùng khi --watch)
+  score_buckets: [0, 30, 45, 60, 75, 101]   # các nhóm điểm để so sánh hiệu quả

@@ -1,0 +1,138 @@
+; Bộ cài Binance Futures Scanner (NSIS 3, Unicode)
+; Dựng bằng dong_goi/build.sh – cần biến STAGE (thư mục đã chuẩn bị) và VERSION.
+Unicode true
+!include "MUI2.nsh"
+!include "FileFunc.nsh"
+
+!ifndef VERSION
+  !define VERSION "1.0.1"
+!endif
+!define APPNAME "Binance Futures Scanner"
+!define APPKEY  "BinanceScanner"
+!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}"
+
+Name "${APPNAME}"
+OutFile "${OUTDIR}\BinanceScanner_Setup_${VERSION}.exe"
+InstallDir "$LOCALAPPDATA\${APPKEY}"
+InstallDirRegKey HKCU "Software\${APPKEY}" "InstallDir"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+BrandingText "${APPNAME} ${VERSION}"
+VIProductVersion "${VERSION}.0"
+VIAddVersionKey /LANG=0 "ProductName" "${APPNAME}"
+VIAddVersionKey /LANG=0 "FileDescription" "Bộ cài ${APPNAME}"
+VIAddVersionKey /LANG=0 "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=0 "ProductVersion" "${VERSION}"
+VIAddVersionKey /LANG=0 "LegalCopyright" "Công cụ đọc dữ liệu công khai – không phải lời khuyên đầu tư"
+
+!define MUI_ICON "${STAGE}\BinanceScanner.ico"
+!define MUI_UNICON "${STAGE}\BinanceScanner.ico"
+!define MUI_ABORTWARNING
+!define MUI_WELCOMEPAGE_TITLE "Cài đặt ${APPNAME} ${VERSION}"
+!define MUI_WELCOMEPAGE_TEXT "Phần mềm quét Binance Futures (USDⓈ-M) tìm coin có dấu hiệu suy yếu (cân nhắc short) và coin có dấu hiệu sắp tăng mạnh (cân nhắc long), kèm kế hoạch vào lệnh.$\r$\n$\r$\nChỉ đọc dữ liệu công khai, KHÔNG cần API key, KHÔNG đặt lệnh.$\r$\n$\r$\nKhông cần quyền quản trị (admin). Đã kèm sẵn Python, không cần cài thêm gì.$\r$\n$\r$\nĐây là công cụ tham khảo, không phải lời khuyên đầu tư."
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
+!define MUI_FINISHPAGE_RUN_TEXT "Mở ${APPNAME} ngay"
+!define MUI_FINISHPAGE_SHOWREADME "$INSTDIR\app\HUONG_DAN.html"
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "Xem hướng dẫn sử dụng"
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "Vietnamese"
+
+Function LaunchApp
+  SetOutPath "$INSTDIR\app"
+  Exec '"$INSTDIR\python\pythonw.exe" "$INSTDIR\app\app.py"'
+FunctionEnd
+
+; Tắt ứng dụng nếu đang chạy (để ghi đè được file)
+!macro StopApp
+  ; 1) nhờ ứng dụng tự thoát (cổng mặc định)
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Invoke-WebRequest -UseBasicParsing -Method POST -TimeoutSec 3 -Uri http://127.0.0.1:8686/api/quit | Out-Null } catch {}"'
+  Pop $0
+  Sleep 1000
+  ; 2) dừng mọi tiến trình Python chạy từ thư mục cài (phòng khi đổi cổng hoặc chạy trùng)
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "$$d = [IO.Path]::GetFullPath(\"$INSTDIR\python\"); Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith($$d, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"'
+  Pop $0
+  Sleep 800
+!macroend
+
+Section "Chương trình" SecMain
+  SectionIn RO
+  !insertmacro StopApp
+  ; Python kèm theo: xóa bản cũ để không lẫn thư viện cũ
+  RMDir /r "$INSTDIR\python"
+  SetOutPath "$INSTDIR\python"
+  File /r "${STAGE}\python\*.*"
+
+  SetOutPath "$INSTDIR\app"
+  RMDir /r "$INSTDIR\app\__pycache__"
+  File "${STAGE}\app\*.py"
+  File "${STAGE}\app\config_default.yaml"
+  File "${STAGE}\app\README.md"
+  File "${STAGE}\app\HUONG_DAN.html"
+  File "${STAGE}\app\requirements.txt"
+  ; file người dùng tự sửa: không ghi đè khi nâng cấp
+  SetOverwrite off
+  File "${STAGE}\app\lich_mo_khoa.csv"
+  SetOverwrite on
+
+  SetOutPath "$INSTDIR"
+  File "${STAGE}\BinanceScanner.ico"
+
+  ; Lối tắt
+  SetOutPath "$INSTDIR\app"
+  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py"' "$INSTDIR\BinanceScanner.ico" 0
+  CreateDirectory "$SMPROGRAMS\${APPNAME}"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py"' "$INSTDIR\BinanceScanner.ico" 0
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\Hướng dẫn sử dụng.lnk" "$INSTDIR\app\HUONG_DAN.html"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\Thư mục kết quả.lnk" "$INSTDIR\app\ket_qua"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\Gỡ cài đặt.lnk" "$INSTDIR\Uninstall.exe"
+  CreateDirectory "$INSTDIR\app\ket_qua"
+
+  ; Gỡ cài đặt (Settings > Apps)
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  WriteRegStr HKCU "Software\${APPKEY}" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME}"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Binance Futures Scanner"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\BinanceScanner.ico"
+  WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+  ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
+  WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" "$0"
+SectionEnd
+
+Section "Uninstall"
+  !insertmacro StopApp
+  Delete "$DESKTOP\${APPNAME}.lnk"
+  RMDir /r "$SMPROGRAMS\${APPNAME}"
+  RMDir /r "$INSTDIR\python"
+  RMDir /r "$INSTDIR\app\__pycache__"
+  Delete "$INSTDIR\app\*.py"
+  Delete "$INSTDIR\app\config_default.yaml"
+  Delete "$INSTDIR\app\README.md"
+  Delete "$INSTDIR\app\HUONG_DAN.html"
+  Delete "$INSTDIR\app\requirements.txt"
+  Delete "$INSTDIR\BinanceScanner.ico"
+  Delete "$INSTDIR\Uninstall.exe"
+  DeleteRegKey HKCU "${UNINSTKEY}"
+  DeleteRegKey HKCU "Software\${APPKEY}"
+  MessageBox MB_YESNO|MB_ICONQUESTION "Xóa luôn dữ liệu của bạn?$\r$\n(lịch sử quét lich_su.db, thư mục kết quả, config.yaml, lich_mo_khoa.csv)$\r$\n$\r$\nChọn 'No' để giữ lại, dùng tiếp khi cài lại." /SD IDNO IDNO keep
+    ; chỉ xóa đúng dữ liệu của phần mềm (không xóa đệ quy cả thư mục cài, phòng khi cài vào thư mục có file khác)
+    RMDir /r "$INSTDIR\app\ket_qua"
+    Delete "$INSTDIR\app\lich_su.db"
+    Delete "$INSTDIR\app\lich_su.db-journal"
+    Delete "$INSTDIR\app\config.yaml"
+    Delete "$INSTDIR\app\lich_mo_khoa.csv"
+  keep:
+    RMDir "$INSTDIR\app"
+    RMDir "$INSTDIR"
+SectionEnd

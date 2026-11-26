@@ -1,0 +1,6 @@
+coin,ngay,phan_tram_luu_hanh,ghi_chu
+# Điền lịch mở khóa token (lấy từ Tokenomist / CryptoRank). Dòng bắt đầu bằng # bị bỏ qua.
+# ngay: YYYY-MM-DD hoặc DD/MM/YYYY; phan_tram_luu_hanh: % so với lượng đang lưu hành
+# Ví dụ:
+# ARB,2026-12-16,2.1,Team + nhà đầu tư
+# SUI,01/12/2026,1.3,
