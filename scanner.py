@@ -92,6 +92,9 @@ USER_CONFIG_TEMPLATE = """# ====================================================
 #   verdict_score: 60           # phần GỢI Ý: điểm >= 60
 # app:
 #   auto_scan: false            # không tự bật chế độ tự động quét khi mở phần mềm
+# bot:
+#   mode: testnet               # bot đặt lệnh: dry_run (mặc định) | testnet | live (xem README mục 8)
+#   rui_ro_moi_lenh_pct: 0.25
 """
 
 

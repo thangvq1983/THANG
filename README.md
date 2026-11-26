@@ -270,7 +270,191 @@ Mở `config.yaml` bằng Notepad (lưu dạng UTF-8). Ví dụ:
 - Đổi chu kỳ theo dõi: `watch.interval_min`; ngưỡng báo: `watch.alert_score`.
 - Phần GỢI Ý: `report.verdict_score` (ngưỡng điểm) và `report.verdict_top` (số coin mỗi chiều).
 
-## 8. Cấu trúc mã nguồn và đóng gói
+## 8. Bot tự đặt lệnh SHORT (`bot.py`)
+
+> ⚠️ **Giao dịch futures có đòn bẩy có thể mất toàn bộ tiền ký quỹ.** Bot chỉ làm theo quy tắc trong
+> `config.yaml`, không bảo đảm có lãi. Bộ chấm điểm chưa được kiểm chứng trên tiền thật. Hãy chạy
+> **dry_run → testnet nhiều tuần**, xem `bao-cao`, rồi mới cân nhắc tiền thật với số vốn nhỏ.
+
+Bot lấy danh sách **coin tăng mạnh có dấu hiệu SUY YẾU** từ bộ quét. Phần quét giữ nguyên, không bị sửa.
+Bot chọn coin đủ điều kiện, vào lệnh **SHORT** kèm **stop-loss và take-profit đặt sẵn trên sàn**, rồi theo dõi
+vị thế cho tới khi đóng.
+
+### 8.1 Ba chế độ chạy (`bot: mode:` trong `config.yaml`, mặc định `dry_run`)
+
+| Chế độ | Việc làm | Cách chạy |
+|---|---|---|
+| `dry_run` | Mô phỏng: chỉ ghi nhật ký **"sẽ đặt lệnh gì"**, không gọi API đặt lệnh, không cần khoá API. Lệnh giấy được theo dõi SL/TP bằng giá thật (nến 1 phút) để có thống kê. | `chay_bot_dry_run.bat` |
+| `testnet` | Đặt lệnh thật trên **sàn thử nghiệm** của Binance (tiền ảo). Cần khoá API testnet. | `chay_bot_testnet.bat` |
+| `live` | **TIỀN THẬT.** Chỉ chạy khi `config.yaml` ghi `mode: live` **và** bạn gõ thêm `--xac-nhan-tien-that`. Thiếu một trong hai thì bot từ chối chạy. Cố ý **không** có file .bat chạy live. | `python bot.py chay --xac-nhan-tien-that` |
+
+### 8.2 Tạo khoá API testnet và điền `.env`
+
+1. Vào **https://demo.binance.com** (Binance Demo Trading – môi trường thử nghiệm Futures hiện hành). Đăng nhập
+   bằng tài khoản Binance, chọn **API Management**, rồi tạo khoá API.
+   - Bot mặc định gọi `https://demo-fapi.binance.com`.
+   - Nếu bạn tạo khoá ở trang testnet cũ **https://testnet.binancefuture.com**, hãy đổi
+     `testnet_base_url: https://testnet.binancefuture.com` trong `config.yaml`.
+   - Nếu bot báo lỗi `-2015 Invalid API-key`, hãy thử đổi giữa hai địa chỉ này.
+2. Chép file **`.env.example`** thành **`.env`**, để cùng thư mục với `bot.py`.
+3. Mở `.env` bằng Notepad và điền `BINANCE_TESTNET_API_KEY=` và `BINANCE_TESTNET_API_SECRET=`. Telegram là tuỳ
+   chọn, xem 8.6.
+4. `.env` đã nằm trong `.gitignore`. Bot **không bao giờ** in hay ghi khoá vào nhật ký; nó chỉ báo "đã điền /
+   CHƯA ĐIỀN".
+
+**Khi tạo khoá API (cả testnet lẫn thật):**
+- Chỉ bật quyền **Futures**.
+- **Không bật** rút tiền (Withdrawals).
+- Nên giới hạn theo IP máy bạn.
+
+Bot chỉ gọi một danh sách trắng gồm các endpoint futures:
+- đặt và huỷ lệnh;
+- xem vị thế, tài khoản, lịch sử khớp lệnh và funding;
+- đổi đòn bẩy và kiểu ký quỹ.
+
+Code **không có** và **không thể gọi** endpoint rút tiền hay chuyển tiền (có test kiểm tra điều này).
+
+### 8.3 Bot vào lệnh khi nào
+
+Mỗi `chu_ky_phut` phút, bot chạy bộ quét (chỉ danh sách suy yếu). Một coin được vào lệnh khi **đủ tất cả** các
+điều kiện sau:
+- Điểm ≥ `nguong_diem`.
+- **Không** dính cờ cảnh báo nào của bộ quét: funding âm, giá và OI cùng tăng mạnh, coin mới list, khối lượng
+  thấp, có tin tốt, short squeeze… Các cờ chỉ mang tính thông tin, như "Upbit lưu ý" hay "OI bằng x% vốn hoá",
+  không chặn lệnh.
+- Nếu `cho_xac_nhan_pha_day: true`: **nến 1h đã đóng** có giá đóng cửa dưới đáy gần nhất.
+- Coin đó **chưa có vị thế**, kể cả vị thế bạn tự mở tay.
+- Coin đó **không bị cắt lỗ** trong `cam_vao_lai_sau_sl_gio` giờ gần nhất.
+- Chưa chạm giới hạn rủi ro (8.4).
+
+Mọi quyết định "vào" hoặc "bỏ qua", kèm lý do, đều được lưu vào bảng `bot_signals`.
+
+### 8.4 Quản lý rủi ro (luôn áp dụng)
+
+- **Khối lượng lệnh** được tính sao cho nếu dính stop-loss thì mất khoảng `rui_ro_moi_lenh_pct` % vốn.
+  - Công thức: khối lượng = vốn × % rủi ro ÷ (giá SL − giá vào).
+  - Khối lượng luôn được **làm tròn xuống** theo `stepSize` của cặp, nên không bao giờ rủi ro hơn mức đặt.
+  - Lệnh bị bỏ qua nếu sau khi làm tròn nhỏ hơn mức tối thiểu của sàn (`minQty`, giá trị tối thiểu).
+- **Đòn bẩy** (`don_bay`) và **ký quỹ ISOLATED** được đặt cho cặp **trước** khi vào lệnh.
+- **SL/TP được đặt trên sàn ngay sau khi lệnh vào khớp**, dạng lệnh điều kiện **reduce-only**. Theo API hiện
+  hành của Binance, đó là `POST /fapi/v1/algoOrder` với `STOP_MARKET` / `TAKE_PROFIT_MARKET`.
+  - `stop_loss_kieu: atr`: SL = giá vào + `sl_atr_he_so` × ATR(1h).
+  - `stop_loss_kieu: dinh_gan_nhat`: SL = đỉnh gần nhất trong `sl_dinh_so_nen` nến 1h + `sl_dinh_dem_atr` × ATR.
+  - SL gần hơn `sl_toi_thieu_pct` % sẽ được nới ra cho đủ. SL xa hơn `sl_toi_da_pct` % thì **bỏ lệnh**.
+  - TP = giá vào − `take_profit_r` × (khoảng cách SL).
+  - **Nếu đặt SL thất bại** (sau 3 lần thử), bot **đóng vị thế ngay** và báo lỗi. Nếu không đóng được, bot báo
+    lỗi nghiêm trọng để bạn đóng tay.
+  - Nếu giá khớp đã vượt quá mức SL do trượt giá, bot cũng đóng ngay.
+- **Giới hạn:**
+  - `so_vi_the_toi_da`: số vị thế mở cùng lúc.
+  - `tong_ky_quy_toi_da_pct`: tổng ký quỹ, tính theo % vốn.
+  - `gia_tri_lenh_toi_da_usdt`: giá trị tối đa của một lệnh (0 = không giới hạn).
+  - `lo_toi_da_ngay_pct`: lỗ tối đa trong ngày, gồm lỗ đã chốt cộng lỗ chưa chốt, tính theo giờ máy tính. Khi
+    chạm mức này, bot **dừng vào lệnh mới tới hết ngày** và báo Telegram.
+- **Dừng khẩn cấp:**
+  - Tạo file **`STOP`** trong thư mục bot, hoặc chạy `dung_khan_cap.bat`: bot ngừng vào lệnh mới nhưng vẫn theo
+    dõi vị thế.
+  - `python bot.py dong-tat-ca`: **đóng mọi vị thế và huỷ mọi lệnh chờ**, cả lệnh thường lẫn lệnh điều kiện.
+    `dung_khan_cap.bat` hỏi bạn trước khi làm việc này.
+  - Xoá file `STOP` để bot vào lệnh trở lại.
+- **Khởi động lại an toàn:**
+  - Mỗi vòng, bot đọc vị thế và lệnh điều kiện **đang có trên sàn** để đồng bộ, nên không đặt trùng.
+  - Vị thế mất SL/TP sẽ được đặt lại SL/TP.
+  - Vị thế đã đóng trên sàn (chạm SL/TP hoặc bạn đóng tay) được tính lãi/lỗ, phí và funding từ lịch sử khớp lệnh.
+  - Vị thế bạn tự mở tay: bot không động vào, nhưng tính vào giới hạn và không mở thêm ở coin đó.
+- **Lệnh vào** dùng mã lệnh riêng (`newClientOrderId`). Nếu rớt mạng đúng lúc đặt lệnh, bot hỏi lại sàn bằng mã
+  đó thay vì đặt lại, nên **không đặt trùng**.
+- **Đồng bộ giờ:** giờ máy tính được đồng bộ với máy chủ Binance. Gặp lỗi lệch giờ (-1021), bot tự đồng bộ lại.
+- **Giới hạn tần suất:** gặp HTTP 429/418, bot tự chờ theo `Retry-After`.
+- Bot **chỉ hỗ trợ One-way Mode**. Nếu tài khoản đang ở Hedge Mode, bot từ chối chạy và hướng dẫn chuyển.
+- SL/TP **nằm trên sàn**, nên vẫn bảo vệ vị thế khi máy tính tắt. Tuy vậy, cần để bot chạy để có lệnh mới, đặt
+  lại SL/TP khi cần, và ghi nhật ký lãi lỗ.
+
+### 8.5 Tham số `bot:` trong `config.yaml`
+
+Mặc định nằm trong `config_default.yaml`. Muốn đổi tham số nào, chép dòng đó (kèm dòng `bot:`) sang `config.yaml`.
+
+| Tham số | Mặc định | Ý nghĩa |
+|---|---|---|
+| `mode` | `dry_run` | `dry_run` / `testnet` / `live` |
+| `testnet_base_url` | `https://demo-fapi.binance.com` | Địa chỉ API testnet (xem 8.2) |
+| `live_base_url` | `https://fapi.binance.com` | Địa chỉ API thật |
+| `recv_window_ms` | 5000 | Cửa sổ thời gian hợp lệ của yêu cầu (ms) |
+| `nguong_diem` | 70 | Điểm suy yếu tối thiểu để vào lệnh |
+| `cho_xac_nhan_pha_day` | true | Chờ nến 1h đóng dưới đáy gần nhất |
+| `cam_vao_lai_sau_sl_gio` | 12 | Không vào lại coin vừa cắt lỗ trong N giờ |
+| `rui_ro_moi_lenh_pct` | 0.5 | % vốn chịu mất mỗi lệnh nếu dính SL |
+| `don_bay` | 3 | Đòn bẩy đặt cho cặp |
+| `kieu_ky_quy` | ISOLATED | Kiểu ký quỹ |
+| `stop_loss_kieu` | `dinh_gan_nhat` | `atr` hoặc `dinh_gan_nhat` |
+| `atr_chu_ky` | 14 | Số nến tính ATR(1h) |
+| `sl_atr_he_so` | 2.0 | (atr) SL = giá vào + hệ số × ATR |
+| `sl_dinh_so_nen` | 24 | (đỉnh) tìm đỉnh trong N nến 1h |
+| `sl_dinh_dem_atr` | 0.3 | (đỉnh) đệm thêm trên đỉnh, tính theo ATR |
+| `sl_toi_thieu_pct` / `sl_toi_da_pct` | 1.0 / 8.0 | Khoảng cách SL tối thiểu / tối đa (%) |
+| `take_profit_r` | 2.0 | TP = giá vào − R × khoảng cách SL |
+| `working_type` | `MARK_PRICE` | SL/TP kích hoạt theo giá đánh dấu (khuyên dùng) hoặc `CONTRACT_PRICE` |
+| `so_vi_the_toi_da` | 3 | Số vị thế mở tối đa |
+| `tong_ky_quy_toi_da_pct` | 30 | Tổng ký quỹ tối đa (% vốn) |
+| `lo_toi_da_ngay_pct` | 3 | Lỗ tối đa trong ngày (% vốn) – chạm thì dừng tới hôm sau |
+| `gia_tri_lenh_toi_da_usdt` | 0 | Giá trị tối đa của 1 lệnh (0 = không giới hạn) |
+| `chu_ky_phut` | 15 | Quét tìm lệnh mới mỗi N phút |
+| `kiem_tra_giay` | 60 | Kiểm tra vị thế/SL/TP/file STOP mỗi N giây |
+| `von_gia_dinh_usdt` | 1000 | (dry_run) vốn giả định |
+| `phi_taker_pct` | 0.05 | (dry_run) phí ước tính mỗi chiều |
+
+"Vốn" ở testnet/live = số dư ví futures, lấy theo mức thấp hơn giữa *wallet balance* và *margin balance*.
+
+### 8.6 Nhật ký, báo cáo, Telegram
+
+- **Nhật ký:** mọi tín hiệu, lệnh, lãi/lỗ, phí và funding được lưu vào `lich_su.db`, gồm các bảng `bot_signals`,
+  `bot_trades`, `bot_events`, `bot_state`. Nhật ký chữ nằm ở `ket_qua\bot.log`.
+- **`bao_cao_bot.bat`** hoặc `python bot.py bao-cao`: thống kê riêng cho từng chế độ, gồm số lệnh, thắng/thua,
+  tỷ lệ thắng, lãi lỗ ròng (đã trừ phí, cộng/trừ funding), trung bình thắng/thua, profit factor, mức sụt giảm
+  lớn nhất và số lệnh đang mở.
+- `python bot.py dong-bo`: xem vị thế đang có.
+- **Telegram:**
+  - Nhắn **@BotFather** để tạo bot và lấy token, rồi điền vào `TELEGRAM_BOT_TOKEN`.
+  - Nhắn một tin cho bot của bạn, rồi lấy chat ID qua **@userinfobot** và điền vào `TELEGRAM_CHAT_ID`.
+  - Bot báo khi: khởi động, vào lệnh, chạm SL/TP, có lỗi, tự dừng do lỗ ngày, gặp file STOP, đóng tất cả.
+
+### 8.7 Chuyển từ testnet sang tiền thật
+
+1. Chạy **dry_run** rồi **testnet** ít nhất vài tuần. Xem `bao-cao`: lãi lỗ ròng, tỷ lệ thắng và sụt giảm phải
+   chấp nhận được.
+2. Tạo khoá API **thật** trên binance.com:
+   - Chỉ bật Futures, không bật rút tiền.
+   - Giới hạn IP.
+   - Điền `BINANCE_API_KEY` / `BINANCE_API_SECRET` vào `.env`.
+3. Chuyển tài khoản Futures sang **One-way Mode**. Chỉ nạp vào ví Futures số tiền bạn chấp nhận mất.
+4. Trong `config.yaml`, đặt `bot:` → `mode: live`. Nên giảm `rui_ro_moi_lenh_pct` (vd 0.25) và
+   `so_vi_the_toi_da` lúc đầu.
+5. Chạy trong cửa sổ lệnh: `python bot.py chay --xac-nhan-tien-that` (bản cài:
+   `..\python\python.exe bot.py chay --xac-nhan-tien-that` trong thư mục `app`).
+6. Muốn dừng gấp: chạy `dung_khan_cap.bat`, gõ `TIENTHAT` để đóng tất cả trên tài khoản thật.
+
+### 8.8 Kiểm thử
+
+```bat
+python -m unittest discover -s tests -v
+```
+
+Bộ test có 43 test:
+- **Test đơn vị:** làm tròn giá/khối lượng; tính khối lượng theo rủi ro (không bao giờ vượt mức rủi ro); SL/TP;
+  điều kiện vào lệnh; giới hạn và lỗ ngày; chế độ live bị chặn khi thiếu xác nhận; danh sách trắng endpoint;
+  chữ ký HMAC (đối chiếu ví dụ trong tài liệu Binance); không lộ khoá.
+- **Test tích hợp** trên một **sàn giả lập** (`tests/mock_exchange.py`, kiểm tra chữ ký HMAC):
+  - vào lệnh kèm SL/TP reduce-only; ký quỹ isolated và đòn bẩy đặt trước;
+  - khởi động lại không đặt trùng; SL bị huỷ thì đặt lại;
+  - đặt SL thất bại thì đóng ngay;
+  - chạm SL thì ghi lãi/lỗ, phí, funding và cấm vào lại;
+  - file STOP; lỗ tối đa ngày; số vị thế tối đa; đóng tất cả;
+  - rớt mạng khi đặt lệnh; lệch giờ máy chủ;
+  - theo dõi SL/TP của lệnh mô phỏng.
+
+**Chưa kiểm thử được với testnet/sàn thật của Binance.** Hãy chạy testnet và theo dõi kỹ những lệnh đầu tiên.
+
+## 9. Cấu trúc mã nguồn và đóng gói
 
 | File | Nội dung |
 |---|---|
@@ -280,6 +464,11 @@ Mở `config.yaml` bằng Notepad (lưu dạng UTF-8). Ví dụ:
 | `scoring.py` | Tính chỉ số, chấm điểm suy yếu (`score_short`) và sắp tăng (`score_pump`), câu giải thích |
 | `indicators.py` | RSI, phân kỳ, râu nến, phá đáy, độ rộng Bollinger |
 | `trade_plan.py` | Kế hoạch vào lệnh (vùng vào, SL, TP) và mô phỏng kiểm chứng |
+| `bot.py` | Bot đặt lệnh SHORT: chạy, đồng bộ, đóng tất cả, báo cáo |
+| `bot_core.py` | Tính toán của bot: làm tròn, khối lượng, SL/TP, điều kiện vào lệnh, giới hạn rủi ro |
+| `trader_client.py` | Client có ký cho đặt lệnh (danh sách trắng endpoint, đồng bộ giờ) |
+| `bot_store.py`, `notifier.py` | Nhật ký của bot trong SQLite; đọc `.env` và gửi Telegram |
+| `tests/` | Bộ test (`python -m unittest discover -s tests -v`) |
 | `report.py` | Bảng màn hình, HTML, CSV |
 | `storage.py` | Lưu SQLite |
 | `app.py` | Ứng dụng: máy chủ nội bộ + bảng điều khiển trong trình duyệt |

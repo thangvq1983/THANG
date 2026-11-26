@@ -7,3 +7,5 @@ lich_su.db-journal
 config.yaml
 dong_goi/dist/
 dong_goi/build/
+.env
+STOP
