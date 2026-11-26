@@ -7,7 +7,9 @@ Lệnh:
   python bot.py chay --che-do testnet    ghi đè chế độ (chỉ dry_run/testnet; live CHỈ đặt được trong config.yaml)
   python bot.py chay --xac-nhan-tien-that   bắt buộc thêm khi config ghi mode: live
   python bot.py chay --mot-lan           chạy đúng 1 lượt rồi thoát
-  python bot.py dong-tat-ca              đóng mọi vị thế và huỷ mọi lệnh chờ (live cũng cần --xac-nhan-tien-that)
+  python bot.py dong-tat-ca              đóng vị thế + huỷ lệnh chờ CỦA BOT (live cũng cần --xac-nhan-tien-that)
+  python bot.py dong-tat-ca --ca-lenh-tay   đóng MỌI vị thế trong tài khoản Futures, kể cả lệnh bạn tự mở
+  python bot.py kiem-tra                 kiểm tra khoá API / tài khoản trước khi chạy
   python bot.py dong-bo                  xem vị thế / lệnh đang có trên sàn và trong nhật ký
   python bot.py bao-cao                  thống kê kết quả giao dịch
 
@@ -109,10 +111,14 @@ class Bot:
                "live": "LIVE – TIỀN THẬT"}[self.mode]
         console.print(f"[bold]Bot SHORT – chế độ: {tag}[/bold]", markup=True)
         if self.trader:
-            self.trader.sync_time()
-            if self.trader.dual_side():
-                raise Refused("Tài khoản đang ở chế độ Hedge Mode (hai chiều). Bot chỉ hỗ trợ One-way Mode: "
-                              "vào Binance Futures → Preferences → Position Mode → One-way rồi chạy lại.")
+            checks = self.preflight()
+            bad = [c for c in checks if c["ok"] is False]
+            for c in checks:
+                if c["ok"] is None:
+                    log.warning("Lưu ý: %s – %s", c["ten"], c["chi_tiet"])
+            if bad:
+                raise Refused("Bot từ chối chạy vì tài khoản chưa đạt điều kiện an toàn:\n"
+                              + "\n".join(f"  ✗ {c['ten']}: {c['chi_tiet']}" for c in bad))
             info = self.trader.exchange_info()
         else:
             info = self.scan_client.exchange_info()
@@ -123,6 +129,68 @@ class Bot:
         self.say("info", "khoi_dong", f"Bot khởi động ({self.mode}). Vốn tính rủi ro: {eq:.2f} USDT. "
                                       f"Rủi ro mỗi lệnh {self.b['rui_ro_moi_lenh_pct']}%, đòn bẩy "
                                       f"{self.b['don_bay']}x {self.b['kieu_ky_quy']}.", telegram=True)
+
+    def preflight(self):
+        """Kiểm tra tài khoản trước khi chạy. Mỗi mục: ok=True (đạt) / False (chặn chạy) / None (lưu ý)."""
+        out = []
+
+        def add(ok, ten, chi_tiet):
+            out.append({"ok": ok, "ten": ten, "chi_tiet": chi_tiet})
+        if not self.trader:
+            add(True, "Chế độ mô phỏng", "dry_run không cần khoá API, không đặt lệnh thật")
+            return out
+        try:
+            off = self.trader.sync_time()
+            add(True, "Kết nối & đồng bộ giờ", f"máy tính lệch {off:+d} ms so với Binance (đã tự bù)")
+        except Exception as e:
+            add(False, "Kết nối tới Binance", f"không kết nối được: {e}")
+            return out
+        try:
+            acc = self.trader.account()
+            wallet = float(acc.get("totalWalletBalance", 0))
+            add(wallet > 0, "Khoá API & số dư Futures",
+                f"khoá hợp lệ, số dư ví Futures {wallet:.2f} USDT" if wallet > 0 else "ví Futures không có số dư")
+        except ApiError as e:
+            hint = " (kiểm tra lại khoá trong .env, quyền Futures và danh sách IP được phép)" if e.code in (-2014, -2015) else ""
+            add(False, "Khoá API", f"bị từ chối: {e.msg}{hint}")
+            return out
+        if self.mode == "live":
+            try:
+                r = self.trader.api_restrictions()
+                add(not r.get("enableWithdrawals"), "Khoá KHÔNG có quyền rút tiền",
+                    "đúng: quyền rút tiền đang tắt" if not r.get("enableWithdrawals")
+                    else "khoá đang BẬT quyền rút tiền – hãy tạo khoá mới chỉ bật Futures")
+                add(bool(r.get("enableFutures")), "Khoá có quyền Futures",
+                    "đã bật" if r.get("enableFutures") else "chưa bật 'Enable Futures' cho khoá")
+                if r.get("permitsUniversalTransfer") or r.get("enableInternalTransfer"):
+                    add(None, "Quyền chuyển tiền", "khoá đang bật quyền chuyển tiền nội bộ – nên tắt (bot không dùng)")
+                add(True if r.get("ipRestrict") else None, "Giới hạn IP",
+                    "khoá chỉ dùng được từ IP tin cậy" if r.get("ipRestrict")
+                    else "khoá chưa giới hạn IP – nên bật 'Restrict access to trusted IPs only'")
+            except (ApiError, NetworkUncertain) as e:
+                add(False, "Đọc quyền của khoá API", f"không đọc được ({e}) – không thể xác nhận khoá không có quyền rút tiền")
+        try:
+            dual = self.trader.dual_side()
+            add(not dual, "Chế độ vị thế One-way", "đúng One-way" if not dual else
+                "đang ở Hedge Mode – vào Futures → ⚙ Preferences → Position Mode → One-way (phải đóng hết vị thế trước)")
+            if str(self.b.get("kieu_ky_quy", "")).upper() == "ISOLATED":
+                multi = self.trader.multi_assets()
+                add(not multi, "Multi-Assets Mode tắt", "đúng (Single-Asset)" if not multi else
+                    "đang bật Multi-Assets Mode – không dùng được ký quỹ ISOLATED; tắt trong Futures → Preferences")
+        except (ApiError, NetworkUncertain) as e:
+            add(False, "Đọc cài đặt tài khoản", str(e))
+        try:
+            pos = self.trader.positions()
+            mine = {t["symbol"] for t in self.store.open_trades(self.mode)}
+            manual = [p["symbol"] for p in pos if p["symbol"] not in mine]
+            add(True if not manual else None, "Vị thế tự mở bằng tay",
+                "không có" if not manual else f"{len(manual)} vị thế ({', '.join(manual[:6])}) – bot không động vào, "
+                "nhưng tính vào giới hạn số vị thế/ký quỹ và không mở thêm ở các coin này")
+        except (ApiError, NetworkUncertain):
+            pass
+        add(True if self.tg.enabled else None, "Thông báo Telegram",
+            "đã cấu hình" if self.tg.enabled else "chưa cấu hình – nên điền để nhận báo khi vào/ra lệnh, lỗi")
+        return out
 
     def equity(self):
         if self.trader:
@@ -149,8 +217,7 @@ class Bot:
             unreal += float(p.get("unRealizedProfit", 0))
             self._ensure_protection(t, p, algos.get(sym, []))
         external = [s for s in positions if s not in db_open]
-        for s in external:
-            unreal += float(positions[s].get("unRealizedProfit", 0))
+        for s in external:  # vị thế tay: KHÔNG tính vào lỗ trong ngày của bot
             key = f"ngoai_{self.mode}_{s}"
             if not self.store.get_state(key):
                 self.say("canh_bao", "vi_the_ngoai", f"{s}: có vị thế trên sàn không do bot mở (hoặc nhật ký bị mất). "
@@ -457,7 +524,8 @@ class Bot:
         self.say("info", "dung_bot", f"Bot đã tắt ({self.mode}). Lệnh SL/TP đang có vẫn nằm trên sàn.", telegram=True)
 
     # ------------------------------------------------------------------ đóng tất cả
-    def close_all(self):
+    def close_all(self, scope="bot"):
+        """scope='bot': chỉ đóng vị thế/lệnh do bot mở (mặc định). scope='all': đóng MỌI vị thế, kể cả lệnh tay."""
         if not self.trader:
             fee = float(self.b["phi_taker_pct"]) / 100
             for t in self.store.open_trades(self.mode):
@@ -473,9 +541,15 @@ class Bot:
         info = self.trader.exchange_info()
         self.filters = {s["symbol"]: bc.parse_filters(s) for s in info["symbols"]}
         positions = self.trader.positions()
-        symbols = {p["symbol"] for p in positions}
-        symbols |= {o["symbol"] for o in self.trader.open_orders()}
-        symbols |= {o["symbol"] for o in self.trader.open_algo_orders()}
+        if scope == "bot":
+            mine = {t["symbol"]: t for t in self.store.open_trades(self.mode)}
+            positions = [dict(p, positionAmt=str(-min(abs(Decimal(p["positionAmt"])), Decimal(str(mine[p["symbol"]]["qty"])))))
+                         for p in positions if p["symbol"] in mine and Decimal(p["positionAmt"]) < 0]
+            symbols = set(mine)
+        else:
+            symbols = {p["symbol"] for p in positions}
+            symbols |= {o["symbol"] for o in self.trader.open_orders()}
+            symbols |= {o["symbol"] for o in self.trader.open_algo_orders()}
         for sym in sorted(symbols):
             self.trader.cancel_all(sym)
         closed = []
@@ -492,7 +566,8 @@ class Bot:
         time.sleep(1.5)
         for t in self.store.open_trades(self.mode):
             self._close_from_exchange(t, [], forced_reason="dong_tat_ca")
-        self.say("canh_bao", "dong_tat_ca", f"ĐÃ ĐÓNG TẤT CẢ ({self.mode}): {len(closed)} vị thế, huỷ lệnh chờ ở "
+        what = "lệnh của bot" if scope == "bot" else "MỌI vị thế (kể cả lệnh tay)"
+        self.say("canh_bao", "dong_tat_ca", f"ĐÃ ĐÓNG {what} ({self.mode}): {len(closed)} vị thế, huỷ lệnh chờ ở "
                                             f"{len(symbols)} cặp.", telegram=True)
 
 
@@ -555,7 +630,8 @@ def build(cfg, mode, store):
                           f"(mẫu: .env.example). Hiện tại: key {mask(key)}, secret {mask(secret)}.")
         b = cfg["bot"]
         trader = FuturesTrader(b["testnet_base_url"] if mode == "testnet" else b["live_base_url"], key, secret,
-                               recv_window=b["recv_window_ms"])
+                               recv_window=b["recv_window_ms"],
+                               account_base_url=b.get("account_base_url", "https://api.binance.com"))
     scan_client = sc.make_client(cfg)
     return Bot(cfg, mode, store, trader, tg, scan_client)
 
@@ -563,10 +639,12 @@ def build(cfg, mode, store):
 def main(argv=None):
     sc.setup_console()
     ap = argparse.ArgumentParser(description="Bot tự đặt lệnh SHORT theo kết quả quét Binance Futures")
-    ap.add_argument("lenh", nargs="?", default="chay", choices=["chay", "dong-tat-ca", "bao-cao", "dong-bo"])
+    ap.add_argument("lenh", nargs="?", default="chay", choices=["chay", "dong-tat-ca", "bao-cao", "dong-bo", "kiem-tra"])
     ap.add_argument("--che-do", choices=list(MODES), help="ghi đè chế độ (chỉ dry_run/testnet)")
     ap.add_argument("--xac-nhan-tien-that", action="store_true", help="bắt buộc khi chạy chế độ live")
     ap.add_argument("--mot-lan", action="store_true", help="chạy 1 lượt rồi thoát")
+    ap.add_argument("--ca-lenh-tay", action="store_true",
+                    help="(dong-tat-ca) đóng MỌI vị thế, kể cả lệnh bạn tự mở tay; mặc định chỉ đóng lệnh của bot")
     ap.add_argument("--config", default=os.path.join(BASE_DIR, "config.yaml"))
     args = ap.parse_args(argv)
     cfg = sc.load_config(args.config)
@@ -587,7 +665,12 @@ def main(argv=None):
         elif args.lenh == "dong-tat-ca":
             if not bot.trader:
                 bot.setup()
-            bot.close_all()
+            bot.close_all("all" if args.ca_lenh_tay else "bot")
+        elif args.lenh == "kiem-tra":
+            for c in bot.preflight():
+                mark = {True: "✓", False: "✗", None: "!"}[c["ok"]]
+                console.print(f" {mark} {c['ten']}: {c['chi_tiet']}", markup=False,
+                              style={True: "green", False: "bold red", None: "yellow"}[c["ok"]])
         elif args.lenh == "dong-bo":
             bot.setup()
             snap = bot.reconcile()

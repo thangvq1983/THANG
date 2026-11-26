@@ -171,7 +171,10 @@ def _run_job(kind):
 
 
 # ====================================================================== bot đặt lệnh
-APP_BOT_MODES = ("dry_run", "testnet")  # tiền thật KHÔNG chạy từ ứng dụng – chỉ bằng dòng lệnh có --xac-nhan-tien-that
+APP_BOT_MODES = ("dry_run", "testnet", "live")
+# Tiền thật từ ứng dụng: config.yaml phải ghi mode: live VÀ gõ đúng câu xác nhận này (thay cho --xac-nhan-tien-that),
+# sau đó bot còn phải vượt qua bước kiểm tra tài khoản (khoá không có quyền rút tiền, One-way, ...).
+LIVE_PHRASE = "TOI DONG Y DANH TIEN THAT"
 
 
 class BotRunner:
@@ -188,13 +191,18 @@ class BotRunner:
     def running(self):
         return self.thread is not None and self.thread.is_alive()
 
-    def start(self, mode):
+    def start(self, mode, phrase=""):
         with self.lock:
             if self.running():
                 return False, "Bot đang chạy."
             if mode not in APP_BOT_MODES:
-                return False, ("Trong ứng dụng chỉ chạy được dry_run hoặc testnet. Tiền thật chỉ chạy bằng dòng lệnh: "
-                               "python bot.py chay --xac-nhan-tien-that (khi config ghi mode: live).")
+                return False, f"Chế độ không hợp lệ: {mode}"
+            if mode == "live":
+                if (cfg_now().get("bot") or {}).get("mode") != "live":
+                    return False, ("Từ chối chạy tiền thật: config.yaml chưa ghi bot: mode: live. "
+                                   "Bấm Cấu hình, thêm 2 dòng 'bot:' và '  mode: live', lưu lại rồi thử lại.")
+                if " ".join(str(phrase).upper().split()) != LIVE_PHRASE:
+                    return False, f"Từ chối chạy tiền thật: hãy gõ đúng câu xác nhận \"{LIVE_PHRASE}\"."
             if not self._log_ready:
                 cfg = cfg_now()
                 fh = logging.FileHandler(os.path.join(sc.resolve(cfg["report"]["output_dir"]), "bot.log"), encoding="utf-8")
@@ -224,9 +232,9 @@ class BotRunner:
         self.stop.set()
 
     def close_all(self, mode):
-        """Đóng tất cả (dry_run/testnet) ở luồng nền; tự tạo file STOP để bot không vào lại ngay."""
+        """Đóng các lệnh CỦA BOT (không đụng lệnh tay) ở luồng nền; tự tạo file STOP để bot không vào lại ngay."""
         if mode not in APP_BOT_MODES:
-            return False, "Đóng tất cả trên tài khoản THẬT: dùng dung_khan_cap.bat (gõ TIENTHAT) hoặc dòng lệnh."
+            return False, f"Chế độ không hợp lệ: {mode}"
         if self.busy_close:
             return False, "Đang đóng, vui lòng chờ."
         open(botmod.STOP_FILE, "w").close()
@@ -239,7 +247,7 @@ class BotRunner:
                 b = botmod.build(cfg, mode, store)
                 if not b.trader:
                     b.setup()
-                b.close_all()
+                b.close_all("bot")
             except Exception as e:
                 self.error = f"Đóng tất cả thất bại: {e}"
                 log.exception("Đóng tất cả thất bại")
@@ -273,6 +281,8 @@ def bot_status():
         "started": BOT.started, "stop_file": os.path.exists(botmod.STOP_FILE),
         "halted_until": halted if halted and halted > time.time() else None,
         "testnet_keys": bool(os.environ.get("BINANCE_TESTNET_API_KEY") and os.environ.get("BINANCE_TESTNET_API_SECRET")),
+        "live_keys": bool(os.environ.get("BINANCE_API_KEY") and os.environ.get("BINANCE_API_SECRET")),
+        "live_phrase": LIVE_PHRASE,
         "telegram": bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")),
         "risk": {k: bcfg.get(k) for k in ("nguong_diem", "rui_ro_moi_lenh_pct", "don_bay", "so_vi_the_toi_da",
                                           "lo_toi_da_ngay_pct", "stop_loss_kieu", "take_profit_r")},
@@ -414,8 +424,32 @@ class Handler(BaseHTTPRequestHandler):
                 open_path(target, editor=(what == "config"))
             return self._send(200, '{"ok":true}')
         if p == "/api/bot/start":
-            ok, msg = BOT.start(str(body.get("mode", "dry_run")))
+            ok, msg = BOT.start(str(body.get("mode", "dry_run")), str(body.get("phrase", "")))
             return self._send(200, json.dumps({"ok": ok, "msg": msg}, ensure_ascii=False))
+        if p == "/api/bot/check":
+            mode = str(body.get("mode", "dry_run"))
+            if mode not in APP_BOT_MODES:
+                mode = "dry_run"
+            try:
+                cfg = cfg_now()
+                b = botmod.build(cfg, mode, BotStore(sc.resolve(cfg["database"]["path"])))
+                res = {"ok": True, "mode": mode, "checks": b.preflight()}
+            except botmod.Refused as e:
+                res = {"ok": True, "mode": mode, "checks": [{"ok": False, "ten": "Khoá API", "chi_tiet": str(e)}]}
+            except Exception as e:
+                res = {"ok": False, "msg": f"{type(e).__name__}: {e}"}
+            return self._send(200, json.dumps(res, ensure_ascii=False))
+        if p == "/api/bot/test_telegram":
+            from notifier import Telegram
+            load_env(os.path.join(BASE_DIR, ".env"))
+            tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+            if not tg.enabled:
+                return self._send(200, json.dumps({"ok": False, "msg": "Chưa điền TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID trong .env"},
+                                                  ensure_ascii=False))
+            ok = tg.send("✅ Binance Scanner: thử thông báo Telegram thành công.")
+            return self._send(200, json.dumps({"ok": ok, "msg": "Đã gửi tin thử – kiểm tra Telegram." if ok else
+                                               "Gửi thất bại – kiểm tra token/chat ID và đã nhắn /start cho bot chưa."},
+                                              ensure_ascii=False))
         if p == "/api/bot/stop":
             BOT.stop_bot()
             return self._send(200, '{"ok":true}')

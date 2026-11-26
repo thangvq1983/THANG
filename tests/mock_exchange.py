@@ -28,6 +28,9 @@ class Exchange:
         self.skew_ms = 0             # lệch giờ máy chủ
         self.leverage, self.margin_type = {}, {}
         self.wallet = 1000.0
+        self.multi_assets = False
+        self.restrictions = {"enableReading": True, "enableFutures": True, "enableWithdrawals": False,
+                             "enableInternalTransfer": False, "permitsUniversalTransfer": False, "ipRestrict": True}
         self.next_id = 1
 
     def nid(self):
@@ -133,6 +136,10 @@ def make_handler(ex):
                 step = 60000 if q.get("interval") == "1m" else 3600000
                 return self.send([[t0 + i * step, str(p), str(p * 1.01), str(p * 0.99), str(p), "100", t0 + (i + 1) * step - 1,
                                    "1000", 10, "50", "500", "0"] for i in range(lim)])
+            if path == "/fapi/v1/multiAssetsMargin":
+                return self.send({"multiAssetsMargin": ex.multi_assets})
+            if path == "/sapi/v1/account/apiRestrictions":
+                return self.send(ex.restrictions)
             if path == "/fapi/v1/positionSide/dual":
                 return self.send({"dualSidePosition": False})
             if path == "/fapi/v3/account":

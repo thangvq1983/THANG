@@ -31,12 +31,17 @@ ALLOWED = {
     ("GET", "/fapi/v3/account"), ("GET", "/fapi/v3/positionRisk"), ("GET", "/fapi/v1/positionSide/dual"),
     ("GET", "/fapi/v1/openOrders"), ("GET", "/fapi/v1/openAlgoOrders"),
     ("GET", "/fapi/v1/order"), ("GET", "/fapi/v1/algoOrder"),
-    ("GET", "/fapi/v1/userTrades"), ("GET", "/fapi/v1/income"),
+    ("GET", "/fapi/v1/userTrades"), ("GET", "/fapi/v1/income"), ("GET", "/fapi/v1/multiAssetsMargin"),
     ("POST", "/fapi/v1/order"), ("POST", "/fapi/v1/algoOrder"),
     ("POST", "/fapi/v1/leverage"), ("POST", "/fapi/v1/marginType"),
     ("DELETE", "/fapi/v1/order"), ("DELETE", "/fapi/v1/allOpenOrders"),
     ("DELETE", "/fapi/v1/algoOrder"), ("DELETE", "/fapi/v1/algoOpenOrders"),
 }
+
+
+# Ngoại lệ DUY NHẤT ngoài futures: CHỈ ĐỌC quyền của khoá API (để từ chối chạy nếu khoá bật quyền rút tiền).
+# Gọi tới api.binance.com. Không có endpoint rút/chuyển tiền nào ở đây.
+READ_ONLY_ACCOUNT = {("GET", "/sapi/v1/account/apiRestrictions")}
 
 
 class ApiError(Exception):
@@ -54,8 +59,10 @@ def sign(query, secret):
 
 
 class FuturesTrader:
-    def __init__(self, base_url, api_key, api_secret, recv_window=5000, timeout=10, max_retries=4):
+    def __init__(self, base_url, api_key, api_secret, recv_window=5000, timeout=10, max_retries=4,
+                 account_base_url="https://api.binance.com"):
         self.base = base_url.rstrip("/")
+        self.account_base = account_base_url.rstrip("/")
         self._key = api_key or ""
         self._secret = api_secret or ""
         self.recv_window = int(recv_window)
@@ -85,7 +92,10 @@ class FuturesTrader:
         return int(time.time() * 1000) + self.offset_ms
 
     def _raw(self, method, path, params, signed):
-        if (method, path) not in ALLOWED:
+        base = self.base
+        if (method, path) in READ_ONLY_ACCOUNT:
+            base = self.account_base
+        elif (method, path) not in ALLOWED:
             raise PermissionError(f"Endpoint không được phép: {method} {path}")
         params = {k: v for k, v in (params or {}).items() if v is not None}
         headers = {}
@@ -102,7 +112,7 @@ class FuturesTrader:
         wait = self.pause_until - time.time()
         if wait > 0:
             time.sleep(wait)
-        url = f"{self.base}{path}" + (f"?{q}" if q else "")
+        url = f"{base}{path}" + (f"?{q}" if q else "")
         try:
             r = self.session.request(method, url, headers=headers, timeout=self.timeout)
         except requests.RequestException as e:
@@ -168,6 +178,13 @@ class FuturesTrader:
 
     def dual_side(self):
         return bool(self.call("GET", "/fapi/v1/positionSide/dual")["dualSidePosition"])
+
+    def multi_assets(self):
+        return bool(self.call("GET", "/fapi/v1/multiAssetsMargin").get("multiAssetsMargin"))
+
+    def api_restrictions(self):
+        """Quyền của khoá API (chỉ đọc): enableWithdrawals, enableFutures, ipRestrict..."""
+        return self.call("GET", "/sapi/v1/account/apiRestrictions")
 
     def account(self):
         return self.call("GET", "/fapi/v3/account")

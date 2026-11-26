@@ -215,7 +215,9 @@ class TestModesAndSecurity(unittest.TestCase):
     def test_no_withdraw_or_transfer_endpoints(self):
         for m, p in tc.ALLOWED:
             self.assertTrue(p.startswith("/fapi/"), p)
-            self.assertNotRegex(p.lower(), "withdraw|transfer|sapi|capital|asset")
+            self.assertNotRegex(p.lower(), "withdraw|transfer|sapi|capital|/asset")
+        # ngoại lệ duy nhất ngoài futures: CHỈ ĐỌC quyền của khoá
+        self.assertEqual(tc.READ_ONLY_ACCOUNT, {("GET", "/sapi/v1/account/apiRestrictions")})
         t = tc.FuturesTrader("https://example.invalid", "k", "s")
         with self.assertRaises(PermissionError):
             t._raw("POST", "/sapi/v1/capital/withdraw/apply", {}, signed=True)

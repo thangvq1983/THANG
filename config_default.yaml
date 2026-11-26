@@ -225,6 +225,7 @@ bot:
   mode: dry_run
   testnet_base_url: https://demo-fapi.binance.com   # Binance Futures Demo/Testnet (đổi thành https://testnet.binancefuture.com nếu key tạo ở đó)
   live_base_url: https://fapi.binance.com
+  account_base_url: https://api.binance.com         # chỉ dùng để ĐỌC quyền của khoá (từ chối chạy nếu khoá có quyền rút tiền)
   recv_window_ms: 5000
 
   # ---- Điều kiện vào lệnh

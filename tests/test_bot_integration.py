@@ -242,3 +242,68 @@ class PaperMode(unittest.TestCase):
         snap = b.reconcile()
         self.assertEqual(snap["n_open"], 1)
         self.assertAlmostEqual(snap["unrealized"], 4.0)
+
+
+class LiveSafety(BotIntegration):
+    """Chế độ live (trên sàn giả lập): kiểm tra tài khoản trước khi chạy, đóng tất cả không đụng lệnh tay."""
+
+    def setUp(self):
+        super().setUp()
+        url = self.cfg["bot"]["testnet_base_url"]
+        self.cfg["bot"].update(live_base_url=url, account_base_url=url)
+        os.environ["BINANCE_API_KEY"] = mx.API_KEY
+        os.environ["BINANCE_API_SECRET"] = mx.API_SECRET
+
+    def live_bot(self):
+        store = BotStore(self.cfg["database"]["path"])
+        return bot.build(self.cfg, "live", store), store
+
+    def test_preflight_ok(self):
+        b, _ = self.live_bot()
+        checks = b.preflight()
+        self.assertFalse([c for c in checks if c["ok"] is False], checks)
+        b.setup()                                                             # không bị từ chối
+
+    def test_refuse_withdraw_permission(self):
+        self.ex.restrictions["enableWithdrawals"] = True
+        b, _ = self.live_bot()
+        with self.assertRaises(bot.Refused) as cm:
+            b.setup()
+        self.assertIn("rút tiền", str(cm.exception))
+
+    def test_refuse_multi_assets_and_hedge(self):
+        self.ex.multi_assets = True
+        b, _ = self.live_bot()
+        with self.assertRaises(bot.Refused):
+            b.setup()
+
+    def test_refuse_without_futures_permission(self):
+        self.ex.restrictions["enableFutures"] = False
+        b, _ = self.live_bot()
+        with self.assertRaises(bot.Refused):
+            b.setup()
+
+    def test_close_all_keeps_manual_positions(self):
+        with self.ex.lock:                                                    # lệnh tay của người dùng
+            self.ex.fill("EUSDT", "BUY", 5.0, 10.0, False, 1)
+        b, store = self.live_bot()
+        b.setup()
+        b.cycle()
+        self.assertIn("AUSDT", self.ex.positions)
+        self.assertNotIn("EUSDT", {t["symbol"] for t in store.open_trades("live")})
+        b.close_all()                                                         # mặc định: chỉ lệnh của bot
+        self.assertNotIn("AUSDT", self.ex.positions)
+        self.assertIn("EUSDT", self.ex.positions)                             # lệnh tay còn nguyên
+        b.close_all("all")
+        self.assertEqual(self.ex.positions, {})
+
+    def test_manual_loss_does_not_halt_bot(self):
+        with self.ex.lock:
+            self.ex.leverage["EUSDT"] = 20                                    # ký quỹ nhỏ, không chạm giới hạn ký quỹ
+            self.ex.fill("EUSDT", "SELL", 50.0, 10.0, False, 1)              # short tay 500 USDT
+        self.ex.prices["EUSDT"] = 11.0                                        # lỗ tay 50 USDT (5% vốn)
+        b, store = self.live_bot()
+        b.setup()
+        b.cycle()
+        self.assertIsNone(store.get_state("halt_live"))
+        self.assertIn("AUSDT", self.ex.positions)

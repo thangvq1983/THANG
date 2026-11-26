@@ -68,10 +68,11 @@ truy cập được địa chỉ này. Phần mềm tự quét ngay, sau đó **
 - chọn chế độ **dry_run** hoặc **testnet**, rồi bấm **Bật bot** / **Tắt bot**;
 - **Dừng vào lệnh mới**: bật/tắt file STOP;
 - **Khoá API (.env)**: mở file khoá để điền;
-- **Đóng tất cả**: gõ `DONG` vào ô bên cạnh rồi bấm.
+- **Kiểm tra tài khoản** và **Thử Telegram**;
+- **Đóng lệnh của bot**: gõ `DONG` vào ô bên cạnh rồi bấm. Nút này không đụng lệnh bạn tự mở.
 
 Khung còn hiển thị vị thế đang mở (SL/TP, rủi ro), kết quả (số lệnh, tỷ lệ thắng, lãi lỗ ròng, sụt giảm) và nhật
-ký gần nhất. **Tiền thật không bật được từ ứng dụng**; nó chỉ chạy bằng dòng lệnh, xem 8.1.
+ký gần nhất. **Tiền thật** chỉ bật được khi `config.yaml` ghi `mode: live` và bạn gõ câu xác nhận, xem 8.7.
 
 **Đọc trang kết quả:**
 - **Gợi ý:** mỗi thẻ là một coin, gồm điểm, giá, kế hoạch vào lệnh và 3 lý do chính.
@@ -295,7 +296,7 @@ vị thế cho tới khi đóng.
 |---|---|---|
 | `dry_run` | Mô phỏng: chỉ ghi nhật ký **"sẽ đặt lệnh gì"**, không gọi API đặt lệnh, không cần khoá API. Lệnh giấy được theo dõi SL/TP bằng giá thật (nến 1 phút) để có thống kê. | Ứng dụng → **Bật bot** (chọn dry_run), hoặc `chay_bot_dry_run.bat` |
 | `testnet` | Đặt lệnh thật trên **sàn thử nghiệm** của Binance (tiền ảo). Cần khoá API testnet. | Ứng dụng → **Bật bot** (chọn testnet), hoặc `chay_bot_testnet.bat` |
-| `live` | **TIỀN THẬT.** Chỉ chạy khi `config.yaml` ghi `mode: live` **và** bạn gõ thêm `--xac-nhan-tien-that`. Thiếu một trong hai thì bot từ chối chạy. Cố ý **không** có file .bat chạy live. | `python bot.py chay --xac-nhan-tien-that` |
+| `live` | **TIỀN THẬT.** Chỉ chạy khi `config.yaml` ghi `mode: live` **và** có xác nhận: trong ứng dụng là gõ câu `TOI DONG Y DANH TIEN THAT`, ở dòng lệnh là tham số `--xac-nhan-tien-that`. Thiếu một trong hai thì bot từ chối chạy. Trước khi chạy, bot còn **kiểm tra tài khoản** (8.4) và từ chối nếu chưa đạt. | Ứng dụng → chọn **live** → gõ câu xác nhận → **Bật bot**; hoặc `python bot.py chay --xac-nhan-tien-that` |
 
 ### 8.2 Tạo khoá API testnet và điền `.env`
 
@@ -360,12 +361,26 @@ Mọi quyết định "vào" hoặc "bỏ qua", kèm lý do, đều được lư
   - `gia_tri_lenh_toi_da_usdt`: giá trị tối đa của một lệnh (0 = không giới hạn).
   - `lo_toi_da_ngay_pct`: lỗ tối đa trong ngày, gồm lỗ đã chốt cộng lỗ chưa chốt, tính theo giờ máy tính. Khi
     chạm mức này, bot **dừng vào lệnh mới tới hết ngày** và báo Telegram.
+- **Kiểm tra tài khoản trước khi chạy** (testnet/live; nút **Kiểm tra tài khoản** trong ứng dụng, hoặc
+  `kiem_tra_tai_khoan.bat`). Bot **từ chối chạy** nếu:
+  - khoá sai hoặc ví Futures không có số dư;
+  - (live) khoá **đang bật quyền rút tiền**, hoặc chưa bật quyền Futures;
+  - tài khoản đang ở **Hedge Mode**;
+  - đang bật **Multi-Assets Mode** (chế độ này không dùng được ký quỹ ISOLATED).
+
+  Bot chỉ **lưu ý, không chặn** khi: khoá chưa giới hạn IP, khoá có quyền chuyển tiền nội bộ, có vị thế bạn tự mở
+  tay, hoặc chưa cấu hình Telegram. Để đọc quyền của khoá, bot gọi **một** endpoint chỉ đọc là
+  `GET /sapi/v1/account/apiRestrictions`; đây là ngoại lệ duy nhất ngoài nhóm Futures.
 - **Dừng khẩn cấp:**
-  - Tạo file **`STOP`** trong thư mục bot, hoặc chạy `dung_khan_cap.bat`: bot ngừng vào lệnh mới nhưng vẫn theo
-    dõi vị thế.
-  - `python bot.py dong-tat-ca`: **đóng mọi vị thế và huỷ mọi lệnh chờ**, cả lệnh thường lẫn lệnh điều kiện.
-    `dung_khan_cap.bat` hỏi bạn trước khi làm việc này.
-  - Xoá file `STOP` để bot vào lệnh trở lại.
+  - Bấm **Dừng vào lệnh mới** trong ứng dụng, hoặc tạo file **`STOP`**: bot ngừng vào lệnh mới nhưng vẫn theo dõi
+    vị thế. Xoá file `STOP` (hoặc bấm lại nút) để bot vào lệnh trở lại.
+  - **Đóng lệnh của bot** (ứng dụng: gõ `DONG` rồi bấm; dòng lệnh: `python bot.py dong-tat-ca`): đóng vị thế và
+    huỷ lệnh chờ **do bot mở**, **không đụng lệnh bạn tự mở tay**.
+  - **Đóng MỌI vị thế, kể cả lệnh tay:** `python bot.py dong-tat-ca --ca-lenh-tay`, hoặc `dung_khan_cap.bat`
+    rồi chọn 3.
+  - Ở chế độ live, các lệnh dòng lệnh trên cần thêm `--xac-nhan-tien-that`. File .bat sẽ hỏi bạn gõ `TIENTHAT`.
+- **Lỗ tối đa trong ngày chỉ tính lệnh của bot.** Lãi lỗ của lệnh bạn tự mở tay không làm bot tự dừng. Tuy vậy,
+  **ký quỹ và số vị thế** của lệnh tay vẫn tính vào giới hạn `tong_ky_quy_toi_da_pct` và `so_vi_the_toi_da`.
 - **Khởi động lại an toàn:**
   - Mỗi vòng, bot đọc vị thế và lệnh điều kiện **đang có trên sàn** để đồng bộ, nên không đặt trùng.
   - Vị thế mất SL/TP sẽ được đặt lại SL/TP.
@@ -388,6 +403,7 @@ Mặc định nằm trong `config_default.yaml`. Muốn đổi tham số nào, c
 | `mode` | `dry_run` | `dry_run` / `testnet` / `live` |
 | `testnet_base_url` | `https://demo-fapi.binance.com` | Địa chỉ API testnet (xem 8.2) |
 | `live_base_url` | `https://fapi.binance.com` | Địa chỉ API thật |
+| `account_base_url` | `https://api.binance.com` | Chỉ dùng để đọc quyền của khoá API |
 | `recv_window_ms` | 5000 | Cửa sổ thời gian hợp lệ của yêu cầu (ms) |
 | `nguong_diem` | 70 | Điểm suy yếu tối thiểu để vào lệnh |
 | `cho_xac_nhan_pha_day` | true | Chờ nến 1h đóng dưới đáy gần nhất |
@@ -427,20 +443,40 @@ Mặc định nằm trong `config_default.yaml`. Muốn đổi tham số nào, c
   - Nhắn một tin cho bot của bạn, rồi lấy chat ID qua **@userinfobot** và điền vào `TELEGRAM_CHAT_ID`.
   - Bot báo khi: khởi động, vào lệnh, chạm SL/TP, có lỗi, tự dừng do lỗ ngày, gặp file STOP, đóng tất cả.
 
-### 8.7 Chuyển từ testnet sang tiền thật
+### 8.7 Chuyển sang tiền thật
 
-1. Chạy **dry_run** rồi **testnet** ít nhất vài tuần. Xem `bao-cao`: lãi lỗ ròng, tỷ lệ thắng và sụt giảm phải
-   chấp nhận được.
-2. Tạo khoá API **thật** trên binance.com:
-   - Chỉ bật Futures, không bật rút tiền.
-   - Giới hạn IP.
-   - Điền `BINANCE_API_KEY` / `BINANCE_API_SECRET` vào `.env`.
-3. Chuyển tài khoản Futures sang **One-way Mode**. Chỉ nạp vào ví Futures số tiền bạn chấp nhận mất.
-4. Trong `config.yaml`, đặt `bot:` → `mode: live`. Nên giảm `rui_ro_moi_lenh_pct` (vd 0.25) và
-   `so_vi_the_toi_da` lúc đầu.
-5. Chạy trong cửa sổ lệnh: `python bot.py chay --xac-nhan-tien-that` (bản cài:
-   `..\python\python.exe bot.py chay --xac-nhan-tien-that` trong thư mục `app`).
-6. Muốn dừng gấp: chạy `dung_khan_cap.bat`, gõ `TIENTHAT` để đóng tất cả trên tài khoản thật.
+Ứng dụng Binance trên máy tính **không cần kết nối** với phần mềm này. Bot làm việc trực tiếp với tài khoản qua
+**khoá API**. Bạn vẫn dùng ứng dụng Binance song song để theo dõi.
+
+1. **Nên chạy dry_run rồi testnet trước** (vài tuần), xem phần Kết quả hoặc `bao-cao`.
+2. **Nên dùng tài khoản phụ (Sub-account) riêng cho bot**, chỉ chuyển vào số tiền bạn chấp nhận mất. Như vậy lệnh
+   bot và lệnh tay không lẫn nhau.
+3. **Tạo khoá API thật** trên binance.com → Profile → **API Management** → Create API → System generated:
+   - **chỉ tick "Enable Futures"**;
+   - **KHÔNG tick "Enable Withdrawals"** (nếu bật, bot từ chối chạy);
+   - chọn **Restrict access to trusted IPs only** và nhập IP máy bạn.
+4. Trong ứng dụng, bấm **Khoá API (.env)**, điền `BINANCE_API_KEY=` và `BINANCE_API_SECRET=`, rồi lưu file.
+   Không gửi khoá cho ai, kể cả dán vào khung chat.
+5. Trên Binance Futures → ⚙ Preferences:
+   - **Position Mode: One-way**;
+   - **Asset Mode: Single-Asset** (tắt Multi-Assets).
+6. Bấm **Cấu hình**, thêm vào `config.yaml`, rồi lưu file:
+   ```yaml
+   bot:
+     mode: live
+     rui_ro_moi_lenh_pct: 0.25
+     so_vi_the_toi_da: 2
+     lo_toi_da_ngay_pct: 2
+   ```
+7. Trong khung Bot:
+   - chọn **live – TIỀN THẬT**, bấm **Kiểm tra tài khoản** và xử lý mọi dòng ✗;
+   - gõ `TOI DONG Y DANH TIEN THAT` vào ô xác nhận, rồi bấm **Bật bot**.
+8. **Giữ ứng dụng chạy** để bot hoạt động. Tắt ứng dụng là tắt bot; SL/TP đã đặt vẫn nằm trên sàn.
+9. Khi bot vào lệnh đầu tiên, mở ứng dụng Binance → Futures → **Open Orders (TP/SL)** để kiểm tra có đủ Stop
+   Market (SL, ở trên giá vào) và Take Profit Market (TP, ở dưới giá vào).
+
+Chạy bằng dòng lệnh vẫn được: `python bot.py chay --xac-nhan-tien-that`. Với bản cài:
+`cd /d "%LOCALAPPDATA%\BinanceScanner\app"` rồi `..\python\python.exe bot.py chay --xac-nhan-tien-that`.
 
 ### 8.8 Kiểm thử
 
@@ -448,7 +484,7 @@ Mặc định nằm trong `config_default.yaml`. Muốn đổi tham số nào, c
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 43 test:
+Bộ test có 57 test:
 - **Test đơn vị:** làm tròn giá/khối lượng; tính khối lượng theo rủi ro (không bao giờ vượt mức rủi ro); SL/TP;
   điều kiện vào lệnh; giới hạn và lỗ ngày; chế độ live bị chặn khi thiếu xác nhận; danh sách trắng endpoint;
   chữ ký HMAC (đối chiếu ví dụ trong tài liệu Binance); không lộ khoá.
@@ -459,7 +495,9 @@ Bộ test có 43 test:
   - chạm SL thì ghi lãi/lỗ, phí, funding và cấm vào lại;
   - file STOP; lỗ tối đa ngày; số vị thế tối đa; đóng tất cả;
   - rớt mạng khi đặt lệnh; lệch giờ máy chủ;
-  - theo dõi SL/TP của lệnh mô phỏng.
+  - theo dõi SL/TP của lệnh mô phỏng;
+  - chế độ live: từ chối khi khoá có quyền rút tiền, thiếu quyền Futures, hoặc bật Multi-Assets; "đóng lệnh của
+    bot" không đụng lệnh tay; lỗ của lệnh tay không làm bot tự dừng.
 
 **Chưa kiểm thử được với testnet/sàn thật của Binance.** Hãy chạy testnet và theo dõi kỹ những lệnh đầu tiên.
 

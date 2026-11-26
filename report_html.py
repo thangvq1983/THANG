@@ -333,7 +333,7 @@ if(isApp){
   $('#bCfg').onclick=()=>post('/api/open',{what:'config'});
   $('#bDir').onclick=()=>post('/api/open',{what:'folder'});
   $('#bUnl').onclick=()=>post('/api/open',{what:'unlocks'});
-  $('#bQuit').onclick=()=>{if(confirm('Tắt ứng dụng Binance Scanner? (Tự động quét cũng sẽ dừng)')){post('/api/quit');
+  $('#bQuit').onclick=()=>{if(confirm(window.__botRunning?'BOT ĐANG CHẠY! Tắt ứng dụng sẽ tắt cả bot (lệnh SL/TP đã đặt vẫn nằm trên sàn, nhưng bot không vào lệnh mới và không đặt lại SL/TP nữa). Vẫn tắt?':'Tắt ứng dụng Binance Scanner? (Tự động quét cũng sẽ dừng)')){post('/api/quit');
     document.body.innerHTML='<main><h2>Đã tắt ứng dụng.</h2><p class="muted">Mở lại bằng biểu tượng Binance Scanner trên Desktop.</p></main>';}};
   function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);
     o.frequency.value=880;g.gain.value=.08;o.start();setTimeout(()=>{o.frequency.value=1320},180);setTimeout(()=>o.stop(),380);}catch(e){}}
@@ -367,9 +367,19 @@ if(isApp){
   const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json()).catch(()=>null);
   const MODE_VI={dry_run:'MÔ PHỎNG',testnet:'TESTNET',live:'TIỀN THẬT'};
   let bselTouched=false;
-  $('#bsel').onchange=()=>{bselTouched=true;};
+  const showPhrase=()=>{$('#bPhrase').style.display=$('#bsel').value==='live'?'inline-block':'none';};
+  $('#bsel').onchange=()=>{bselTouched=true;showPhrase();};
+  $('#bCheck').onclick=async()=>{ $('#bcheck').innerHTML='<span class="muted">Đang kiểm tra tài khoản…</span>';
+    const r=await post('/api/bot/check',{mode:$('#bsel').value});
+    if(!r||!r.ok){$('#bcheck').innerHTML=`<span class="down">${esc(r?r.msg:'Lỗi kết nối')}</span>`;return;}
+    const ic={true:['✓','up'],false:['✗','down'],null:['!','b-warn']};
+    $('#bcheck').innerHTML=`<b>Kiểm tra (${esc(MODE_VI[r.mode]||r.mode)}):</b>`+r.checks.map(c=>{const [m,cl]=ic[String(c.ok)]||ic.null;
+      return `<div><span class="${cl==='b-warn'?'':cl}" style="${cl==='b-warn'?'color:var(--warn)':''}">${m} <b>${esc(c.ten)}</b></span> – ${esc(c.chi_tiet)}</div>`;}).join('')
+      +(r.checks.some(c=>c.ok===false)?'<div class="down"><b>Chưa đạt – bot sẽ từ chối chạy ở chế độ này.</b></div>':'<div class="up"><b>Đạt – có thể bật bot.</b></div>');};
+  $('#bTg').onclick=async()=>{const r=await post('/api/bot/test_telegram'); note(r?r.msg:'Lỗi kết nối',!(r&&r.ok));};
   const note=(t,bad)=>{$('#bmsg').innerHTML=t?`<span class="${bad?'down':'up'}">${esc(t)}</span>`:'';};
-  $('#bStart').onclick=async()=>{const r=await post('/api/bot/start',{mode:$('#bsel').value}); note(r&&!r.ok?r.msg:'Đang khởi động bot…',r&&!r.ok); botPoll();};
+  $('#bStart').onclick=async()=>{const r=await post('/api/bot/start',{mode:$('#bsel').value,phrase:$('#bPhrase').value});
+    note(r&&!r.ok?r.msg:'Đang khởi động bot (đang kiểm tra tài khoản)…',r&&!r.ok); if(r&&r.ok)$('#bPhrase').value=''; botPoll();};
   $('#bStopBot').onclick=async()=>{await post('/api/bot/stop'); note('Đã gửi lệnh tắt bot (dừng sau bước hiện tại). Lệnh SL/TP trên sàn vẫn giữ nguyên.'); botPoll();};
   $('#bStopFile').onclick=async()=>{const on=!$('#bStopFile').classList.contains('on'); await post('/api/bot/stopfile',{on}); botPoll();};
   $('#bEnv').onclick=()=>post('/api/open',{what:'env'});
@@ -382,18 +392,19 @@ if(isApp){
     if(s.error && s.running===undefined){ note(s.error,true); return; }
     window.__bshow=s.show_mode;
     const st=$('#bstate');
-    if(s.running){st.className='badge b-up';st.textContent='ĐANG CHẠY · '+MODE_VI[s.mode];}
+    if(s.running){st.className='badge '+(s.mode==='live'?'b-down':'b-up');st.textContent='ĐANG CHẠY · '+MODE_VI[s.mode];}
     else{st.className='badge b-flat';st.textContent='ĐÃ TẮT';}
     $('#bmode').innerHTML=`config.yaml: <b>${esc(s.config_mode)}</b> · rủi ro ${s.risk.rui_ro_moi_lenh_pct}%/lệnh · đòn bẩy ${s.risk.don_bay}x · tối đa ${s.risk.so_vi_the_toi_da} vị thế · lỗ ngày tối đa ${s.risk.lo_toi_da_ngay_pct}% · ngưỡng điểm ${s.risk.nguong_diem}`
-      +` · khoá testnet: <b class="${s.testnet_keys?'up':'down'}">${s.testnet_keys?'đã điền':'CHƯA ĐIỀN'}</b> · Telegram: ${s.telegram?'bật':'tắt'}`;
-    if(!bselTouched && !s.running && (s.config_mode==='dry_run'||s.config_mode==='testnet')) $('#bsel').value=s.config_mode;
+      +` · khoá testnet: <b class="${s.testnet_keys?'up':'down'}">${s.testnet_keys?'đã điền':'CHƯA ĐIỀN'}</b>`
+      +` · khoá thật: <b class="${s.live_keys?'up':'down'}">${s.live_keys?'đã điền':'CHƯA ĐIỀN'}</b> · Telegram: ${s.telegram?'bật':'tắt'}`;
+    $('#bPhrase').placeholder='gõ: '+s.live_phrase; window.__botRunning=s.running;
+    if(!bselTouched && !s.running && ['dry_run','testnet','live'].includes(s.config_mode)){ $('#bsel').value=s.config_mode; showPhrase(); }
     $('#bsel').disabled=s.running; $('#bStart').disabled=s.running; $('#bStopBot').disabled=!s.running;
     $('#bStopFile').classList.toggle('on',s.stop_file);
     $('#bStopFile').textContent=s.stop_file?'STOP đang bật – bấm để cho vào lệnh lại':'Dừng vào lệnh mới';
-    $('#bCloseAll').disabled=s.closing||s.show_mode==='live';
+    $('#bCloseAll').disabled=!!s.closing;
     const warn=[]; if(s.error) warn.push(s.error);
     if(s.halted_until) warn.push('Bot đang tự dừng vào lệnh tới '+tm(s.halted_until*1000)+' do chạm lỗ tối đa trong ngày.');
-    if(s.show_mode==='live') warn.push('Đang hiển thị dữ liệu TIỀN THẬT (chạy từ dòng lệnh). Đóng tất cả: dùng dung_khan_cap.bat.');
     if(warn.length) $('#bmsg').innerHTML=warn.map(w=>`<div class="down">${esc(w)}</div>`).join('');
     $('#bpos').innerHTML=s.trades.length?`<div class="wrap"><table><thead><tr><th class="l">Coin</th><th>Khối lượng</th><th>Giá vào</th><th>SL</th><th>TP</th><th>Rủi ro</th><th class="l">Mở lúc</th></tr></thead><tbody>`
       +s.trades.map(t=>`<tr><td class="l"><b>${esc(t.symbol)}</b></td><td>${n(t.qty,4)}</td><td>${fp(t.entry_price)}</td><td class="down">${fp(t.sl)}</td><td class="up">${t.tp==null?'–':fp(t.tp)}</td><td>${t.risk_usdt==null?'–':t.risk_usdt.toFixed(2)}</td><td class="l">${tm(t.opened_ms)}</td></tr>`).join('')
@@ -431,19 +442,25 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
    <span class="muted" id="bmode" style="font-size:13px"></span></div>
   <div class="botctl">
    <label class="muted" for="bsel">Chế độ</label>
-   <select id="bsel"><option value="dry_run">dry_run – mô phỏng</option><option value="testnet">testnet – tiền ảo</option></select>
+   <select id="bsel"><option value="dry_run">dry_run – mô phỏng</option><option value="testnet">testnet – tiền ảo</option>
+    <option value="live">live – TIỀN THẬT</option></select>
+   <input type="text" id="bPhrase" placeholder="gõ câu xác nhận" style="width:230px;display:none" aria-label="Câu xác nhận tiền thật">
    <button class="btn pri" id="bStart">Bật bot</button><button class="btn" id="bStopBot">Tắt bot</button>
    <button class="btn" id="bStopFile" title="Tạo/xoá file STOP">Dừng vào lệnh mới</button>
-   <button class="btn" id="bEnv" title="Mở file .env để điền khoá API testnet / Telegram">Khoá API (.env)</button>
+   <button class="btn" id="bEnv" title="Mở file .env để điền khoá API / Telegram">Khoá API (.env)</button>
+   <button class="btn" id="bCheck" title="Kiểm tra khoá API và cài đặt tài khoản cho chế độ đang chọn">Kiểm tra tài khoản</button>
+   <button class="btn" id="bTg">Thử Telegram</button>
    <span class="grow"></span>
-   <input type="text" id="bConfirm" placeholder="gõ DONG" aria-label="Xác nhận đóng tất cả">
-   <button class="btn danger" id="bCloseAll">Đóng tất cả</button>
+   <input type="text" id="bConfirm" placeholder="gõ DONG" aria-label="Xác nhận đóng lệnh của bot">
+   <button class="btn danger" id="bCloseAll" title="Đóng vị thế và huỷ lệnh chờ DO BOT MỞ – không đụng lệnh bạn tự mở">Đóng lệnh của bot</button>
   </div>
-  <div class="bmsg" id="bmsg"></div>
+  <div class="bmsg" id="bmsg"></div><div class="bmsg" id="bcheck"></div>
   <div class="botgrid"><div><h4>Vị thế đang mở</h4><div id="bpos"></div><h4 style="margin-top:12px">Kết quả</h4><div id="bstats"></div></div>
    <div><h4>Nhật ký gần nhất</h4><ul class="evl" id="bev"></ul></div></div>
-  <p class="foot" style="padding:0 14px 12px;margin:0">Tiền thật (live) không bật được từ ứng dụng: chỉ chạy bằng dòng lệnh
-  <code>python bot.py chay --xac-nhan-tien-that</code> khi config.yaml ghi <code>mode: live</code>. Xem README mục 8.</p>
+  <p class="foot" style="padding:0 14px 12px;margin:0"><b>Tiền thật</b>: chỉ bật được khi config.yaml ghi <code>bot: mode: live</code>,
+  gõ đúng câu xác nhận, và tài khoản vượt qua bước kiểm tra (khoá KHÔNG có quyền rút tiền, có quyền Futures, One-way Mode,
+  tắt Multi-Assets). "Đóng lệnh của bot" không đụng lệnh bạn tự mở. Đóng cả lệnh tay: dùng <code>dung_khan_cap.bat</code>.
+  Xem README mục 8.</p>
  </section>
  <div class="tabs" id="tabs"></div>
  <div class="panel"><div class="tools"><input type="search" id="q" placeholder="Tìm coin…">
