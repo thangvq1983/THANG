@@ -181,12 +181,12 @@ class Bot:
             if self._place_protect(sym, "TAKE_PROFIT_MARKET", qty, Decimal(str(t["tp"])), f, cid):
                 self.store.update_trade(t["id"], tp_client_id=cid)
 
-    def _close_from_exchange(self, t, leftover_algos):
+    def _close_from_exchange(self, t, leftover_algos, forced_reason=None):
         """Vị thế đã đóng trên sàn (chạm SL/TP hoặc đóng tay): tính lãi lỗ, phí, funding và ghi nhật ký."""
         sym = t["symbol"]
-        reason = "khong_ro"
+        reason = forced_reason or "khong_ro"
         for cid, name in ((t.get("sl_client_id"), "SL"), (t.get("tp_client_id"), "TP")):
-            if not cid:
+            if not cid or forced_reason:
                 continue
             try:
                 a = self.trader.query_algo(cid)
@@ -222,7 +222,8 @@ class Bot:
                                 funding=funding, pnl_net=net)
         if leftover_algos:
             self.trader.cancel_all(sym)  # huỷ lệnh SL/TP còn lại
-        label = {"SL": "CHẠM STOP-LOSS", "TP": "CHẠM TAKE-PROFIT", "dong_tay": "ĐÃ ĐÓNG (ngoài bot)"}[reason]
+        label = {"SL": "CHẠM STOP-LOSS", "TP": "CHẠM TAKE-PROFIT", "dong_tay": "ĐÃ ĐÓNG (ngoài bot)",
+                 "dong_tat_ca": "ĐÃ ĐÓNG (lệnh đóng tất cả)"}.get(reason, reason)
         self.say("info", "dong_lenh", f"{label} {sym}: lãi/lỗ ròng {net:+.2f} USDT (gộp {gross:+.2f}, phí {fees:.2f}, "
                                       f"funding {funding:+.2f}).", sym, telegram=True)
 
@@ -427,12 +428,13 @@ class Bot:
                 log.info("Bỏ qua %s: %s", r["symbol"], msg)
         return snap
 
-    def run(self, once=False):
+    def run(self, once=False, stop_event=None):
+        """Vòng chạy. stop_event (threading.Event): khi được bật thì bot dừng sau bước hiện tại (dùng trong app)."""
         self.setup()
         interval = float(self.b["chu_ky_phut"]) * 60
         check = float(self.b["kiem_tra_giay"])
         next_scan = 0.0
-        while True:
+        while not (stop_event and stop_event.is_set()):
             try:
                 due = time.time() >= next_scan
                 self.cycle(do_scan=due)
@@ -448,7 +450,11 @@ class Bot:
                 log.exception("Chi tiết lỗi")
             if once:
                 return
-            time.sleep(check)
+            if stop_event:
+                stop_event.wait(check)
+            else:
+                time.sleep(check)
+        self.say("info", "dung_bot", f"Bot đã tắt ({self.mode}). Lệnh SL/TP đang có vẫn nằm trên sàn.", telegram=True)
 
     # ------------------------------------------------------------------ đóng tất cả
     def close_all(self):
@@ -485,8 +491,7 @@ class Bot:
                          p["symbol"], telegram=True)
         time.sleep(1.5)
         for t in self.store.open_trades(self.mode):
-            self._close_from_exchange(t, [])
-            self.store.update_trade(t["id"], exit_reason="dong_tat_ca")
+            self._close_from_exchange(t, [], forced_reason="dong_tat_ca")
         self.say("canh_bao", "dong_tat_ca", f"ĐÃ ĐÓNG TẤT CẢ ({self.mode}): {len(closed)} vị thế, huỷ lệnh chờ ở "
                                             f"{len(symbols)} cặp.", telegram=True)
 

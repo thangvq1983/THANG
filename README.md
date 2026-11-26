@@ -64,6 +64,15 @@ truy cập được địa chỉ này. Phần mềm tự quét ngay, sau đó **
 | **Thư mục kết quả** | Mở thư mục chứa báo cáo HTML/CSV và lịch sử. |
 | **Thoát** | Tắt phần mềm. Đóng tab trình duyệt **không** tắt phần mềm. |
 
+**Khung "🤖 Bot SHORT tự đặt lệnh"** (dưới phần Gợi ý) điều khiển bot đặt lệnh (xem mục 8):
+- chọn chế độ **dry_run** hoặc **testnet**, rồi bấm **Bật bot** / **Tắt bot**;
+- **Dừng vào lệnh mới**: bật/tắt file STOP;
+- **Khoá API (.env)**: mở file khoá để điền;
+- **Đóng tất cả**: gõ `DONG` vào ô bên cạnh rồi bấm.
+
+Khung còn hiển thị vị thế đang mở (SL/TP, rủi ro), kết quả (số lệnh, tỷ lệ thắng, lãi lỗ ròng, sụt giảm) và nhật
+ký gần nhất. **Tiền thật không bật được từ ứng dụng**; nó chỉ chạy bằng dòng lệnh, xem 8.1.
+
 **Đọc trang kết quả:**
 - **Gợi ý:** mỗi thẻ là một coin, gồm điểm, giá, kế hoạch vào lệnh và 3 lý do chính.
   - **"Vào ngay được":** giá đang nằm trong vùng vào lệnh.
@@ -284,8 +293,8 @@ vị thế cho tới khi đóng.
 
 | Chế độ | Việc làm | Cách chạy |
 |---|---|---|
-| `dry_run` | Mô phỏng: chỉ ghi nhật ký **"sẽ đặt lệnh gì"**, không gọi API đặt lệnh, không cần khoá API. Lệnh giấy được theo dõi SL/TP bằng giá thật (nến 1 phút) để có thống kê. | `chay_bot_dry_run.bat` |
-| `testnet` | Đặt lệnh thật trên **sàn thử nghiệm** của Binance (tiền ảo). Cần khoá API testnet. | `chay_bot_testnet.bat` |
+| `dry_run` | Mô phỏng: chỉ ghi nhật ký **"sẽ đặt lệnh gì"**, không gọi API đặt lệnh, không cần khoá API. Lệnh giấy được theo dõi SL/TP bằng giá thật (nến 1 phút) để có thống kê. | Ứng dụng → **Bật bot** (chọn dry_run), hoặc `chay_bot_dry_run.bat` |
+| `testnet` | Đặt lệnh thật trên **sàn thử nghiệm** của Binance (tiền ảo). Cần khoá API testnet. | Ứng dụng → **Bật bot** (chọn testnet), hoặc `chay_bot_testnet.bat` |
 | `live` | **TIỀN THẬT.** Chỉ chạy khi `config.yaml` ghi `mode: live` **và** bạn gõ thêm `--xac-nhan-tien-that`. Thiếu một trong hai thì bot từ chối chạy. Cố ý **không** có file .bat chạy live. | `python bot.py chay --xac-nhan-tien-that` |
 
 ### 8.2 Tạo khoá API testnet và điền `.env`

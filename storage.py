@@ -54,7 +54,7 @@ def _plan_cols(pl):
 
 class Store:
     def __init__(self, path):
-        self.conn = sqlite3.connect(path)
+        self.conn = sqlite3.connect(path, timeout=30)  # app và bot có thể ghi cùng lúc
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
         # nâng cấp CSDL của phiên bản cũ

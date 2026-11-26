@@ -27,11 +27,14 @@ if sys.stdout is None or sys.stderr is None:  # pythonw.exe: không có cửa s�
     sys.stderr = sys.stderr or _sink
 
 sys.path.insert(0, BASE_DIR)
+import bot as botmod  # noqa: E402
 import extra_sources as xs  # noqa: E402
 import report  # noqa: E402
 import report_html  # noqa: E402
 import scanner as sc  # noqa: E402
 from binance_client import BinanceError, GeoBlockedError  # noqa: E402
+from bot_store import BotStore  # noqa: E402
+from notifier import load_env  # noqa: E402
 from storage import Store  # noqa: E402
 
 log = logging.getLogger("scanner")
@@ -167,6 +170,116 @@ def _run_job(kind):
                 S.next_at = time.time() + S.interval_min * 60
 
 
+# ====================================================================== bot đặt lệnh
+APP_BOT_MODES = ("dry_run", "testnet")  # tiền thật KHÔNG chạy từ ứng dụng – chỉ bằng dòng lệnh có --xac-nhan-tien-that
+
+
+class BotRunner:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.thread = None
+        self.stop = threading.Event()
+        self.mode = None
+        self.error = None
+        self.started = None
+        self.busy_close = False
+        self._log_ready = False
+
+    def running(self):
+        return self.thread is not None and self.thread.is_alive()
+
+    def start(self, mode):
+        with self.lock:
+            if self.running():
+                return False, "Bot đang chạy."
+            if mode not in APP_BOT_MODES:
+                return False, ("Trong ứng dụng chỉ chạy được dry_run hoặc testnet. Tiền thật chỉ chạy bằng dòng lệnh: "
+                               "python bot.py chay --xac-nhan-tien-that (khi config ghi mode: live).")
+            if not self._log_ready:
+                cfg = cfg_now()
+                fh = logging.FileHandler(os.path.join(sc.resolve(cfg["report"]["output_dir"]), "bot.log"), encoding="utf-8")
+                fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+                log.addHandler(fh)
+                self._log_ready = True
+            self.stop = threading.Event()
+            self.error, self.mode, self.started = None, mode, time.time()
+            self.thread = threading.Thread(target=self._run, args=(mode,), daemon=True, name="bot-runner")
+            self.thread.start()
+            return True, ""
+
+    def _run(self, mode):
+        try:
+            cfg = cfg_now()
+            store = BotStore(sc.resolve(cfg["database"]["path"]))
+            b = botmod.build(cfg, mode, store)
+            b.run(stop_event=self.stop)
+        except botmod.Refused as e:
+            self.error = str(e)
+            log.error("Bot từ chối chạy: %s", e)
+        except Exception as e:
+            self.error = f"{type(e).__name__}: {e}"
+            log.exception("Bot dừng do lỗi")
+
+    def stop_bot(self):
+        self.stop.set()
+
+    def close_all(self, mode):
+        """Đóng tất cả (dry_run/testnet) ở luồng nền; tự tạo file STOP để bot không vào lại ngay."""
+        if mode not in APP_BOT_MODES:
+            return False, "Đóng tất cả trên tài khoản THẬT: dùng dung_khan_cap.bat (gõ TIENTHAT) hoặc dòng lệnh."
+        if self.busy_close:
+            return False, "Đang đóng, vui lòng chờ."
+        open(botmod.STOP_FILE, "w").close()
+
+        def work():
+            self.busy_close = True
+            try:
+                cfg = cfg_now()
+                store = BotStore(sc.resolve(cfg["database"]["path"]))
+                b = botmod.build(cfg, mode, store)
+                if not b.trader:
+                    b.setup()
+                b.close_all()
+            except Exception as e:
+                self.error = f"Đóng tất cả thất bại: {e}"
+                log.exception("Đóng tất cả thất bại")
+            finally:
+                self.busy_close = False
+        threading.Thread(target=work, daemon=True, name="bot-close").start()
+        return True, ""
+
+
+BOT = BotRunner()
+
+
+def bot_status():
+    cfg = cfg_now()
+    bcfg = cfg.get("bot") or {}
+    load_env(os.path.join(BASE_DIR, ".env"))
+    show = BOT.mode if BOT.running() else (bcfg.get("mode") if bcfg.get("mode") in botmod.MODES else "dry_run")
+    store = BotStore(sc.resolve(cfg["database"]["path"]))
+    try:
+        trades = [{k: t[k] for k in ("id", "symbol", "qty", "entry_price", "sl", "tp", "opened_ms", "risk_usdt")}
+                  for t in store.open_trades(show)]
+        events = [dict(r) for r in store.conn.execute(
+            "SELECT ts_ms, mode, level, kind, symbol, message FROM bot_events ORDER BY id DESC LIMIT 15")]
+        stats = {m: botmod.report_stats(store, m) for m in botmod.MODES}
+        halted = store.get_state(f"halt_{show}")
+    finally:
+        store.conn.close()
+    return {
+        "running": BOT.running(), "mode": BOT.mode if BOT.running() else None, "show_mode": show,
+        "config_mode": bcfg.get("mode", "dry_run"), "error": BOT.error, "closing": BOT.busy_close,
+        "started": BOT.started, "stop_file": os.path.exists(botmod.STOP_FILE),
+        "halted_until": halted if halted and halted > time.time() else None,
+        "testnet_keys": bool(os.environ.get("BINANCE_TESTNET_API_KEY") and os.environ.get("BINANCE_TESTNET_API_SECRET")),
+        "telegram": bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")),
+        "risk": {k: bcfg.get(k) for k in ("nguong_diem", "rui_ro_moi_lenh_pct", "don_bay", "so_vi_the_toi_da",
+                                          "lo_toi_da_ngay_pct", "stop_loss_kieu", "take_profit_r")},
+        "trades": trades, "events": events, "stats": {m: v for m, v in stats.items() if v.get("so_lenh")},
+    }
+
+
 def auto_loop():
     while True:
         time.sleep(1)
@@ -234,6 +347,11 @@ class Handler(BaseHTTPRequestHandler):
         p = self.path.split("?")[0]
         if p == "/api/status":
             return self._send(200, json.dumps(S.snapshot(), ensure_ascii=False))
+        if p == "/api/bot":
+            try:
+                return self._send(200, json.dumps(bot_status(), ensure_ascii=False, default=str))
+            except ConfigError as e:
+                return self._send(200, json.dumps({"error": str(e)}, ensure_ascii=False))
         try:
             cfg = cfg_now()
         except ConfigError as e:
@@ -276,6 +394,13 @@ class Handler(BaseHTTPRequestHandler):
                 S.auto = bool(body.get("on"))
                 S.next_at = time.time() if S.auto else 0
             return self._send(200, json.dumps({"auto": S.auto}))
+        if p == "/api/open" and body.get("what") == "env":
+            env = os.path.join(BASE_DIR, ".env")  # file khoá API: tạo từ mẫu nếu chưa có, mở bằng Notepad
+            if not os.path.exists(env) and os.path.exists(os.path.join(BASE_DIR, ".env.example")):
+                import shutil
+                shutil.copyfile(os.path.join(BASE_DIR, ".env.example"), env)
+            open_path(env, editor=True)
+            return self._send(200, '{"ok":true}')
         if p == "/api/open":
             try:
                 cfg = cfg_now()
@@ -288,6 +413,23 @@ class Handler(BaseHTTPRequestHandler):
             if target:
                 open_path(target, editor=(what == "config"))
             return self._send(200, '{"ok":true}')
+        if p == "/api/bot/start":
+            ok, msg = BOT.start(str(body.get("mode", "dry_run")))
+            return self._send(200, json.dumps({"ok": ok, "msg": msg}, ensure_ascii=False))
+        if p == "/api/bot/stop":
+            BOT.stop_bot()
+            return self._send(200, '{"ok":true}')
+        if p == "/api/bot/stopfile":
+            if body.get("on"):
+                open(botmod.STOP_FILE, "w").close()
+            elif os.path.exists(botmod.STOP_FILE):
+                os.remove(botmod.STOP_FILE)
+            return self._send(200, json.dumps({"stop_file": os.path.exists(botmod.STOP_FILE)}))
+        if p == "/api/bot/close_all":
+            if str(body.get("confirm", "")).strip().upper() != "DONG":
+                return self._send(200, json.dumps({"ok": False, "msg": "Hãy gõ DONG để xác nhận."}, ensure_ascii=False))
+            ok, msg = BOT.close_all(str(body.get("mode", "")))
+            return self._send(200, json.dumps({"ok": ok, "msg": msg}, ensure_ascii=False))
         if p == "/api/quit":
             self._send(200, '{"ok":true}')
             threading.Thread(target=lambda: (time.sleep(0.5), os._exit(0)), daemon=True).start()

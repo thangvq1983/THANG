@@ -162,6 +162,19 @@ td .sub{display:block;font-size:12px;color:var(--muted)}
 .foot{color:var(--muted);font-size:12.5px;margin-top:18px}
 .toast{position:fixed;right:16px;bottom:16px;max-width:380px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--up);
 border-radius:10px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);display:none;z-index:50}
+.botsec{display:none;margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.app .botsec{display:block}
+.bothd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+.bothd h3{margin:0;font-size:16px}.botctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.botctl select,.botctl input[type=text]{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 9px;font:inherit}
+.botctl input[type=text]{width:90px}.btn.danger{border-color:var(--down);color:var(--down)}.btn.danger:hover{background:var(--downbg)}
+.botgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;padding:12px 14px}
+.botgrid h4{margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.evl{list-style:none;margin:0;padding:0;font-size:12.5px;max-height:260px;overflow:auto}.evl li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.evl .t{color:var(--muted);margin-right:6px;font-variant-numeric:tabular-nums}.evl .loi{color:var(--down)}.evl .canh_bao{color:var(--warn)}
+.bmsg{padding:0 14px 10px;font-size:13px}.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.kpi{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:12.5px}.kpi b{font-size:14px}
+@media (max-width:700px){.botgrid{grid-template-columns:1fr}}
 @media (max-width:700px){.ctl{width:100%}.status{flex:1 1 100%;width:100%;display:block}.btn{padding:6px 9px}.plan{grid-template-columns:repeat(3,1fr)}.dgrid{grid-template-columns:1fr}.picks{grid-template-columns:1fr}}
 """
 
@@ -348,6 +361,53 @@ if(isApp){
   $('#bReview').addEventListener('click',()=>{window.__wantReview=true;});
   poll(); setInterval(poll,3000);
 }
+
+/* ---------- khung Bot SHORT (chỉ trong ứng dụng) ---------- */
+if(isApp){
+  const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json()).catch(()=>null);
+  const MODE_VI={dry_run:'MÔ PHỎNG',testnet:'TESTNET',live:'TIỀN THẬT'};
+  let bselTouched=false;
+  $('#bsel').onchange=()=>{bselTouched=true;};
+  const note=(t,bad)=>{$('#bmsg').innerHTML=t?`<span class="${bad?'down':'up'}">${esc(t)}</span>`:'';};
+  $('#bStart').onclick=async()=>{const r=await post('/api/bot/start',{mode:$('#bsel').value}); note(r&&!r.ok?r.msg:'Đang khởi động bot…',r&&!r.ok); botPoll();};
+  $('#bStopBot').onclick=async()=>{await post('/api/bot/stop'); note('Đã gửi lệnh tắt bot (dừng sau bước hiện tại). Lệnh SL/TP trên sàn vẫn giữ nguyên.'); botPoll();};
+  $('#bStopFile').onclick=async()=>{const on=!$('#bStopFile').classList.contains('on'); await post('/api/bot/stopfile',{on}); botPoll();};
+  $('#bEnv').onclick=()=>post('/api/open',{what:'env'});
+  $('#bCloseAll').onclick=async()=>{const r=await post('/api/bot/close_all',{mode:window.__bshow||'dry_run',confirm:$('#bConfirm').value});
+    if(r&&r.ok){$('#bConfirm').value='';note('Đang đóng tất cả vị thế và huỷ lệnh chờ (đã bật STOP để bot không vào lại)…');}
+    else note(r?r.msg:'Lỗi kết nối',true); botPoll();};
+  const tm=ms=>{const d=new Date(ms);return d.toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});};
+  async function botPoll(){
+    const s=await fetch('/api/bot').then(r=>r.json()).catch(()=>null); if(!s) return;
+    if(s.error && s.running===undefined){ note(s.error,true); return; }
+    window.__bshow=s.show_mode;
+    const st=$('#bstate');
+    if(s.running){st.className='badge b-up';st.textContent='ĐANG CHẠY · '+MODE_VI[s.mode];}
+    else{st.className='badge b-flat';st.textContent='ĐÃ TẮT';}
+    $('#bmode').innerHTML=`config.yaml: <b>${esc(s.config_mode)}</b> · rủi ro ${s.risk.rui_ro_moi_lenh_pct}%/lệnh · đòn bẩy ${s.risk.don_bay}x · tối đa ${s.risk.so_vi_the_toi_da} vị thế · lỗ ngày tối đa ${s.risk.lo_toi_da_ngay_pct}% · ngưỡng điểm ${s.risk.nguong_diem}`
+      +` · khoá testnet: <b class="${s.testnet_keys?'up':'down'}">${s.testnet_keys?'đã điền':'CHƯA ĐIỀN'}</b> · Telegram: ${s.telegram?'bật':'tắt'}`;
+    if(!bselTouched && !s.running && (s.config_mode==='dry_run'||s.config_mode==='testnet')) $('#bsel').value=s.config_mode;
+    $('#bsel').disabled=s.running; $('#bStart').disabled=s.running; $('#bStopBot').disabled=!s.running;
+    $('#bStopFile').classList.toggle('on',s.stop_file);
+    $('#bStopFile').textContent=s.stop_file?'STOP đang bật – bấm để cho vào lệnh lại':'Dừng vào lệnh mới';
+    $('#bCloseAll').disabled=s.closing||s.show_mode==='live';
+    const warn=[]; if(s.error) warn.push(s.error);
+    if(s.halted_until) warn.push('Bot đang tự dừng vào lệnh tới '+tm(s.halted_until*1000)+' do chạm lỗ tối đa trong ngày.');
+    if(s.show_mode==='live') warn.push('Đang hiển thị dữ liệu TIỀN THẬT (chạy từ dòng lệnh). Đóng tất cả: dùng dung_khan_cap.bat.');
+    if(warn.length) $('#bmsg').innerHTML=warn.map(w=>`<div class="down">${esc(w)}</div>`).join('');
+    $('#bpos').innerHTML=s.trades.length?`<div class="wrap"><table><thead><tr><th class="l">Coin</th><th>Khối lượng</th><th>Giá vào</th><th>SL</th><th>TP</th><th>Rủi ro</th><th class="l">Mở lúc</th></tr></thead><tbody>`
+      +s.trades.map(t=>`<tr><td class="l"><b>${esc(t.symbol)}</b></td><td>${n(t.qty,4)}</td><td>${fp(t.entry_price)}</td><td class="down">${fp(t.sl)}</td><td class="up">${t.tp==null?'–':fp(t.tp)}</td><td>${t.risk_usdt==null?'–':t.risk_usdt.toFixed(2)}</td><td class="l">${tm(t.opened_ms)}</td></tr>`).join('')
+      +'</tbody></table></div>':`<div class="muted" style="font-size:13px">Không có vị thế nào (${MODE_VI[s.show_mode]||s.show_mode}).</div>`;
+    const ks=Object.entries(s.stats||{});
+    $('#bstats').innerHTML=ks.length?ks.map(([m,v])=>`<div class="kpis"><span class="kpi">${MODE_VI[m]||m}</span><span class="kpi">Lệnh <b>${v.so_lenh}</b></span>
+      <span class="kpi">Thắng <b>${v.ty_le_thang.toFixed(0)}%</b></span><span class="kpi">Lãi lỗ ròng <b class="${v.lai_lo_rong>=0?'up':'down'}">${v.lai_lo_rong>=0?'+':''}${v.lai_lo_rong.toFixed(2)}</b> USDT</span>
+      <span class="kpi">Sụt giảm lớn nhất <b>${v.sut_giam_lon_nhat.toFixed(2)}</b></span></div>`).join('')
+      :'<div class="muted" style="font-size:13px">Chưa có lệnh nào đóng.</div>';
+    $('#bev').innerHTML=s.events.length?s.events.map(e=>`<li class="${esc(e.level)}"><span class="t">${tm(e.ts_ms)}</span>${esc(e.message)}</li>`).join('')
+      :'<li class="muted">Chưa có hoạt động.</li>';
+  }
+  botPoll(); setInterval(botPoll,5000);
+}
 """
 
 PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
@@ -366,6 +426,25 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
  <h2>Bối cảnh thị trường</h2><div class="tiles" id="market"></div>
  <h2>Gợi ý <span class="muted" style="font-weight:500;font-size:13px">điểm ≥ {vs}, không có cờ đỏ{rr}</span></h2>
  <div class="picks" id="picks"></div>
+ <section class="botsec" id="botsec">
+  <div class="bothd"><h3>🤖 Bot SHORT tự đặt lệnh</h3><span id="bstate" class="badge b-flat">…</span>
+   <span class="muted" id="bmode" style="font-size:13px"></span></div>
+  <div class="botctl">
+   <label class="muted" for="bsel">Chế độ</label>
+   <select id="bsel"><option value="dry_run">dry_run – mô phỏng</option><option value="testnet">testnet – tiền ảo</option></select>
+   <button class="btn pri" id="bStart">Bật bot</button><button class="btn" id="bStopBot">Tắt bot</button>
+   <button class="btn" id="bStopFile" title="Tạo/xoá file STOP">Dừng vào lệnh mới</button>
+   <button class="btn" id="bEnv" title="Mở file .env để điền khoá API testnet / Telegram">Khoá API (.env)</button>
+   <span class="grow"></span>
+   <input type="text" id="bConfirm" placeholder="gõ DONG" aria-label="Xác nhận đóng tất cả">
+   <button class="btn danger" id="bCloseAll">Đóng tất cả</button>
+  </div>
+  <div class="bmsg" id="bmsg"></div>
+  <div class="botgrid"><div><h4>Vị thế đang mở</h4><div id="bpos"></div><h4 style="margin-top:12px">Kết quả</h4><div id="bstats"></div></div>
+   <div><h4>Nhật ký gần nhất</h4><ul class="evl" id="bev"></ul></div></div>
+  <p class="foot" style="padding:0 14px 12px;margin:0">Tiền thật (live) không bật được từ ứng dụng: chỉ chạy bằng dòng lệnh
+  <code>python bot.py chay --xac-nhan-tien-that</code> khi config.yaml ghi <code>mode: live</code>. Xem README mục 8.</p>
+ </section>
  <div class="tabs" id="tabs"></div>
  <div class="panel"><div class="tools"><input type="search" id="q" placeholder="Tìm coin…">
   <label><input type="checkbox" id="hd"> Ẩn coin có cờ đỏ</label><span class="muted" id="note"></span>
