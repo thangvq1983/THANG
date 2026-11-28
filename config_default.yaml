@@ -12,6 +12,8 @@ app:
   open_browser: true       # tự mở trình duyệt khi khởi động
   scan_on_start: true      # quét ngay khi mở ứng dụng
   auto_scan: true          # bật sẵn chế độ tự động quét (chu kỳ = watch.interval_min)
+  bang_tin_hieu: true      # cửa sổ nhỏ "Tín hiệu đã xác nhận" ở góc màn hình (tự mở khi có tín hiệu mới)
+  ghim_tren_cung: true     # ghim bảng tín hiệu luôn nằm trên các cửa sổ khác (Windows)
 
 api:
   base_url: https://fapi.binance.com   # API công khai, không cần key
@@ -286,7 +288,7 @@ report:
   html_refresh_s: 120      # (chế độ --watch) trang moi_nhat.html tự tải lại sau bao nhiêu giây
 
 watch:
-  interval_min: 15         # chu kỳ quét lặp lại (phút)
+  interval_min: 5          # chu kỳ quét lặp lại (phút) – mỗi lượt quét mất khoảng 1–2 phút
   alert_score: 65          # (danh sách suy yếu) báo khi có coin MỚI vượt ngưỡng này (và không bị cờ đỏ)
   beep: true               # kêu bíp khi có cảnh báo
 

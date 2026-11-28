@@ -14,11 +14,11 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.10.0)
+### Tóm tắt tính năng (phiên bản 1.11.0)
 
 | Nhóm | Nội dung |
 |---|---|
-| Quét | 2 danh sách (SUY YẾU → short, SẮP TĂNG → long), tự quét mỗi 15 phút |
+| Quét | 2 danh sách (SUY YẾU → short, SẮP TĂNG → long), tự quét mỗi 5 phút, chạy cùng Windows, bảng tín hiệu ở góc màn hình |
 | Dữ liệu | Funding, OI, long/short, taker, nến 15m/1h/4h/1d, sổ lệnh, lệnh khớp, OKX/Bybit, spot, thanh lý, tin niêm yết, Upbit, lịch mở khóa, BTC, Fear & Greed |
 | Phân tích | Chấm điểm bộ quét · đa khung (EMA, MACD, RSI, Stoch RSI, Bollinger, ADX, OBV) · Wyckoff · 30+ mô hình nến · sổ lệnh & dòng tiền lớn |
 | Kết luận | Điểm tổng hợp có **bảng điểm minh bạch** (giá trị gốc, điểm thuận hướng, trọng số, đóng góp) · nhãn MẠNH / CÂN NHẮC / CHỜ / KHÔNG · **Hướng kỹ thuật** LONG/SHORT |
@@ -29,7 +29,7 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính**.
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu ghim ở góc màn hình, tự quét mỗi 5 phút.
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -102,7 +102,7 @@ trình duyệt của máy. Mọi tính năng đều có: quét, phân tích, ki�
 ## 2. Sử dụng
 
 Mở phần mềm sẽ mở một trang trong trình duyệt tại địa chỉ `http://127.0.0.1:8686`. Chỉ máy của bạn
-truy cập được địa chỉ này. Phần mềm tự quét ngay, sau đó **tự quét lại mỗi 15 phút**.
+truy cập được địa chỉ này. Phần mềm tự quét ngay, sau đó **tự quét lại mỗi 5 phút**.
 
 **Các nút trên thanh trên cùng:**
 
@@ -139,7 +139,7 @@ SL, TP1, TP2, R:R, nút **Xem chi tiết** và **Mở trên Binance**. Khi có t
 
 ```bat
 python scanner.py                    :: quét 1 lần, mở báo cáo
-python scanner.py --watch            :: quét lặp lại mỗi 15 phút trong cửa sổ lệnh
+python scanner.py --watch            :: quét lặp lại mỗi 5 phút trong cửa sổ lệnh
 python scanner.py --mode short       :: chỉ danh sách suy yếu (hoặc --mode pump)
 python scanner.py review             :: kiểm chứng, mở trang ket_qua\kiem_chung.html
 python scanner.py review --mode pump --min-score 50 --days 7
@@ -469,7 +469,23 @@ lại phần mềm):
 
 Nội dung báo gồm: chiều (SHORT/LONG), coin, điểm, kết luận, hướng kỹ thuật, vùng vào, SL (%), TP1, TP2, R:R.
 
-**Để được báo liên tục, giữ phần mềm chạy và bật "Tự động"** (mặc định quét mỗi 15 phút, `watch.interval_min`).
+**Để được báo liên tục, giữ phần mềm chạy và bật "Tự động"** (mặc định quét mỗi 5 phút, `watch.interval_min`;
+mỗi lượt quét mất khoảng 1–2 phút).
+
+### 8.2b Bảng tín hiệu trên màn hình và khởi động cùng Windows
+
+- **Bảng tín hiệu**: cửa sổ nhỏ ở **góc phải màn hình**, được **ghim trên cùng**, liệt kê các coin đã xác nhận. Mỗi coin
+  có chiều, điểm, kết luận, vùng vào, SL, TP1/TP2, R:R và giờ báo. Bảng tự cập nhật mỗi 10 giây.
+  - Có tín hiệu mới: bảng **kêu 3 tiếng**, coin mới **nhấp nháy**, tiêu đề cửa sổ chớp "🔔 TÍN HIỆU MỚI".
+  - Bấm một coin để mở trang đầy đủ đúng coin đó. Nút **Trang chính** mở trang kết quả.
+  - Lỡ đóng bảng thì **có tín hiệu mới nó tự bật lại**. Muốn mở bằng tay: nút **Bảng tín hiệu** trên trang chính.
+  - Bảng mở bằng Edge (có sẵn trên Windows 10/11) hoặc Chrome ở chế độ ứng dụng, không có thanh địa chỉ.
+  - Tắt bảng: `app: bang_tin_hieu: false`; bỏ ghim trên cùng: `app: ghim_tren_cung: false`.
+- **Khởi động cùng Windows**: bộ cài **bật sẵn**. Mỗi khi đăng nhập Windows, phần mềm tự chạy nền (không mở trang
+  chính), tự quét mỗi 5 phút và hiện bảng tín hiệu.
+  - Bật/tắt bằng nút **Khởi động cùng Windows: BẬT/TẮT** trên trang chính.
+  - Hoặc: Task Manager → Startup apps → Binance Futures Scanner.
+  - Lượt quét lỗi (vd vừa bật máy, mạng chưa sẵn sàng) thì tự thử lại sau 1 phút.
 Bấm **Thông báo → Thử thông báo** để kiểm tra máy đã hiện thông báo và nhận Telegram chưa.
 
 Nếu không thấy thông báo Windows: vào Settings → System → **Notifications**, bật thông báo cho **Windows
@@ -489,7 +505,7 @@ PowerShell**, và tắt **Do not disturb / Focus**.
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 75 test:
+Bộ test có 80 test:
 - chấm điểm, đa khung, Wyckoff, mô hình nến, sổ lệnh & dòng tiền;
 - điều kiện xác nhận tín hiệu (mỗi điều kiện chặn riêng, LONG và SHORT, lọc BTC);
 - chống báo trùng (kể cả sau khi tắt/mở lại);
@@ -515,6 +531,7 @@ Bộ test có 75 test:
 | `orderflow.py` | Soi sổ lệnh (dải giá, tường lệnh), lệnh lớn, CVD, top trader → điểm dòng tiền |
 | `signals.py` | Tín hiệu đã xác nhận: điều kiện, chống báo trùng, thông báo Windows / Android / Telegram |
 | `notifier.py` | Đọc `.env` và gửi Telegram |
+| `desktop.py` | Bảng tín hiệu ở góc màn hình (ghim trên cùng), khởi động cùng Windows |
 | `tests/` | Bộ test (`python -m unittest discover -s tests -v`) |
 | `report.py` | Bảng màn hình, HTML, CSV |
 | `storage.py` | Lưu SQLite |

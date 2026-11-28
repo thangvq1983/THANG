@@ -32,6 +32,7 @@ import report  # noqa: E402
 import report_html  # noqa: E402
 import scanner as sc  # noqa: E402
 import signals  # noqa: E402
+import desktop  # noqa: E402
 from binance_client import BinanceError, GeoBlockedError  # noqa: E402
 from notifier import Telegram, load_env  # noqa: E402
 from storage import Store  # noqa: E402
@@ -57,6 +58,11 @@ class State:
         self.alerts = collections.deque(maxlen=50)
         self.prev_above = {}
         self.alert_id = 0
+        self.confirmed = []          # tín hiệu đã xác nhận của lượt quét gần nhất (cho bảng tín hiệu)
+        self.widget_seen = 0.0       # lần cuối bảng tín hiệu hỏi dữ liệu (biết cửa sổ còn mở hay không)
+        self.widget_opened = 0.0
+        self.failed = False
+        self.port = 8686
 
     def snapshot(self):
         with self.lock:
@@ -65,7 +71,8 @@ class State:
                 msg += f" · lượt tự động tiếp theo lúc {datetime.fromtimestamp(self.next_at):%H:%M}"
             return {"busy": self.busy, "message": msg, "auto": self.auto, "interval_min": self.interval_min,
                     "last_ts": self.last_ts, "review_ready": self.review_ready, "alerts": list(self.alerts),
-                    "mobile": IS_ANDROID}
+                    "mobile": IS_ANDROID, "windows": desktop.IS_WIN, "startup": desktop.startup_enabled(),
+                    "widget_open": time.time() - self.widget_seen < 25}
 
 
 S = State()
@@ -162,7 +169,13 @@ def _run_job(kind):
                     pass
             # tín hiệu ĐÃ XÁC NHẬN: thông báo Windows + Telegram + trên trang (mỗi coin/chiều chỉ báo lại sau N giờ)
             confirmed = [(r, signals.SIDE_OF[m]) for m, rs in results.items() for r in rs if r.get("xac_nhan")]
-            fresh = dedup_for(cfg).fresh(confirmed)
+            dd = dedup_for(cfg)
+            fresh = dd.fresh(confirmed)
+            fresh_keys = {(r["symbol"], sd) for r, sd in fresh}
+            S.confirmed = [widget_item(r, sd, dd.seen.get(f"{r['symbol']}|{sd}"), (r["symbol"], sd) in fresh_keys)
+                           for r, sd in sorted(confirmed, key=lambda x: -x[0]["score"])]
+            if fresh and (cfg.get("app") or {}).get("bang_tin_hieu", True):
+                ensure_widget(cfg)   # có tín hiệu mới mà bảng tín hiệu đang đóng -> tự mở lên màn hình
             if fresh:
                 load_env(ENV_FILE)
                 tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
@@ -175,28 +188,59 @@ def _run_job(kind):
             S.last_ts = datetime.fromtimestamp(ts_ms / 1000).strftime("%d/%m/%Y %H:%M:%S")
             n = sum(len(v) for v in results.values())
             S.message = f"Quét xong lúc {datetime.now():%H:%M:%S} ({n} coin)"
+            S.failed = False
         else:
             sc.review_all(client, cfg, store, modes_of(cfg))
             S.review_ready = int(time.time())
             S.message = f"Kiểm chứng xong lúc {datetime.now():%H:%M:%S}"
         store.conn.close()
     except ConfigError as e:
+        S.failed = True
         log.error(str(e))
         S.message = "LỖI cấu hình: " + str(e).splitlines()[0]
     except GeoBlockedError as e:
+        S.failed = True
         log.error(str(e))
         S.message = "LỖI: " + str(e)
     except BinanceError as e:
+        S.failed = True
         S.message = f"Lỗi Binance: {e}"
         log.error("Lỗi Binance: %s", e)
     except Exception as e:
+        S.failed = True
         S.message = f"Lỗi: {e}"
         log.exception("Lỗi không mong muốn")
     finally:
         with S.lock:
             S.busy = None
             if kind == "scan" and S.auto:
-                S.next_at = time.time() + S.interval_min * 60
+                # lượt lỗi (vd vừa khởi động máy, mạng chưa sẵn sàng): thử lại sau 1 phút thay vì chờ cả chu kỳ
+                S.next_at = time.time() + (60 if S.failed else S.interval_min * 60)
+
+
+def widget_item(r, side, first_ts, new):
+    pl = r.get("plan") or {}
+    keep = ("entry_lo", "entry_hi", "entry", "sl", "sl_pct", "tp1", "tp2", "rr1", "rr2")
+    return {"symbol": r["symbol"], "side": side, "score": round(r["score"]), "ket_luan": r.get("ket_luan"),
+            "huong": r.get("huong"), "price": r.get("price"), "first_ts": first_ts, "new": new,
+            "plan": {k: pl.get(k) for k in keep} if pl else None}
+
+
+def widget_url():
+    return f"http://127.0.0.1:{S.port}/bang-tin-hieu"
+
+
+def ensure_widget(cfg, force=False):
+    """Mở bảng tín hiệu nếu nó đang đóng (không mở trùng khi cửa sổ vẫn còn)."""
+    now = time.time()
+    if not force and (now - S.widget_seen < 25 or now - S.widget_opened < 30):
+        return False
+    S.widget_opened = now
+    out = sc.resolve(cfg["report"]["output_dir"])
+    desktop.open_widget(widget_url(), os.path.join(out, ".bang_tin_hieu"))
+    if (cfg.get("app") or {}).get("ghim_tren_cung", True):
+        desktop.pin_on_top_async()
+    return True
 
 
 def auto_loop():
@@ -341,6 +385,62 @@ MANIFEST = {"name": "Binance Futures Scanner", "short_name": "BN Scanner", "star
             "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
 
 
+WIDGET_HTML = """<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tín hiệu – Binance Scanner</title><link rel="icon" href="/icon.png"><style>
+:root{--bg:#0f1215;--card:#181c21;--fg:#e9ebee;--muted:#8d949e;--line:#2a3038;--up:#3ccf86;--down:#ff6b61;--acc:#7fb0ff;--warn:#f5b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 "Segoe UI",system-ui,sans-serif;user-select:none}
+header{position:sticky;top:0;background:var(--bg);padding:8px 10px;border-bottom:1px solid var(--line);z-index:2}
+.t{display:flex;align-items:center;gap:8px}.t b{font-size:14px}.dot{width:9px;height:9px;border-radius:50%;background:var(--up)}
+.dot.run{background:var(--warn);animation:p 1s infinite}.dot.off{background:var(--down)}@keyframes p{50%{opacity:.3}}
+.sub{color:var(--muted);font-size:11.5px;margin-top:2px}.grow{flex:1}
+button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font:inherit;cursor:pointer}
+main{padding:8px}.it{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--up);border-radius:9px;padding:8px 10px;margin-bottom:8px;cursor:pointer}
+.it.s{border-left-color:var(--down)}.it:hover{border-color:var(--acc)}.it.new{animation:fl 1s 6}@keyframes fl{50%{background:#26344a}}
+.h{display:flex;align-items:center;gap:6px}.sd{font-weight:800;font-size:11px;padding:1px 6px;border-radius:5px;background:#173326;color:var(--up)}
+.it.s .sd{background:#3a1d1b;color:var(--down)}.sym{font-weight:800;font-size:15px}.sc{margin-left:auto;font-weight:800}
+.kl{color:var(--acc);font-size:11.5px}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;font-variant-numeric:tabular-nums}
+.g div{background:#11151a;border-radius:6px;padding:3px 5px}.g .k{color:var(--muted);font-size:10px;text-transform:uppercase}.up{color:var(--up)}.down{color:var(--down)}
+.empty{color:var(--muted);text-align:center;padding:28px 10px}.ft{color:var(--muted);font-size:11px;padding:4px 10px 10px}
+</style></head><body>
+<header><div class="t"><span class="dot" id="dot"></span><b>Tín hiệu đã xác nhận</b><span class="grow"></span><span id="n" class="sub"></span>
+<button id="main" title="Mở trang đầy đủ">Trang chính</button></div><div class="sub" id="st">Đang kết nối…</div></header>
+<main id="list"></main><div class="ft">Phần mềm KHÔNG đặt lệnh. Bấm một coin để xem chi tiết; tự kiểm tra giá trên Binance trước khi vào lệnh.</div>
+<script>
+const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fp(v){if(v==null)return'–';const a=Math.abs(v),d=a>=1000?2:a>=1?4:a>=0.01?5:7;return Number(v.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});}
+const tm=t=>t?new Date(t*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).catch(()=>null);
+let known=null, blink=null;
+function beep(){try{const a=new AudioContext();[0,350,700].forEach(d=>{const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);
+ o.frequency.value=d===350?1320:988;g.gain.value=.12;o.start(a.currentTime+d/1000);o.stop(a.currentTime+d/1000+.25);});}catch(e){}}
+function flash(n){clearInterval(blink);let i=0;blink=setInterval(()=>{document.title=(i++%2?'🔔 ':'')+(i%2?n+' TÍN HIỆU MỚI':'Tín hiệu – Binance Scanner');
+ if(i>40){clearInterval(blink);document.title='Tín hiệu – Binance Scanner';}},700);}
+async function poll(){
+ const d=await fetch('/api/signals').then(r=>r.json()).catch(()=>null);
+ if(!d){$('#dot').className='dot off';$('#st').textContent='Mất kết nối với phần mềm (đã tắt?)';return;}
+ $('#dot').className='dot'+(d.busy?' run':'');
+ $('#st').textContent=(d.busy?'Đang quét… ':'')+(d.last_ts?'Quét lúc '+d.last_ts.slice(-8,-3):'Chưa quét lần nào')
+   +(d.auto&&d.next_at?' · lượt sau '+tm(d.next_at):' · tự động quét đang TẮT');
+ const items=d.items||[];$('#n').textContent=items.length?items.length+' coin':'';
+ const keys=new Set(items.map(x=>x.symbol+'|'+x.side));
+ const fresh=known?items.filter(x=>!known.has(x.symbol+'|'+x.side)):items.filter(x=>x.new);  // mở lần đầu: báo các tín hiệu vừa mới của lượt quét này
+ known=keys;
+ $('#list').innerHTML=items.length?items.map(x=>{const p=x.plan||{},s=x.side==='SHORT';
+  return `<div class="it ${s?'s':''} ${fresh.includes(x)?'new':''}" data-c="${esc(x.symbol)}" data-s="${x.side}">
+   <div class="h"><span class="sd">${x.side}</span><span class="sym">${esc(x.symbol.replace(/USDT$/,''))}</span><span class="kl">${esc(x.ket_luan||'')}</span>
+   <span class="sc">${x.score}</span></div>
+   <div class="g"><div><div class="k">Vào</div>${fp(p.entry_lo)}–${fp(p.entry_hi)}</div><div><div class="k">Cắt lỗ</div><span class="down">${fp(p.sl)}</span></div>
+   <div><div class="k">TP1 / TP2</div><span class="up">${fp(p.tp1)}</span> / <span class="up">${fp(p.tp2)}</span></div>
+   <div><div class="k">R:R · báo</div>${p.rr1!=null?p.rr1.toFixed(1):'–'} · ${tm(x.first_ts)}</div></div></div>`;}).join('')
+  :'<div class="empty">Chưa có coin nào đủ điều kiện.<br>Phần mềm đang theo dõi và sẽ báo ngay khi có tín hiệu.</div>';
+ document.querySelectorAll('.it').forEach(e=>e.onclick=()=>post('/api/open_main',{coin:e.dataset.c,side:e.dataset.s}));
+ if(fresh.length){beep();flash(fresh.length);}
+}
+$('#main').onclick=()=>post('/api/open_main',{});
+poll();setInterval(poll,10000);
+</script></body></html>"""
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "BinanceScanner"
 
@@ -384,6 +484,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, config_page(), "text/html; charset=utf-8")
         if p == "/khoa-api":
             return self._send(200, env_page(), "text/html; charset=utf-8")
+        if p == "/bang-tin-hieu":
+            return self._send(200, WIDGET_HTML, "text/html; charset=utf-8")
+        if p == "/api/signals":
+            S.widget_seen = time.time()
+            with S.lock:
+                data = {"items": S.confirmed, "last_ts": S.last_ts, "busy": S.busy, "message": S.message,
+                        "auto": S.auto, "next_at": S.next_at if S.auto else None}
+            return self._send(200, json.dumps(data, ensure_ascii=False, default=str))
         if p == "/api/status":
             return self._send(200, json.dumps(S.snapshot(), ensure_ascii=False))
         try:
@@ -470,6 +578,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, json.dumps({"ok": False, "msg": "Dữ liệu không hợp lệ"}, ensure_ascii=False))
             save_env(ch)
             return self._send(200, json.dumps({"ok": True}, ensure_ascii=False))
+        if p == "/api/widget/open":
+            try:
+                ensure_widget(cfg_now(), force=True)
+            except ConfigError as e:
+                return self._send(200, json.dumps({"ok": False, "msg": str(e)}, ensure_ascii=False))
+            return self._send(200, '{"ok":true}')
+        if p == "/api/open_main":
+            sym = str(body.get("coin") or "").upper()
+            side = "LONG" if body.get("side") == "LONG" else "SHORT"
+            q = f"?coin={sym}&side={side}" if sym.isalnum() else ""
+            webbrowser.open(f"http://127.0.0.1:{self.server.server_address[1]}/{q}")
+            return self._send(200, '{"ok":true}')
+        if p == "/api/startup":
+            ok, msg = desktop.set_startup(bool(body.get("on")), os.path.join(BASE_DIR, "app.py"),
+                                          os.path.join(os.path.dirname(BASE_DIR), "BinanceScanner.ico"))
+            return self._send(200, json.dumps({"ok": ok, "msg": msg, "startup": desktop.startup_enabled()}, ensure_ascii=False))
         if p == "/api/test_notify":
             # thử mọi kênh báo bằng một tín hiệu mẫu (không phải tín hiệu thật)
             try:
@@ -522,9 +646,12 @@ def main():
         cfg = sc.load_config(os.path.join(BASE_DIR, "config_default.yaml"))  # vẫn mở được trang để báo lỗi
     out_dir = report.ensure_dir(sc.resolve(cfg["report"]["output_dir"]))
     port = int((cfg.get("app") or {}).get("port", 8686))
+    S.port = port
     url = f"http://127.0.0.1:{port}/"
+    boot = "--khoi-dong" in sys.argv   # chạy từ lối tắt khởi động cùng Windows: chạy nền, chỉ hiện bảng tín hiệu
     if already_running(url):
-        webbrowser.open(url)  # phần mềm đang chạy sẵn: chỉ mở lại trang, không chạy bản thứ hai
+        if not boot:
+            webbrowser.open(url)  # phần mềm đang chạy sẵn: chỉ mở lại trang, không chạy bản thứ hai
         return
     try:
         httpd = Server(("127.0.0.1", port), Handler)
@@ -539,12 +666,16 @@ def main():
         sc.LIQ.start()
     app_cfg = cfg.get("app") or {}
     S.interval_min = cfg["watch"]["interval_min"]
-    S.auto = bool(app_cfg.get("auto_scan", True))
-    S.next_at = time.time() + (5 if app_cfg.get("scan_on_start", True) else S.interval_min * 60)
+    S.auto = bool(app_cfg.get("auto_scan", True)) or boot
+    # khởi động cùng máy: chờ mạng sẵn sàng một chút trước lượt quét đầu
+    S.next_at = time.time() + (30 if boot else 5 if app_cfg.get("scan_on_start", True) else S.interval_min * 60)
     if not S.auto and app_cfg.get("scan_on_start", True):
         job("scan")
     threading.Thread(target=auto_loop, daemon=True).start()
-    if app_cfg.get("open_browser", True):
+    if boot:
+        if app_cfg.get("bang_tin_hieu", True):
+            threading.Timer(3, lambda: ensure_widget(cfg, force=True)).start()
+    elif app_cfg.get("open_browser", True):
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     print(f"Binance Scanner đang chạy tại {url} – đóng cửa sổ này hoặc bấm Thoát trên trang để dừng.")
     try:

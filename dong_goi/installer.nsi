@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.10.0"
+  !define VERSION "1.11.0"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -99,6 +99,8 @@ Section "Chương trình" SecMain
   ; Lối tắt
   SetOutPath "$INSTDIR\app"
   CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py"' "$INSTDIR\BinanceScanner.ico" 0
+  ; khởi động cùng Windows: chạy nền + bảng tín hiệu (tắt được bằng nút "Khởi động cùng Windows" trong phần mềm)
+  CreateShortcut "$SMSTARTUP\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py" --khoi-dong' "$INSTDIR\BinanceScanner.ico" 0
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
   CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py"' "$INSTDIR\BinanceScanner.ico" 0
   CreateShortcut "$SMPROGRAMS\${APPNAME}\Hướng dẫn sử dụng.lnk" "$INSTDIR\app\HUONG_DAN.html"
@@ -124,6 +126,7 @@ SectionEnd
 Section "Uninstall"
   !insertmacro StopApp
   Delete "$DESKTOP\${APPNAME}.lnk"
+  Delete "$SMSTARTUP\${APPNAME}.lnk"
   RMDir /r "$SMPROGRAMS\${APPNAME}"
   RMDir /r "$INSTDIR\python"
   RMDir /r "$INSTDIR\app\__pycache__"

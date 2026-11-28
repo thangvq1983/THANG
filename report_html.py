@@ -455,6 +455,10 @@ if(isApp){
   $('#bReview').onclick=()=>{post('/api/review').then(poll);};
   $('#bCfg').onclick=()=>{saveState();location.href='/cau-hinh';};
   $('#bNotify').onclick=()=>{saveState();location.href='/khoa-api';};
+  $('#bWidget').onclick=()=>post('/api/widget/open');
+  $('#bBoot').onclick=async()=>{const on=!$('#bBoot').classList.contains('on');
+    const r=await post('/api/startup',{on}); if(r){toast(esc(r.msg)); $('#bBoot').classList.toggle('on',!!r.startup);
+      $('#bBoot').textContent='Khởi động cùng Windows: '+(r.startup?'BẬT':'TẮT');}};
   $('#bDir').onclick=()=>post('/api/open',{what:'folder'});
   $('#bUnl').onclick=()=>post('/api/open',{what:'unlocks'});
   $('#bQuit').onclick=()=>{if(confirm('Tắt ứng dụng Binance Scanner? Tự động quét và báo tín hiệu cũng sẽ dừng.')){post('/api/quit');
@@ -473,7 +477,9 @@ if(isApp){
     $('#bAuto').classList.toggle('on',!!s.auto); $('#bAuto').textContent=s.auto?`Tự động: BẬT (${s.interval_min}′)`:'Tự động: TẮT';
     // mỗi cảnh báo chỉ báo 1 lần (nhớ trong trình duyệt, dùng chung cho mọi tab và qua các lần tải lại)
     seenAlert=Math.max(seenAlert,ls.get('bs_alert_ts'));
-    if(s.mobile && !window.__mob){ window.__mob=true; ['#bDir','#bUnl'].forEach(q=>{const e=$(q); if(e) e.style.display='none';}); }
+    if(s.windows){ const b=$('#bBoot'); b.style.display=''; b.classList.toggle('on',!!s.startup);
+      b.textContent='Khởi động cùng Windows: '+(s.startup?'BẬT':'TẮT'); }
+    if(s.mobile && !window.__mob){ window.__mob=true; ['#bDir','#bUnl','#bWidget'].forEach(q=>{const e=$(q); if(e) e.style.display='none';}); }
     let beeped=false;
     for(const a of (s.alerts||[])){ if(a.ts<=seenAlert) continue;
       const cf=a.kind==='xac_nhan';
@@ -504,7 +510,7 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
  <span class="stamp" id="stamp"></span><span class="grow"></span>
  <div class="ctl"><span class="status"><span class="dot" id="dot"></span><span id="st">Đang kết nối…</span></span>
   <button class="btn pri" id="bScan">Quét ngay</button><button class="btn" id="bAuto">Tự động</button>
-  <button class="btn" id="bReview">Kiểm chứng</button><button class="btn" id="bCfg" title="Sửa config.yaml (có kiểm tra lỗi trước khi lưu)">Cấu hình</button><button class="btn" id="bNotify" title="Telegram và thử thông báo">Thông báo</button>
+  <button class="btn" id="bReview">Kiểm chứng</button><button class="btn" id="bCfg" title="Sửa config.yaml (có kiểm tra lỗi trước khi lưu)">Cấu hình</button><button class="btn" id="bNotify" title="Telegram và thử thông báo">Thông báo</button><button class="btn" id="bWidget" title="Cửa sổ nhỏ ở góc màn hình liệt kê các coin đã xác nhận">Bảng tín hiệu</button><button class="btn" id="bBoot" style="display:none" title="Tự chạy nền mỗi khi đăng nhập Windows">Khởi động cùng Windows</button>
   <button class="btn" id="bUnl" title="Mở lich_mo_khoa.csv">Lịch mở khóa</button>
   <button class="btn" id="bDir">Thư mục kết quả</button><button class="btn" id="bQuit" title="Tắt ứng dụng">Thoát</button></div>
 </div></header>
