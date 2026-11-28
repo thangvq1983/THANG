@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.13.0
+# Bộ cài Binance Futures Scanner 1.14.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.13.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.13.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.14.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.14.0.zip**: bản không cần cài.
 
 ## Điện thoại Android (Redmi, Xiaomi, Samsung…)
 1. Cài **Termux** (và **Termux:Widget**, **Termux:API**) từ F-Droid: https://f-droid.org/packages/com.termux/ – không dùng bản CH Play.
@@ -15,7 +15,9 @@
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.13.0: **tín hiệu đã xác nhận thành sự kiện trên Google Calendar** (SHORT đỏ, LONG xanh, có nhắc trên điện thoại và máy tính). Kết nối: nút **Thông báo** → 📅 Google Calendar (làm một lần ~3 phút).
+Mới trong 1.14.0: **sửa lỗi báo ngược chiều** – trước đây có thể báo LONG khi hướng kỹ thuật đang nghiêng giảm (và ngược lại). Nay tín hiệu chỉ được xác nhận khi hướng kỹ thuật, đa khung, khung 4 giờ và dòng tiền đều cùng chiều. Hãy cập nhật.
+
+1.13.0: **tín hiệu đã xác nhận thành sự kiện trên Google Calendar** (SHORT đỏ, LONG xanh, có nhắc trên điện thoại và máy tính). Kết nối: nút **Thông báo** → 📅 Google Calendar (làm một lần ~3 phút).
 
 1.12.0: **bảng tín hiệu tự ẩn ở mép TRÁI màn hình** (chỉ chừa dải màu mỏng), **tự trượt ra khi có tín hiệu đã xác nhận mới** rồi ẩn lại sau 90 giây; đưa chuột chạm mép trái để xem bất cứ lúc nào.
 
