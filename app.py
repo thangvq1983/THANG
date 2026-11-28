@@ -42,7 +42,7 @@ CONFIG = os.path.join(BASE_DIR, "config.yaml")
 ENV_FILE = os.path.join(BASE_DIR, ".env")
 # Android (Termux): không có Notepad / trình quản lý file -> sửa cấu hình và khoá API ngay trên trang
 IS_ANDROID = "com.termux" in os.environ.get("PREFIX", "") or bool(os.environ.get("TERMUX_VERSION"))
-ENV_KEYS = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]   # phần mềm không còn đặt lệnh: .env chỉ còn Telegram
+ENV_KEYS = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GCAL_URL", "GCAL_TOKEN"]   # .env: Telegram + Google Calendar
 
 
 class State:
@@ -368,34 +368,78 @@ const r=await fetch('/api/config/save',{{method:'POST',headers:{{'Content-Type':
 m.className=r&&r.ok?'ok':'bad';m.textContent=r?r.msg:'Lỗi kết nối';}};</script></body></html>"""
 
 
+TG_KEYS = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]
+GCAL_SCRIPT = os.path.join(BASE_DIR, "google", "lich_tin_hieu.gs")
+
+
+def gcal_script_text():
+    """Script Apps Script đã điền sẵn mã bí mật (tạo mã mới nếu chưa có)."""
+    import secrets
+    tok = env_values().get("GCAL_TOKEN")
+    if not tok:
+        tok = secrets.token_urlsafe(24)
+        save_env({"GCAL_TOKEN": tok})
+    with open(GCAL_SCRIPT, encoding="utf-8") as f:
+        return f.read().replace("__MA_BI_MAT__", tok)
+
+
 def env_page():
     vals = env_values()
     names = {"TELEGRAM_BOT_TOKEN": "Telegram bot token", "TELEGRAM_CHAT_ID": "Telegram chat ID"}
     rows = "".join(
         f'<label for="{k}">{names[k]} <span class="{"ok" if vals.get(k) else "muted"}">'
         f'{"✓ đã điền" if vals.get(k) else "chưa điền"}</span></label>'
-        f'<input type="password" id="{k}" autocomplete="off" autocapitalize="off" spellcheck="false" '
+        f'<input type="password" class="tg" id="{k}" autocomplete="off" autocapitalize="off" spellcheck="false" '
         f'placeholder="{"để trống = giữ nguyên" if vals.get(k) else "dán vào đây"}">'
         + (f'<label class="muted" style="font-weight:400"><input type="checkbox" data-clear="{k}"> xoá</label>' if vals.get(k) else "")
-        for k in ENV_KEYS)
+        for k in TG_KEYS)
+    gcal_ok = bool(vals.get("GCAL_URL") and vals.get("GCAL_TOKEN"))
     return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Thông báo Telegram</title><style>{EDIT_CSS}</style></head><body><main><h1>Nhận tín hiệu qua Telegram</h1>
-<div class="card muted">Không bắt buộc. Khi có tín hiệu đã xác nhận, phần mềm luôn báo trên máy tính (thông báo Windows + âm thanh +
-trên trang); điền Telegram để nhận thêm trên điện thoại.<br>1) Nhắn <b>@BotFather</b> → /newbot → nhận <b>token</b>.
-2) Nhắn một tin bất kỳ cho bot vừa tạo. 3) Nhắn <b>@userinfobot</b> để lấy <b>chat ID</b> (số Id).
-Token chỉ lưu trong file <code>.env</code> trên máy này và không hiện lại trên trang.</div>
-<div class="card">{rows}<div class="row"><button class="btn pri" id="s">Lưu</button><button class="btn" id="t">Thử thông báo</button>
-<a class="btn" href="/">Quay lại</a><span id="m"></span></div></div></main>
-<script>const m=document.getElementById('m');
-document.getElementById('s').onclick=async()=>{{const ch={{}};
-document.querySelectorAll('input[type=password]').forEach(i=>{{if(i.value.trim()) ch[i.id]=i.value;}});
+<title>Thông báo</title><style>{EDIT_CSS}
+ol li{{margin:6px 0}}textarea.sc{{min-height:180px;font-size:12px}}</style></head><body><main><h1>Thông báo tín hiệu</h1>
+<div class="card muted">Khi có tín hiệu đã xác nhận, phần mềm luôn báo trên máy tính (thông báo Windows, âm thanh, bảng tín hiệu ở mép trái).
+Bạn có thể nhận thêm qua <b>Google Calendar</b> (thành sự kiện trên lịch, nhắc trên điện thoại và máy tính) và/hoặc <b>Telegram</b>.
+<div class="row"><button class="btn pri" id="t">Thử thông báo tất cả các kênh</button><a class="btn" href="/">Quay lại</a><span id="m"></span></div></div>
+
+<div class="card"><h2 style="margin:0 0 6px;font-size:17px">📅 Google Calendar <span class="{"ok" if gcal_ok else "muted"}" style="font-size:14px">{"✓ đã kết nối" if gcal_ok else "chưa kết nối"}</span></h2>
+<div class="muted">Mỗi tín hiệu thành một sự kiện 30 phút trên lịch chính của bạn (SHORT màu đỏ, LONG màu xanh), có nhắc ngay,
+nội dung gồm vùng vào, SL, TP1/TP2, R:R. Làm một lần (khoảng 3 phút), không cần tạo dự án Google Cloud:</div>
+<ol>
+<li>Bấm <button class="btn" id="g1">Lấy script</button> rồi <button class="btn" id="gc">Chép script</button>
+<textarea class="sc" id="gs" readonly placeholder="Bấm 'Lấy script'…" style="display:none"></textarea></li>
+<li>Mở <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com → Dự án mới</a>
+(đăng nhập đúng tài khoản Google có lịch muốn dùng). Xoá hết nội dung có sẵn, <b>dán script</b>, bấm 💾 Lưu.</li>
+<li>Bấm <b>Deploy → New deployment</b> → bánh răng ⚙ chọn <b>Web app</b> → <i>Execute as</i>: <b>Me</b>, <i>Who has access</i>: <b>Anyone</b>
+→ <b>Deploy</b>. Lần đầu Google hỏi quyền: <b>Authorize access</b> → chọn tài khoản → <b>Advanced → Go to … (unsafe)</b> → <b>Allow</b>
+(đây là script của chính bạn, chỉ dùng để tạo sự kiện lịch).</li>
+<li>Chép <b>Web app URL</b> (dạng <code>https://script.google.com/macros/s/…/exec</code>) dán vào đây:
+<input type="text" id="gu" autocomplete="off" spellcheck="false" placeholder="{"để trống = giữ nguyên URL đã lưu" if vals.get("GCAL_URL") else "https://script.google.com/macros/s/…/exec"}"></li>
+<li><button class="btn pri" id="g2">Lưu &amp; thử tạo sự kiện</button> <span id="gm"></span>
+→ mở Google Calendar sẽ thấy sự kiện "[THỬ] Binance Scanner…" (xoá được).</li>
+</ol>
+{'<label class="muted" style="font-weight:400"><input type="checkbox" id="gx"> ngắt kết nối Google Calendar (xoá URL và mã)</label>' if gcal_ok else ''}
+<div class="muted">Mã bí mật trong script do phần mềm tạo, chỉ lưu trong <code>.env</code> trên máy này; script chỉ tạo sự kiện khi đúng mã.</div></div>
+
+<div class="card"><h2 style="margin:0 0 6px;font-size:17px">✈ Telegram (không bắt buộc)</h2>
+<div class="muted">1) Nhắn <b>@BotFather</b> → /newbot → nhận <b>token</b>. 2) Nhắn một tin bất kỳ cho bot vừa tạo.
+3) Nhắn <b>@userinfobot</b> để lấy <b>chat ID</b> (số Id). Token chỉ lưu trong <code>.env</code> trên máy này, không hiện lại trên trang.</div>
+{rows}<div class="row"><button class="btn pri" id="s">Lưu Telegram</button><span id="sm"></span></div></div></main>
+<script>const $=i=>document.getElementById(i);
+const post=(u,b)=>fetch(u,{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(b||{{}})}}).then(r=>r.json()).catch(()=>null);
+const say=(el,r,okText)=>{{el.className=r&&r.ok?'ok':'bad';el.textContent=r?(r.ok&&okText?okText:r.msg):'Lỗi kết nối';}};
+$('s').onclick=async()=>{{const ch={{}};
+document.querySelectorAll('input.tg').forEach(i=>{{if(i.value.trim()) ch[i.id]=i.value;}});
 document.querySelectorAll('input[data-clear]').forEach(c=>{{if(c.checked) ch[c.dataset.clear]='';}});
-if(!Object.keys(ch).length){{m.className='bad';m.textContent='Chưa nhập gì.';return;}}
-const r=await fetch('/api/env/save',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{changes:ch}})}}).then(r=>r.json()).catch(()=>null);
-if(r&&r.ok){{location.reload();}}else{{m.className='bad';m.textContent=r?r.msg:'Lỗi kết nối';}}}};
-document.getElementById('t').onclick=async()=>{{m.className='muted';m.textContent='Đang gửi…';
-const r=await fetch('/api/test_notify',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:'{{}}'}}).then(r=>r.json()).catch(()=>null);
-m.className=r&&r.ok?'ok':'bad';m.textContent=r?r.msg:'Lỗi kết nối';}};</script></body></html>"""
+if(!Object.keys(ch).length){{$('sm').className='bad';$('sm').textContent='Chưa nhập gì.';return;}}
+const r=await post('/api/env/save',{{changes:ch}}); if(r&&r.ok) location.reload(); else say($('sm'),r);}};
+$('t').onclick=async()=>{{$('m').className='muted';$('m').textContent='Đang gửi…'; say($('m'),await post('/api/test_notify'));}};
+$('g1').onclick=async()=>{{const r=await post('/api/gcal/script'); if(r&&r.ok){{$('gs').style.display='block';$('gs').value=r.script;}} else say($('gm'),r);}};
+$('gc').onclick=async()=>{{if(!$('gs').value){{await $('g1').onclick();}} $('gs').select();
+ try{{await navigator.clipboard.writeText($('gs').value);}}catch(e){{document.execCommand('copy');}} $('gm').className='ok';$('gm').textContent='Đã chép script.';}};
+$('g2').onclick=async()=>{{$('gm').className='muted';$('gm').textContent='Đang lưu và thử…';
+ const gx=$('gx'); const r=await post('/api/gcal/save',{{url:$('gu').value.trim(),disconnect:!!(gx&&gx.checked)}});
+ say($('gm'),r); if(r&&r.ok&&r.reload) setTimeout(()=>location.reload(),2500);}};
+</script></body></html>"""
 
 
 MANIFEST = {"name": "Binance Futures Scanner", "short_name": "BN Scanner", "start_url": "/", "display": "standalone",
@@ -598,6 +642,35 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, json.dumps({"ok": False, "msg": "Dữ liệu không hợp lệ"}, ensure_ascii=False))
             save_env(ch)
             return self._send(200, json.dumps({"ok": True}, ensure_ascii=False))
+        if p == "/api/gcal/script":
+            try:
+                return self._send(200, json.dumps({"ok": True, "script": gcal_script_text()}, ensure_ascii=False))
+            except OSError as e:
+                return self._send(200, json.dumps({"ok": False, "msg": f"Không đọc được script: {e}"}, ensure_ascii=False))
+        if p == "/api/gcal/save":
+            if body.get("disconnect"):
+                save_env({"GCAL_URL": "", "GCAL_TOKEN": ""})
+                return self._send(200, json.dumps({"ok": True, "msg": "Đã ngắt kết nối Google Calendar.", "reload": True},
+                                                  ensure_ascii=False))
+            url = str(body.get("url") or "").strip()
+            if url:
+                if not url.startswith(signals.GCAL_PREFIX) or not url.endswith("/exec"):
+                    return self._send(200, json.dumps({"ok": False, "msg": "URL phải có dạng https://script.google.com/macros/s/…/exec"},
+                                                      ensure_ascii=False))
+                save_env({"GCAL_URL": url})
+            g_url, tok = signals.gcal_config()
+            if not g_url:
+                return self._send(200, json.dumps({"ok": False, "msg": "Chưa có URL Web app hoặc chưa lấy script (mã bí mật)."},
+                                                  ensure_ascii=False))
+            sample = {"symbol": "BTCUSDT", "score": 99, "ket_luan": "THỬ THÔNG BÁO", "huong": None,
+                      "plan": {"entry_lo": 1, "entry_hi": 1.01, "sl": 1.05, "sl_pct": 4, "tp1": 0.96, "tp2": 0.92,
+                               "rr1": 1, "rr2": 2}}
+            pl = signals.gcal_payload(sample, "SHORT", tok, self.server.server_address[1])
+            pl.update(title="[THỬ] Binance Scanner – đã kết nối Google Calendar", side="",
+                      description="Sự kiện thử – KHÔNG phải tín hiệu thật. Có thể xoá sự kiện này.")
+            ok, msg = signals.gcal_send(pl, g_url)
+            return self._send(200, json.dumps({"ok": ok, "msg": ("Đã kết nối! " + msg) if ok else msg, "reload": ok},
+                                              ensure_ascii=False))
         if p == "/api/widget/open":
             try:
                 ensure_widget(cfg_now(), force=S.widget_seen < time.time() - 25, show=True)
@@ -626,10 +699,20 @@ class Handler(BaseHTTPRequestHandler):
                       "plan": {"entry_lo": 1, "entry_hi": 1.01, "sl": 1.05, "sl_pct": 4, "tp1": 0.96, "tp2": 0.92,
                                "rr1": 1, "rr2": 2}}
             sent_tg = tg.send("✅ Binance Scanner: thử thông báo – kênh Telegram hoạt động.") if tg.enabled else None
-            signals.notify([(sample, "SHORT")], cfg, None, port=self.server.server_address[1])
+            signals.notify([(sample, "SHORT")], dict(cfg, bao_tin_hieu=dict(cfg.get("bao_tin_hieu") or {}, google_calendar=False)),
+                           None, port=self.server.server_address[1])
+            g_url, tok = signals.gcal_config()
+            sent_g = None
+            if g_url:
+                pl = signals.gcal_payload(sample, "SHORT", tok, self.server.server_address[1])
+                pl.update(title="[THỬ] Binance Scanner – thử thông báo", side="",
+                          description="Sự kiện thử – KHÔNG phải tín hiệu thật. Có thể xoá sự kiện này.")
+                sent_g = signals.gcal_send(pl, g_url)
             msg = "Đã gửi thông báo thử trên máy tính" + (
-                "" if sent_tg is None else (" và Telegram." if sent_tg else "; Telegram gửi THẤT BẠI – kiểm tra token / chat ID."))
-            return self._send(200, json.dumps({"ok": sent_tg is not False, "msg": msg}, ensure_ascii=False))
+                "" if sent_tg is None else ("; Telegram: OK" if sent_tg else "; Telegram THẤT BẠI – kiểm tra token / chat ID")) + (
+                "" if sent_g is None else ("; Google Calendar: OK" if sent_g[0] else f"; Google Calendar THẤT BẠI – {sent_g[1]}"))
+            return self._send(200, json.dumps({"ok": sent_tg is not False and (sent_g is None or sent_g[0]), "msg": msg},
+                                              ensure_ascii=False))
         if p == "/api/quit":
             self._send(200, '{"ok":true}')
             threading.Thread(target=lambda: (time.sleep(0.5), os._exit(0)), daemon=True).start()

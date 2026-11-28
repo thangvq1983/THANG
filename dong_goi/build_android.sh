@@ -3,7 +3,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(dirname "$HERE")"
-VERSION="${VERSION:-1.12.0}"
+VERSION="${VERSION:-1.13.0}"
 OUT="$HERE/dist"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -11,6 +11,7 @@ mkdir -p "$OUT" "$STAGE/android"
 cp "$SRC"/*.py "$SRC/config_default.yaml" "$SRC/README.md" "$SRC/requirements.txt" "$SRC/.env.example" \
    "$SRC/icon.png" "$STAGE/"
 cp "$SRC"/android/*.sh "$STAGE/android/"
+mkdir -p "$STAGE/google" && cp "$SRC"/google/*.gs "$STAGE/google/"
 cp "$SRC/lich_mo_khoa.csv" "$STAGE/android/lich_mo_khoa.mau.csv"
 rm -f "$OUT/BinanceScanner_Android_$VERSION.zip"
 (cd "$STAGE" && zip -q -r -X "$OUT/BinanceScanner_Android_$VERSION.zip" .)

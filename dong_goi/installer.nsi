@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.12.0"
+  !define VERSION "1.13.0"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -78,6 +78,9 @@ Section "Chương trình" SecMain
   File "${STAGE}\app\HUONG_DAN.html"
   File "${STAGE}\app\requirements.txt"
   File "${STAGE}\app\.env.example"
+  SetOutPath "$INSTDIR\app\google"
+  File "${STAGE}\app\google\*.gs"
+  SetOutPath "$INSTDIR\app"
   ; bản 1.10 bỏ phần đặt lệnh: xoá file của bot từ bản cũ (không đụng .env / dữ liệu của bạn)
   Delete "$INSTDIR\app\bot.py"
   Delete "$INSTDIR\app\bot_core.py"
@@ -136,6 +139,7 @@ Section "Uninstall"
   Delete "$INSTDIR\app\HUONG_DAN.html"
   Delete "$INSTDIR\app\requirements.txt"
   Delete "$INSTDIR\app\.env.example"
+  RMDir /r "$INSTDIR\app\google"
   Delete "$INSTDIR\app\chay_bot_*.bat"
   Delete "$INSTDIR\app\dung_khan_cap.bat"
   Delete "$INSTDIR\app\bao_cao_bot.bat"

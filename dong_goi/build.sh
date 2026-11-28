@@ -4,7 +4,7 @@
 # Cách dùng:  bash dong_goi/build.sh            -> kết quả trong dong_goi/dist/
 set -euo pipefail
 
-VERSION="${VERSION:-1.12.0}"
+VERSION="${VERSION:-1.13.0}"
 PYVER="${PYVER:-3.12.10}"                      # Python cho Windows lấy từ gói NuGet chính thức "python"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/.." && pwd)"
@@ -39,6 +39,7 @@ find "$STAGE/python/Lib/site-packages" -name "__pycache__" -type d -prune -exec 
 # 3) Mã nguồn ứng dụng
 cp "$SRC"/*.py "$SRC/config_default.yaml" "$SRC/lich_mo_khoa.csv" "$SRC/README.md" "$SRC/requirements.txt" "$STAGE/app/"
 cp "$SRC/icon.png" "$STAGE/app/"
+mkdir -p "$STAGE/app/google" && cp "$SRC"/google/*.gs "$STAGE/app/google/"
 cp "$SRC/.env.example" "$STAGE/app/"
 
 # 4) Hướng dẫn dạng HTML (mở được bằng trình duyệt)

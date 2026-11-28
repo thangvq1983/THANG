@@ -20,6 +20,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from xml.sax.saxutils import escape as xml_escape
 
@@ -201,6 +202,57 @@ def play_sound():
         pass
 
 
+GCAL_PREFIX = "https://script.google.com/macros/s/"
+
+
+def gcal_config():
+    """(url, token) của Google Calendar (Apps Script) từ biến môi trường / .env, hoặc (None, None)."""
+    url, tok = os.environ.get("GCAL_URL", "").strip(), os.environ.get("GCAL_TOKEN", "").strip()
+    if not url.startswith(GCAL_PREFIX) or not tok:   # chỉ gửi mã tới đúng địa chỉ Apps Script của Google
+        return None, None
+    return url, tok
+
+
+def gcal_payload(r, side, token, port=8686, now=None):
+    title, lines = message(r, side)
+    now = now or time.time()
+    desc = "\n".join(lines + ["", f"Xem chi tiết (khi phần mềm đang chạy trên máy tính): {deep_link(r, side, port)}",
+                               f"Binance: https://www.binance.com/vi/futures/{r['symbol']}",
+                               "", "Phần mềm KHÔNG đặt lệnh. Kiểm tra lại giá trên Binance trước khi vào lệnh."])
+    # bắt đầu sau 2 phút + nhắc trước 1 phút -> Google Calendar hiện thông báo ngay sau khi tạo
+    return {"token": token, "title": title, "description": desc, "side": side,
+            "start_ms": int((now + 120) * 1000), "minutes": 30, "remind_min": 1}
+
+
+def gcal_send(payload, url, timeout=20):
+    """Gửi 1 sự kiện tới Apps Script. Trả về (ok, thông báo)."""
+    import requests
+    try:
+        r = requests.post(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                          headers={"Content-Type": "application/json"}, timeout=timeout, allow_redirects=True)
+        try:
+            d = r.json()
+        except ValueError:
+            return False, f"Apps Script trả về không phải JSON (HTTP {r.status_code}) – kiểm tra lại đã Deploy dạng Web app, quyền 'Anyone'"
+        return bool(d.get("ok")), d.get("error") or "Đã tạo sự kiện trên Google Calendar"
+    except Exception as e:
+        return False, f"Không gửi được tới Google Calendar: {type(e).__name__}"
+
+
+def gcal_async(items, port=8686):
+    url, tok = gcal_config()
+    if not url:
+        return False
+
+    def work():
+        for r, side in items:
+            ok, msg = gcal_send(gcal_payload(r, side, tok, port), url)
+            if not ok:
+                log.warning("Google Calendar: %s", msg)
+    threading.Thread(target=work, daemon=True, name="gcal").start()
+    return True
+
+
 def notify(items, cfg, telegram=None, port=8686):
     """Gửi thông báo cho các tín hiệu mới [(row, side)]. Lỗi ở một kênh không làm hỏng kênh khác."""
     if not items:
@@ -226,5 +278,7 @@ def notify(items, cfg, telegram=None, port=8686):
                 log.warning("Không hiện được thông báo hệ thống: %s", e)
         if telegram is not None and B.get("telegram", True) and telegram.enabled:
             telegram.send(title + "\n" + "\n".join(lines) + "\n(Phần mềm không đặt lệnh – tự kiểm tra trước khi vào)")
+    if B.get("google_calendar", True):
+        gcal_async(items, port)
     if B.get("am_thanh", True):
         play_sound()

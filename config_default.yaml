@@ -279,6 +279,7 @@ bao_tin_hieu:
   thong_bao_he_thong: true        # thông báo Windows (hiện cả khi trình duyệt đóng; bấm vào để mở coin)
   am_thanh: true                  # phát âm thanh khi có tín hiệu
   telegram: true                  # gửi Telegram nếu đã điền token / chat ID (nút "Thông báo" trên ứng dụng)
+  google_calendar: true           # tạo sự kiện trên Google Calendar nếu đã kết nối (nút "Thông báo" → Google Calendar)
 
 # ---------------- BƯỚC 4: kết quả ----------------
 report:

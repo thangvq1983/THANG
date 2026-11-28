@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.12.0)
+### Tóm tắt tính năng (phiên bản 1.13.0)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -22,14 +22,14 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 | Dữ liệu | Funding, OI, long/short, taker, nến 15m/1h/4h/1d, sổ lệnh, lệnh khớp, OKX/Bybit, spot, thanh lý, tin niêm yết, Upbit, lịch mở khóa, BTC, Fear & Greed |
 | Phân tích | Chấm điểm bộ quét · đa khung (EMA, MACD, RSI, Stoch RSI, Bollinger, ADX, OBV) · Wyckoff · 30+ mô hình nến · sổ lệnh & dòng tiền lớn |
 | Kết luận | Điểm tổng hợp có **bảng điểm minh bạch** (giá trị gốc, điểm thuận hướng, trọng số, đóng góp) · nhãn MẠNH / CÂN NHẮC / CHỜ / KHÔNG · **Hướng kỹ thuật** LONG/SHORT |
-| Báo tín hiệu | **Tín hiệu đã xác nhận** (đủ mọi điều kiện) → thông báo Windows (bấm vào mở đúng coin), âm thanh, thông báo trên trang, Telegram · kế hoạch vào lệnh (vùng vào, SL, TP1, TP2, R:R). **Phần mềm không đặt lệnh** – bạn tự vào lệnh trên Binance |
+| Báo tín hiệu | **Tín hiệu đã xác nhận** (đủ mọi điều kiện) → thông báo Windows (bấm vào mở đúng coin), âm thanh, thông báo trên trang, Google Calendar, Telegram · kế hoạch vào lệnh (vùng vào, SL, TP1, TP2, R:R). **Phần mềm không đặt lệnh** – bạn tự vào lệnh trên Binance |
 | Kiểm chứng | Lợi nhuận sau 4h/12h/24h, tỉ lệ đúng theo **nhóm điểm** và theo **nhãn kết luận**, mô phỏng kế hoạch (khớp, TP, SL, R) |
 
 Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh & dòng tiền lớn · 1.7 giao diện mới (bảng điểm kết
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu.
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar.
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -464,6 +464,9 @@ lại phần mềm):
   bạn bấm**. Bấm **Mở xem chi tiết** sẽ mở đúng coin đó trên trang. Tắt bằng `thong_bao_he_thong: false`.
 - **Âm thanh** trên máy tính (`am_thanh: true`).
 - **Trên trang**: hộp thông báo ở góc màn hình, 3 tiếng bíp, thông báo của trình duyệt (cho phép khi trình duyệt hỏi).
+- **Google Calendar** (không bắt buộc): mỗi tín hiệu thành **một sự kiện 30 phút** trên lịch chính của bạn. SHORT màu
+  đỏ, LONG màu xanh, có nhắc ngay. Nội dung gồm vùng vào, SL, TP1/TP2, R:R và link Binance. Sự kiện hiện trên điện
+  thoại và máy tính như lịch hẹn. Cách kết nối ở mục 8.2c.
 - **Telegram** (không bắt buộc): bấm nút **Thông báo** → điền token và chat ID → **Thử thông báo**.
 - **Android**: thông báo hệ thống kèm rung nếu đã cài Termux:API (mục 1b).
 
@@ -495,6 +498,32 @@ Bấm **Thông báo → Thử thông báo** để kiểm tra máy đã hiện th
 Nếu không thấy thông báo Windows: vào Settings → System → **Notifications**, bật thông báo cho **Windows
 PowerShell**, và tắt **Do not disturb / Focus**.
 
+### 8.2c Kết nối Google Calendar (làm một lần, khoảng 3 phút)
+
+Không cần tạo dự án Google Cloud. Phần mềm gửi tín hiệu tới một **Google Apps Script** chạy trên chính tài khoản Google
+của bạn, script tạo sự kiện trên lịch.
+
+1. Trên phần mềm bấm **Thông báo** → mục **📅 Google Calendar** → **Lấy script** → **Chép script**. Script có sẵn một
+   **mã bí mật** do phần mềm tạo; mã này chỉ lưu trong `.env` trên máy bạn.
+2. Mở **https://script.google.com** → **Dự án mới**, đăng nhập đúng tài khoản Google có lịch muốn dùng. Xoá nội dung
+   có sẵn, dán script, bấm 💾 **Lưu**.
+3. Bấm **Deploy → New deployment** → ⚙ chọn **Web app**:
+   - *Execute as*: **Me**;
+   - *Who has access*: **Anyone**;
+   - bấm **Deploy**.
+
+   Lần đầu Google hỏi quyền: **Authorize access** → chọn tài khoản → **Advanced → Go to … (unsafe)** → **Allow**.
+   Đây là script của chính bạn và chỉ dùng để tạo sự kiện lịch.
+4. Chép **Web app URL** (dạng `https://script.google.com/macros/s/…/exec`), dán vào ô trên phần mềm → **Lưu & thử tạo
+   sự kiện**. Mở Google Calendar sẽ thấy sự kiện "[THỬ] Binance Scanner…"; sự kiện này xoá được.
+
+Lưu ý:
+- Script chỉ tạo sự kiện khi đúng mã bí mật. Phần mềm chỉ gửi mã tới địa chỉ `script.google.com`.
+- Muốn ngắt kết nối: tick **ngắt kết nối Google Calendar** trên trang Thông báo; hoặc xoá dự án Apps Script.
+- Muốn tắt mà vẫn giữ kết nối: `bao_tin_hieu: google_calendar: false`.
+- Sự kiện bắt đầu 2 phút sau lúc báo và nhắc trước 1 phút, nên Google Calendar hiện thông báo gần như ngay.
+- Muốn nhận thông báo trên điện thoại: cài ứng dụng **Google Calendar** và bật thông báo của ứng dụng.
+
 ### 8.3 Trước khi vào lệnh
 
 - Mở coin trên Binance, kiểm tra giá vẫn nằm trong vùng vào lệnh.
@@ -509,7 +538,7 @@ PowerShell**, và tắt **Do not disturb / Focus**.
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 82 test:
+Bộ test có 87 test:
 - chấm điểm, đa khung, Wyckoff, mô hình nến, sổ lệnh & dòng tiền;
 - điều kiện xác nhận tín hiệu (mỗi điều kiện chặn riêng, LONG và SHORT, lọc BTC);
 - chống báo trùng (kể cả sau khi tắt/mở lại);
@@ -535,7 +564,8 @@ Bộ test có 82 test:
 | `orderflow.py` | Soi sổ lệnh (dải giá, tường lệnh), lệnh lớn, CVD, top trader → điểm dòng tiền |
 | `signals.py` | Tín hiệu đã xác nhận: điều kiện, chống báo trùng, thông báo Windows / Android / Telegram |
 | `notifier.py` | Đọc `.env` và gửi Telegram |
-| `desktop.py` | Bảng tín hiệu ở góc màn hình (ghim trên cùng), khởi động cùng Windows |
+| `desktop.py` | Bảng tín hiệu tự ẩn ở mép trái (ghim trên cùng), khởi động cùng Windows |
+| `google/lich_tin_hieu.gs` | Google Apps Script tạo sự kiện lịch cho mỗi tín hiệu |
 | `tests/` | Bộ test (`python -m unittest discover -s tests -v`) |
 | `report.py` | Bảng màn hình, HTML, CSV |
 | `storage.py` | Lưu SQLite |
