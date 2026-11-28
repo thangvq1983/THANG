@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.9.0"
+  !define VERSION "1.10.0"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -78,10 +78,16 @@ Section "Chương trình" SecMain
   File "${STAGE}\app\HUONG_DAN.html"
   File "${STAGE}\app\requirements.txt"
   File "${STAGE}\app\.env.example"
-  File "${STAGE}\app\chay_bot_*.bat"
-  File "${STAGE}\app\dung_khan_cap.bat"
-  File "${STAGE}\app\bao_cao_bot.bat"
-  File "${STAGE}\app\kiem_tra_tai_khoan.bat"
+  ; bản 1.10 bỏ phần đặt lệnh: xoá file của bot từ bản cũ (không đụng .env / dữ liệu của bạn)
+  Delete "$INSTDIR\app\bot.py"
+  Delete "$INSTDIR\app\bot_core.py"
+  Delete "$INSTDIR\app\bot_store.py"
+  Delete "$INSTDIR\app\trader_client.py"
+  Delete "$INSTDIR\app\STOP"
+  Delete "$INSTDIR\app\chay_bot_*.bat"
+  Delete "$INSTDIR\app\dung_khan_cap.bat"
+  Delete "$INSTDIR\app\bao_cao_bot.bat"
+  Delete "$INSTDIR\app\kiem_tra_tai_khoan.bat"
   ; file người dùng tự sửa: không ghi đè khi nâng cấp
   SetOverwrite off
   File "${STAGE}\app\lich_mo_khoa.csv"

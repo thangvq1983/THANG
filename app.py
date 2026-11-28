@@ -27,14 +27,13 @@ if sys.stdout is None or sys.stderr is None:  # pythonw.exe: không có cửa s�
     sys.stderr = sys.stderr or _sink
 
 sys.path.insert(0, BASE_DIR)
-import bot as botmod  # noqa: E402
 import extra_sources as xs  # noqa: E402
 import report  # noqa: E402
 import report_html  # noqa: E402
 import scanner as sc  # noqa: E402
+import signals  # noqa: E402
 from binance_client import BinanceError, GeoBlockedError  # noqa: E402
-from bot_store import BotStore  # noqa: E402
-from notifier import load_env  # noqa: E402
+from notifier import Telegram, load_env  # noqa: E402
 from storage import Store  # noqa: E402
 
 log = logging.getLogger("scanner")
@@ -42,8 +41,7 @@ CONFIG = os.path.join(BASE_DIR, "config.yaml")
 ENV_FILE = os.path.join(BASE_DIR, ".env")
 # Android (Termux): không có Notepad / trình quản lý file -> sửa cấu hình và khoá API ngay trên trang
 IS_ANDROID = "com.termux" in os.environ.get("PREFIX", "") or bool(os.environ.get("TERMUX_VERSION"))
-ENV_KEYS = ["BINANCE_TESTNET_API_KEY", "BINANCE_TESTNET_API_SECRET", "BINANCE_API_KEY", "BINANCE_API_SECRET",
-            "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]
+ENV_KEYS = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]   # phần mềm không còn đặt lệnh: .env chỉ còn Telegram
 
 
 class State:
@@ -120,6 +118,19 @@ def job(kind, auto=False):
     return True
 
 
+_DEDUP = {}
+
+
+def dedup_for(cfg):
+    out = sc.resolve(cfg["report"]["output_dir"])
+    hours = (cfg.get("bao_tin_hieu") or {}).get("nhac_lai_sau_gio", 4)
+    key = (out, hours)
+    if key not in _DEDUP:
+        _DEDUP.clear()
+        _DEDUP[key] = signals.Deduper(os.path.join(out, "da_bao.json"), hours)
+    return _DEDUP[key]
+
+
 def _run_job(kind):
     try:
         cfg = cfg_now()
@@ -149,6 +160,18 @@ def _run_job(kind):
                     winsound.MessageBeep()
                 except Exception:
                     pass
+            # tín hiệu ĐÃ XÁC NHẬN: thông báo Windows + Telegram + trên trang (mỗi coin/chiều chỉ báo lại sau N giờ)
+            confirmed = [(r, signals.SIDE_OF[m]) for m, rs in results.items() for r in rs if r.get("xac_nhan")]
+            fresh = dedup_for(cfg).fresh(confirmed)
+            if fresh:
+                load_env(ENV_FILE)
+                tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+                signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+                for r, side in fresh:
+                    title, lines = signals.message(r, side)
+                    S.alert_id += 1
+                    S.alerts.append({"id": S.alert_id, "ts": int(time.time() * 1000), "kind": "xac_nhan",
+                                     "title": title, "body": " · ".join(lines), "symbol": r["symbol"], "side": side})
             S.last_ts = datetime.fromtimestamp(ts_ms / 1000).strftime("%d/%m/%Y %H:%M:%S")
             n = sum(len(v) for v in results.values())
             S.message = f"Quét xong lúc {datetime.now():%H:%M:%S} ({n} coin)"
@@ -174,220 +197,6 @@ def _run_job(kind):
             S.busy = None
             if kind == "scan" and S.auto:
                 S.next_at = time.time() + S.interval_min * 60
-
-
-# ====================================================================== bot đặt lệnh
-APP_BOT_MODES = ("dry_run", "testnet", "live")
-# Tiền thật từ ứng dụng: config.yaml phải ghi mode: live VÀ gõ đúng câu xác nhận này (thay cho --xac-nhan-tien-that),
-# sau đó bot còn phải vượt qua bước kiểm tra tài khoản (khoá không có quyền rút tiền, One-way, ...).
-LIVE_PHRASE = "TOI DONG Y DANH TIEN THAT"
-
-
-class BotRunner:
-    def __init__(self):
-        self.lock = threading.Lock()
-        self.thread = None
-        self.stop = threading.Event()
-        self.mode = None
-        self.error = None
-        self.started = None
-        self.busy_close = False
-        self.manage_only = False
-        self._log_ready = False
-
-    def running(self):
-        return self.thread is not None and self.thread.is_alive()
-
-    def start(self, mode, phrase="", manage_only=False):
-        with self.lock:
-            if self.running():
-                return False, "Bot đang chạy."
-            if mode not in APP_BOT_MODES:
-                return False, f"Chế độ không hợp lệ: {mode}"
-            if mode == "live":
-                if (cfg_now().get("bot") or {}).get("mode") != "live":
-                    return False, ("Từ chối chạy tiền thật: config.yaml chưa ghi bot: mode: live. "
-                                   "Bấm Cấu hình, thêm 2 dòng 'bot:' và '  mode: live', lưu lại rồi thử lại.")
-                if " ".join(str(phrase).upper().split()) != LIVE_PHRASE and not live_unlocked():
-                    return False, f"Từ chối chạy tiền thật: hãy gõ đúng câu xác nhận \"{LIVE_PHRASE}\"."
-                LIVE_UNLOCK["until"] = time.time() + LIVE_UNLOCK_S
-            if not self._log_ready:
-                cfg = cfg_now()
-                fh = logging.FileHandler(os.path.join(sc.resolve(cfg["report"]["output_dir"]), "bot.log"), encoding="utf-8")
-                fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
-                log.addHandler(fh)
-                self._log_ready = True
-            self.stop = threading.Event()
-            self.error, self.mode, self.started = None, mode, time.time()
-            self.manage_only = bool(manage_only)
-            self.thread = threading.Thread(target=self._run, args=(mode,), daemon=True, name="bot-runner")
-            self.thread.start()
-            return True, ""
-
-    def _run(self, mode):
-        try:
-            cfg = cfg_now()
-            if self.manage_only:
-                cfg["bot"]["tu_vao_lenh"] = False   # chỉ quản lý lệnh đang mở (lệnh tay trên ứng dụng / lệnh cũ)
-            store = BotStore(sc.resolve(cfg["database"]["path"]))
-            b = botmod.build(cfg, mode, store)
-            b.run(stop_event=self.stop)
-        except botmod.Refused as e:
-            self.error = str(e)
-            log.error("Bot từ chối chạy: %s", e)
-        except Exception as e:
-            self.error = f"{type(e).__name__}: {e}"
-            log.exception("Bot dừng do lỗi")
-
-    def stop_bot(self):
-        self.stop.set()
-
-    def close_all(self, mode):
-        """Đóng các lệnh CỦA BOT (không đụng lệnh tay) ở luồng nền; tự tạo file STOP để bot không vào lại ngay."""
-        if mode not in APP_BOT_MODES:
-            return False, f"Chế độ không hợp lệ: {mode}"
-        if self.busy_close:
-            return False, "Đang đóng, vui lòng chờ."
-        if mode == "live" and ((cfg_now().get("bot") or {}).get("mode") != "live" or not live_unlocked()):
-            return False, "Tiền thật đang khoá: cần config.yaml ghi bot: mode: live và đã mở khoá bằng câu xác nhận."
-        open(botmod.STOP_FILE, "w").close()
-
-        def work():
-            self.busy_close = True
-            try:
-                cfg = cfg_now()
-                store = BotStore(sc.resolve(cfg["database"]["path"]))
-                b = botmod.build(cfg, mode, store)
-                if not b.trader:
-                    b.setup()
-                b.close_all("bot")
-            except Exception as e:
-                self.error = f"Đóng tất cả thất bại: {e}"
-                log.exception("Đóng tất cả thất bại")
-            finally:
-                self.busy_close = False
-        threading.Thread(target=work, daemon=True, name="bot-close").start()
-        return True, ""
-
-
-BOT = BotRunner()
-
-# ---------------------------------------------------------------- giao dịch trực tiếp trên ứng dụng
-# Tiền thật: config.yaml ghi bot: mode: live VÀ đã mở khoá bằng câu xác nhận (hết hạn sau LIVE_UNLOCK_S giây,
-# hoặc khi tắt ứng dụng). Mỗi lệnh còn phải bấm xác nhận sau khi xem trước.
-LIVE_UNLOCK = {"until": 0.0}
-LIVE_UNLOCK_S = 8 * 3600
-ENGINES = {}
-ENG_LOCK = threading.Lock()
-SYM_RE = __import__("re").compile(r"^[A-Z0-9]{2,30}USDT$")
-
-
-def live_unlocked():
-    return LIVE_UNLOCK["until"] > time.time()
-
-
-def engine(mode):
-    """Bộ máy giao dịch cho lệnh tay (dùng chung khoá TRADE_LOCK với bot đang chạy -> không thao tác chồng chéo)."""
-    if mode not in APP_BOT_MODES:
-        raise botmod.Refused(f"Chế độ không hợp lệ: {mode}")
-    cfg = cfg_now()
-    if mode == "live":
-        if (cfg.get("bot") or {}).get("mode") != "live":
-            raise botmod.Refused("Tiền thật bị khoá: config.yaml chưa ghi bot: mode: live.")
-        if not live_unlocked():
-            raise botmod.Refused(f"Tiền thật đang khoá: gõ câu xác nhận \"{LIVE_PHRASE}\" và bấm Mở khoá.")
-    with ENG_LOCK:
-        e = ENGINES.get(mode)
-        if e is None or e.cfg_mtime != _cfg_mtime():
-            load_env(os.path.join(BASE_DIR, ".env"))
-            e = botmod.build(cfg, mode, BotStore(sc.resolve(cfg["database"]["path"]), shared=True))
-            e.setup(quiet=True)          # live/testnet: kiểm tra tài khoản – không đạt thì từ chối
-            e.cfg_mtime = _cfg_mtime()
-            ENGINES[mode] = e
-        return e
-
-
-def _cfg_mtime():
-    try:
-        return os.path.getmtime(CONFIG)
-    except OSError:
-        return 0
-
-
-def trade_api(p, body):
-    """Xử lý /api/trade/*. Trả về dict JSON."""
-    mode = str(body.get("mode") or "dry_run")
-    if p == "/api/trade/unlock":
-        cfg = cfg_now()
-        if (cfg.get("bot") or {}).get("mode") != "live":
-            return {"ok": False, "msg": "config.yaml chưa ghi bot: mode: live – bấm Cấu hình để sửa."}
-        if " ".join(str(body.get("phrase", "")).upper().split()) != LIVE_PHRASE:
-            return {"ok": False, "msg": f"Câu xác nhận chưa đúng: {LIVE_PHRASE}"}
-        LIVE_UNLOCK["until"] = time.time() + LIVE_UNLOCK_S
-        return {"ok": True, "msg": "Đã mở khoá giao dịch tiền thật trong 8 giờ."}
-    if p == "/api/trade/lock":
-        LIVE_UNLOCK["until"] = 0.0
-        return {"ok": True, "msg": "Đã khoá giao dịch tiền thật."}
-    sym = str(body.get("symbol") or "").upper()
-    if p in ("/api/trade/preview", "/api/trade/open", "/api/trade/close_external") and not SYM_RE.match(sym):
-        return {"ok": False, "msg": "Mã coin không hợp lệ"}
-    with botmod.TRADE_LOCK:   # tuần tự hoá mọi thao tác giao dịch (kể cả với bot đang chạy nền)
-        return _trade_call(engine(mode), p, sym, body)
-
-
-def _trade_call(e, p, sym, body):
-    if p == "/api/trade/account":
-        out = e.account_view()
-        out.update(ok=True, live_unlocked=live_unlocked())
-        return out
-    if p == "/api/trade/preview":
-        return e.preview(sym, str(body.get("side", "")), body.get("risk_pct"))
-    if p == "/api/trade/open":
-        if body.get("confirm") is not True:
-            return {"ok": False, "msg": "Thiếu xác nhận"}
-        return e.manual_enter(sym, str(body.get("side", "")), body.get("risk_pct"))
-    if p == "/api/trade/close":
-        return e.close_trade(int(body.get("trade_id")))
-    if p == "/api/trade/breakeven":
-        return e.breakeven(int(body.get("trade_id")))
-    if p == "/api/trade/close_external":
-        if str(body.get("confirm", "")).strip().upper() != "DONG":
-            return {"ok": False, "msg": "Hãy gõ DONG để xác nhận đóng vị thế ngoài phần mềm."}
-        return e.close_external(sym)
-    return {"ok": False, "msg": "không hỗ trợ"}
-
-
-def bot_status():
-    cfg = cfg_now()
-    bcfg = cfg.get("bot") or {}
-    load_env(os.path.join(BASE_DIR, ".env"))
-    show = BOT.mode if BOT.running() else (bcfg.get("mode") if bcfg.get("mode") in botmod.MODES else "dry_run")
-    store = BotStore(sc.resolve(cfg["database"]["path"]))
-    try:
-        trades = [{k: t.get(k) for k in ("id", "symbol", "side", "qty", "entry_price", "sl", "tp1", "tp", "tp1_done",
-                                         "opened_ms", "risk_usdt", "source")} for t in store.open_trades(show)]
-        events = [dict(r) for r in store.conn.execute(
-            "SELECT ts_ms, mode, level, kind, symbol, message FROM bot_events ORDER BY id DESC LIMIT 15")]
-        stats = {m: botmod.report_stats(store, m) for m in botmod.MODES}
-        halted = store.get_state(f"halt_{show}")
-    finally:
-        store.conn.close()
-    return {
-        "running": BOT.running(), "mode": BOT.mode if BOT.running() else None, "show_mode": show,
-        "config_mode": bcfg.get("mode", "dry_run"), "error": BOT.error, "closing": BOT.busy_close,
-        "started": BOT.started, "stop_file": os.path.exists(botmod.STOP_FILE),
-        "halted_until": halted if halted and halted > time.time() else None,
-        "testnet_keys": bool(os.environ.get("BINANCE_TESTNET_API_KEY") and os.environ.get("BINANCE_TESTNET_API_SECRET")),
-        "live_keys": bool(os.environ.get("BINANCE_API_KEY") and os.environ.get("BINANCE_API_SECRET")),
-        "live_phrase": LIVE_PHRASE, "live_unlocked": live_unlocked(), "manage_only": BOT.manage_only,
-        "sides": botmod.sides_of(bcfg),
-        "telegram": bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")),
-        "risk": {k: bcfg.get(k) for k in ("nguong_diem", "rui_ro_moi_lenh_pct", "don_bay", "so_vi_the_toi_da",
-                                          "lo_toi_da_ngay_pct", "stop_loss_kieu", "take_profit_r", "tp1_r",
-                                          "chot_loi_mot_phan_pct", "rui_ro_lenh_tay_toi_da_pct", "trailing",
-                                          "doi_sl_hoa_von", "gio_giu_lenh_toi_da")},
-        "trades": trades, "events": events, "stats": {m: v for m, v in stats.items() if v.get("so_lenh")},
-    }
 
 
 def auto_loop():
@@ -481,8 +290,6 @@ def save_env(changes):
         os.chmod(ENV_FILE, 0o600)
     except OSError:
         pass
-    with ENG_LOCK:
-        ENGINES.clear()        # khoá mới -> tạo lại bộ máy giao dịch
 
 
 def config_page():
@@ -491,7 +298,7 @@ def config_page():
     return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cấu hình</title><style>{EDIT_CSS}</style></head><body><main><h1>Cấu hình (config.yaml)</h1>
 <div class="card"><div class="muted">Chỉ ghi các mục muốn đổi; mục không ghi dùng giá trị mặc định trong <code>config_default.yaml</code>.
-Ví dụ bật tiền thật: thêm 2 dòng <code>bot:</code> và <code>  mode: live</code> (thụt 2 dấu cách). Phần mềm kiểm tra cú pháp trước khi lưu.</div>
+Ví dụ chỉ báo tín hiệu SHORT: thêm 2 dòng <code>bao_tin_hieu:</code> và <code>  huong: [short]</code> (thụt 2 dấu cách). Phần mềm kiểm tra cú pháp trước khi lưu.</div>
 <textarea id="t" spellcheck="false">{html.escape(txt)}</textarea>
 <div class="row"><button class="btn pri" id="s">Lưu</button><a class="btn" href="/">Quay lại</a><span id="m"></span></div></div></main>
 <script>document.getElementById('s').onclick=async()=>{{const m=document.getElementById('m');m.textContent='Đang lưu…';
@@ -501,29 +308,32 @@ m.className=r&&r.ok?'ok':'bad';m.textContent=r?r.msg:'Lỗi kết nối';}};</sc
 
 def env_page():
     vals = env_values()
-    names = {"BINANCE_TESTNET_API_KEY": "API Key testnet (tiền ảo)", "BINANCE_TESTNET_API_SECRET": "Secret Key testnet",
-             "BINANCE_API_KEY": "API Key THẬT", "BINANCE_API_SECRET": "Secret Key THẬT",
-             "TELEGRAM_BOT_TOKEN": "Telegram bot token (không bắt buộc)", "TELEGRAM_CHAT_ID": "Telegram chat ID (không bắt buộc)"}
+    names = {"TELEGRAM_BOT_TOKEN": "Telegram bot token", "TELEGRAM_CHAT_ID": "Telegram chat ID"}
     rows = "".join(
         f'<label for="{k}">{names[k]} <span class="{"ok" if vals.get(k) else "muted"}">'
         f'{"✓ đã điền" if vals.get(k) else "chưa điền"}</span></label>'
         f'<input type="password" id="{k}" autocomplete="off" autocapitalize="off" spellcheck="false" '
-        f'placeholder="{"để trống = giữ nguyên khoá đã điền" if vals.get(k) else "dán vào đây"}">'
-        + (f'<label class="muted" style="font-weight:400"><input type="checkbox" data-clear="{k}"> xoá khoá này</label>' if vals.get(k) else "")
+        f'placeholder="{"để trống = giữ nguyên" if vals.get(k) else "dán vào đây"}">'
+        + (f'<label class="muted" style="font-weight:400"><input type="checkbox" data-clear="{k}"> xoá</label>' if vals.get(k) else "")
         for k in ENV_KEYS)
     return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Khoá API</title><style>{EDIT_CSS}</style></head><body><main><h1>Khoá API Binance</h1>
-<div class="card muted">Khoá chỉ được lưu trong file <code>.env</code> trên máy này và <b>không bao giờ hiện lại</b> trên trang.
-Khi tạo khoá trên Binance: chỉ bật <b>Enable Futures</b> (và Reading), <b>KHÔNG</b> bật <b>Enable Withdrawals</b>.
-Trên điện thoại, IP mạng di động thay đổi liên tục: nếu khoá giới hạn IP, hãy dùng Wi-Fi có IP cố định.</div>
-<div class="card">{rows}<div class="row"><button class="btn pri" id="s">Lưu khoá</button><a class="btn" href="/">Quay lại</a><span id="m"></span></div></div>
-<div class="card muted">Sau khi lưu: về trang chính → khung Bot → chọn chế độ → <b>Kiểm tra tài khoản</b>.</div></main>
-<script>document.getElementById('s').onclick=async()=>{{const ch={{}};
+<title>Thông báo Telegram</title><style>{EDIT_CSS}</style></head><body><main><h1>Nhận tín hiệu qua Telegram</h1>
+<div class="card muted">Không bắt buộc. Khi có tín hiệu đã xác nhận, phần mềm luôn báo trên máy tính (thông báo Windows + âm thanh +
+trên trang); điền Telegram để nhận thêm trên điện thoại.<br>1) Nhắn <b>@BotFather</b> → /newbot → nhận <b>token</b>.
+2) Nhắn một tin bất kỳ cho bot vừa tạo. 3) Nhắn <b>@userinfobot</b> để lấy <b>chat ID</b> (số Id).
+Token chỉ lưu trong file <code>.env</code> trên máy này và không hiện lại trên trang.</div>
+<div class="card">{rows}<div class="row"><button class="btn pri" id="s">Lưu</button><button class="btn" id="t">Thử thông báo</button>
+<a class="btn" href="/">Quay lại</a><span id="m"></span></div></div></main>
+<script>const m=document.getElementById('m');
+document.getElementById('s').onclick=async()=>{{const ch={{}};
 document.querySelectorAll('input[type=password]').forEach(i=>{{if(i.value.trim()) ch[i.id]=i.value;}});
 document.querySelectorAll('input[data-clear]').forEach(c=>{{if(c.checked) ch[c.dataset.clear]='';}});
-const m=document.getElementById('m');if(!Object.keys(ch).length){{m.className='bad';m.textContent='Chưa nhập gì.';return;}}
+if(!Object.keys(ch).length){{m.className='bad';m.textContent='Chưa nhập gì.';return;}}
 const r=await fetch('/api/env/save',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{changes:ch}})}}).then(r=>r.json()).catch(()=>null);
-if(r&&r.ok){{location.reload();}}else{{m.className='bad';m.textContent=r?r.msg:'Lỗi kết nối';}}}};</script></body></html>"""
+if(r&&r.ok){{location.reload();}}else{{m.className='bad';m.textContent=r?r.msg:'Lỗi kết nối';}}}};
+document.getElementById('t').onclick=async()=>{{m.className='muted';m.textContent='Đang gửi…';
+const r=await fetch('/api/test_notify',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:'{{}}'}}).then(r=>r.json()).catch(()=>null);
+m.className=r&&r.ok?'ok':'bad';m.textContent=r?r.msg:'Lỗi kết nối';}};</script></body></html>"""
 
 
 MANIFEST = {"name": "Binance Futures Scanner", "short_name": "BN Scanner", "start_url": "/", "display": "standalone",
@@ -576,11 +386,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, env_page(), "text/html; charset=utf-8")
         if p == "/api/status":
             return self._send(200, json.dumps(S.snapshot(), ensure_ascii=False))
-        if p == "/api/bot":
-            try:
-                return self._send(200, json.dumps(bot_status(), ensure_ascii=False, default=str))
-            except ConfigError as e:
-                return self._send(200, json.dumps({"error": str(e)}, ensure_ascii=False))
         try:
             cfg = cfg_now()
         except ConfigError as e:
@@ -657,7 +462,7 @@ class Handler(BaseHTTPRequestHandler):
             finally:
                 if os.path.exists(tmp):
                     os.remove(tmp)
-            return self._send(200, json.dumps({"ok": True, "msg": "Đã lưu. Lượt quét / bot sau sẽ dùng cấu hình mới."},
+            return self._send(200, json.dumps({"ok": True, "msg": "Đã lưu. Lượt quét sau sẽ dùng cấu hình mới."},
                                               ensure_ascii=False))
         if p == "/api/env/save":
             ch = body.get("changes") or {}
@@ -665,58 +470,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, json.dumps({"ok": False, "msg": "Dữ liệu không hợp lệ"}, ensure_ascii=False))
             save_env(ch)
             return self._send(200, json.dumps({"ok": True}, ensure_ascii=False))
-        if p.startswith("/api/trade/"):
-            try:
-                res = trade_api(p, body)
-            except botmod.Refused as e:
-                res = {"ok": False, "msg": str(e)}
-            except (ValueError, TypeError) as e:
-                res = {"ok": False, "msg": f"Dữ liệu không hợp lệ: {e}"}
-            except Exception as e:  # lỗi sàn / mạng: báo lại cho người dùng, không làm sập ứng dụng
-                log.exception("Lỗi giao dịch trên ứng dụng")
-                res = {"ok": False, "msg": f"{type(e).__name__}: {e}"}
-            return self._send(200, json.dumps(res, ensure_ascii=False, default=str))
-        if p == "/api/bot/start":
-            ok, msg = BOT.start(str(body.get("mode", "dry_run")), str(body.get("phrase", "")), bool(body.get("manage_only")))
-            return self._send(200, json.dumps({"ok": ok, "msg": msg}, ensure_ascii=False))
-        if p == "/api/bot/check":
-            mode = str(body.get("mode", "dry_run"))
-            if mode not in APP_BOT_MODES:
-                mode = "dry_run"
+        if p == "/api/test_notify":
+            # thử mọi kênh báo bằng một tín hiệu mẫu (không phải tín hiệu thật)
             try:
                 cfg = cfg_now()
-                b = botmod.build(cfg, mode, BotStore(sc.resolve(cfg["database"]["path"])))
-                res = {"ok": True, "mode": mode, "checks": b.preflight()}
-            except botmod.Refused as e:
-                res = {"ok": True, "mode": mode, "checks": [{"ok": False, "ten": "Khoá API", "chi_tiet": str(e)}]}
-            except Exception as e:
-                res = {"ok": False, "msg": f"{type(e).__name__}: {e}"}
-            return self._send(200, json.dumps(res, ensure_ascii=False))
-        if p == "/api/bot/test_telegram":
-            from notifier import Telegram
-            load_env(os.path.join(BASE_DIR, ".env"))
+            except ConfigError as e:
+                return self._send(200, json.dumps({"ok": False, "msg": str(e)}, ensure_ascii=False))
+            load_env(ENV_FILE)
             tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
-            if not tg.enabled:
-                return self._send(200, json.dumps({"ok": False, "msg": "Chưa điền TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID trong .env"},
-                                                  ensure_ascii=False))
-            ok = tg.send("✅ Binance Scanner: thử thông báo Telegram thành công.")
-            return self._send(200, json.dumps({"ok": ok, "msg": "Đã gửi tin thử – kiểm tra Telegram." if ok else
-                                               "Gửi thất bại – kiểm tra token/chat ID và đã nhắn /start cho bot chưa."},
-                                              ensure_ascii=False))
-        if p == "/api/bot/stop":
-            BOT.stop_bot()
-            return self._send(200, '{"ok":true}')
-        if p == "/api/bot/stopfile":
-            if body.get("on"):
-                open(botmod.STOP_FILE, "w").close()
-            elif os.path.exists(botmod.STOP_FILE):
-                os.remove(botmod.STOP_FILE)
-            return self._send(200, json.dumps({"stop_file": os.path.exists(botmod.STOP_FILE)}))
-        if p == "/api/bot/close_all":
-            if str(body.get("confirm", "")).strip().upper() != "DONG":
-                return self._send(200, json.dumps({"ok": False, "msg": "Hãy gõ DONG để xác nhận."}, ensure_ascii=False))
-            ok, msg = BOT.close_all(str(body.get("mode", "")))
-            return self._send(200, json.dumps({"ok": ok, "msg": msg}, ensure_ascii=False))
+            sample = {"symbol": "BTCUSDT", "score": 99, "ket_luan": "THỬ THÔNG BÁO", "huong": None,
+                      "plan": {"entry_lo": 1, "entry_hi": 1.01, "sl": 1.05, "sl_pct": 4, "tp1": 0.96, "tp2": 0.92,
+                               "rr1": 1, "rr2": 2}}
+            sent_tg = tg.send("✅ Binance Scanner: thử thông báo – kênh Telegram hoạt động.") if tg.enabled else None
+            signals.notify([(sample, "SHORT")], cfg, None, port=self.server.server_address[1])
+            msg = "Đã gửi thông báo thử trên máy tính" + (
+                "" if sent_tg is None else (" và Telegram." if sent_tg else "; Telegram gửi THẤT BẠI – kiểm tra token / chat ID."))
+            return self._send(200, json.dumps({"ok": sent_tg is not False, "msg": msg}, ensure_ascii=False))
         if p == "/api/quit":
             self._send(200, '{"ok":true}')
             threading.Thread(target=lambda: (time.sleep(0.5), os._exit(0)), daemon=True).start()

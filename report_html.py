@@ -17,7 +17,7 @@ ROW_KEYS = ["rank", "symbol", "score", "danger", "price", "change_24h", "price_c
             "quote_volume_24h", "vol_vs_avg20_1h", "days_listed", "basis_pct", "oi_mcap_pct", "spot_vs_fut_vol",
             "ob_imbalance", "liq_long_usd", "liq_short_usd", "liq_window_min", "taker_last", "explanation",
             "score_goc", "ket_luan", "mtf_dong_thuan", "wyckoff", "huong", "huong_diem", "nen_diem", "mo_hinh_nen",
-            "dong_tien", "dong_tien_diem"]
+            "dong_tien", "dong_tien_diem", "xac_nhan", "xac_nhan_chua"]
 PLAN_KEYS = ["side", "entry_lo", "entry_hi", "entry", "sl", "tp1", "tp2", "rr1", "rr2", "sl_pct", "in_zone",
              "good_rr", "basis"]
 
@@ -120,6 +120,8 @@ h2{font-size:17px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
 .fg{height:6px;border-radius:3px;background:linear-gradient(90deg,#c8322b,#e0a100,#0f8a4a);position:relative;margin-top:8px}
 .fg i{position:absolute;top:-4px;width:3px;height:14px;background:var(--fg);border-radius:2px}
 .notes{grid-column:1/-1;font-size:13.5px;color:var(--fg);background:var(--accbg);border-radius:10px;padding:9px 12px}
+.cfm{border-radius:8px;padding:7px 10px;margin:0 0 8px;background:var(--upbg);color:var(--up)}.cfm.no{background:var(--soft);color:var(--muted)}
+.cfl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px}.cfc{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--up);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}.cfc.s{border-left-color:var(--down)}.cfc .ph{margin-bottom:6px}.cfc .go{margin-top:8px}.toast.cf{border-left-color:var(--acc);font-size:15px}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start}
 .pbar{display:inline-block;width:110px;height:7px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle;margin-right:6px}.pbar i{display:block;height:100%;background:var(--muted)}.pbar i.g{background:var(--up)}.pbar i.r{background:var(--down)}
 .dsec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.dsec>h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
@@ -260,13 +262,41 @@ function renderPicks(){
   $('#picks').innerHTML=out.join('');
 }
 
+/* ---------- tín hiệu đã xác nhận ---------- */
+function confirmedRows(){ const out=[];
+  for(const sec of D.sections) for(const r of sec.rows) if(r.xac_nhan) out.push([sec.mode,r]);
+  return out.sort((a,b)=>b[1].score-a[1].score); }
+function renderConfirmed(){
+  const list=confirmedRows();
+  $('#confirmed').innerHTML=list.length?`<div class="cfl">${list.map(([m,r])=>{const side=m==='short'?'SHORT':'LONG';
+    return `<div class="cfc ${m==='short'?'s':''}"><div class="ph"><span class="badge ${m==='short'?'b-down':'b-up'}">${side}</span>
+      <a class="sym" href="${bnLink(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a>
+      <span class="score ${r.level}">${Math.round(r.score)}</span>${klBadge(r.ket_luan)}<span class="num">${fp(r.price)}</span></div>
+      ${planGrid(r.plan)}<div class="mini">${dirChips(r)}</div>
+      <div class="go"><button class="btn pri" data-go="${esc(r.symbol)}" data-m="${m}">Xem chi tiết</button>
+      <a class="btn" href="${bnLink(r.symbol)}" target="_blank" rel="noopener">Mở trên Binance ↗</a></div></div>`;}).join('')}</div>`
+    :'<div class="panel empty">Chưa có coin nào đủ mọi điều kiện ở lượt quét này. Phần mềm sẽ báo ngay (thông báo Windows + âm thanh'
+     +(isApp?'':' – khi mở bằng ứng dụng')+') khi có tín hiệu mới. Điều kiện: điểm cao, kết luận MẠNH/CÂN NHẮC, giá trong vùng vào, R:R đạt, nến 1h xác nhận, không ngược BTC.</div>';
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goCoin(b.dataset.go,b.dataset.m));
+}
+function goCoin(sym,mode){
+  if(!D.sections.some(s=>s.mode===mode&&s.rows.some(r=>r.symbol===sym))) return false;
+  state.tab=mode; state.open.add(mode+sym); renderTabs(); renderTable();
+  const tr=document.querySelector(`#tbl tr.r[data-s="${CSS.escape(sym)}"]`); if(tr) tr.scrollIntoView({block:'start'});
+  window.scrollBy(0,-70); return true;
+}
+function openFromLink(){ // mở từ thông báo: /?coin=XXXUSDT&side=SHORT
+  try{ const q=new URLSearchParams(location.search), sym=q.get('coin'); if(!sym) return;
+    window.__linked=goCoin(sym.toUpperCase(), q.get('side')==='LONG'?'pump':'short'); history.replaceState(null,'',location.pathname);}catch(e){}
+}
+
 /* ---------- bảng ---------- */
 const COLS=[
  {k:'rank',h:'#',l:1,v:r=>r.rank,f:r=>r.rank},
  {k:'symbol',h:'Coin',l:1,v:r=>r.symbol,f:r=>`<span class="symc">${esc(r.symbol)}</span>${r.flags.length?`<span class="flagn" title="${esc(r.flags.join(' | '))}">⚠ ${r.flags.length}</span>`:''}
    <span class="sub">${r.days_listed!=null?Math.round(r.days_listed)+' ngày':''}</span>`},
  {k:'score',h:'Điểm tổng hợp',v:r=>r.score,f:r=>`<span class="sbar"><i><b style="width:${Math.min(100,r.score)}%"></b></i><b>${Math.round(r.score)}</b></span>${r.score_goc!=null?`<span class="sub">quét ${Math.round(r.score_goc)} · đa khung ${r.mtf_dong_thuan>0?'+':''}${r.mtf_dong_thuan??'–'}</span>`:''}`},
- {k:'ket_luan',h:'Kết luận',l:1,v:r=>r.score,f:r=>klBadge(r.ket_luan)+(r.huong?`<span class="sub ${/LONG/.test(r.huong)?'up':/SHORT/.test(r.huong)?'down':''}">${esc(r.huong)} ${r.huong_diem>0?'+':''}${Math.round(r.huong_diem)}</span>`:'')
+ {k:'ket_luan',h:'Kết luận',l:1,v:r=>r.score,f:r=>(r.xac_nhan?'<span class="badge b-up" title="Tín hiệu đã xác nhận">✔</span> ':'')+klBadge(r.ket_luan)+(r.huong?`<span class="sub ${/LONG/.test(r.huong)?'up':/SHORT/.test(r.huong)?'down':''}">${esc(r.huong)} ${r.huong_diem>0?'+':''}${Math.round(r.huong_diem)}</span>`:'')
    +(r.wy?`<span class="sub">Wyckoff ${r.wy.kind==='phan_phoi'?'phân phối':'tích lũy'} pha ${r.wy.phase}</span>`:'')},
  {k:'change_24h',h:'Giá · 24h · 4h',v:r=>r.change_24h,f:r=>`${fp(r.price)}<span class="sub">${pc(r.change_24h)} · ${pc(r.price_chg_4h)}</span>`},
  {k:'funding_8h_pct',h:'Funding /8h',v:r=>r.funding_8h_pct,f:r=>`${r.funding_8h_pct==null?'–':pc(r.funding_8h_pct,3)}<span class="sub">sàn khác ${r.other_f8_avg==null?'–':r.other_f8_avg.toFixed(3)+'%'}</span>`},
@@ -346,21 +376,6 @@ function ofBlock(r){
 function rsi(v){ if(v==null) return '–'; const c=v>=75?'down':v<=30?'up':''; return `<span class="${c}">${Math.round(v)}</span>`; }
 function planCell(p){ if(!p) return '<span class="muted">–</span>';
   return `${p.in_zone?'<span class="badge b-acc">ngay</span> ':''}${fp(p.entry)}<span class="sub"><span class="down">SL ${fp(p.sl)}</span> · <span class="up">TP ${fp(p.tp1)}</span> · R:R <b class="${p.good_rr?'up':'down'}">${n(p.rr1,1)}</b></span>`; }
-/* mục 6 trong chi tiết coin: vào lệnh trực tiếp (chỉ trong ứng dụng) */
-window.__pv=window.__pv||{};
-function tradeBox(r){
-  if(!isApp) return '';
-  const pref=r.mode==='short'?'SHORT':'LONG';
-  return `<div class="dsec trade" data-sym="${esc(r.symbol)}"><h4>6 · Vào lệnh trên Binance</h4>
-    <div class="mini" style="margin-top:0;align-items:center"><span>Chế độ <b class="tmode-lbl">${esc(window.__tmodeLbl||'–')}</b></span>
-     <label class="muted">Rủi ro <input type="text" class="trisk" value="${esc((window.__risk||{}).rui_ro_moi_lenh_pct??'')}" style="width:56px"> % vốn</label>
-     <button class="btn tprev ${pref==='SHORT'?'pri':''}" data-side="SHORT" data-sym="${esc(r.symbol)}">Xem trước SHORT</button>
-     <button class="btn tprev ${pref==='LONG'?'pri':''}" data-side="LONG" data-sym="${esc(r.symbol)}">Xem trước LONG</button></div>
-    <div class="tout">${window.__pv[r.symbol]||''}</div>
-    <div class="legend2">Xem trước không đặt lệnh. Khi xác nhận: vào lệnh thị trường, đặt SL ngay (đặt SL lỗi thì đóng vị thế),
-    chốt ${(window.__risk||{}).chot_loi_mot_phan_pct??50}% ở TP1 (${(window.__risk||{}).tp1_r??1}R), phần còn lại ở TP2 (${(window.__risk||{}).take_profit_r??2}R),
-    sau TP1 dời SL hòa vốn và bám giá. Giới hạn lỗ ngày, số vị thế, tổng ký quỹ vẫn áp dụng.</div></div>`;
-}
 function detail(r){
   const chips=[...r.flags.map(f=>`<span class="chip ${f.startsWith('Upbit lưu ý')||f.startsWith('OI bằng')?'i':'f'}">⚠ ${esc(f)}</span>`),
     ...r.plus.map(x=>`<span class="chip p"><b>+${Math.round(x[0])}</b> ${esc(x[1])}</span>`),
@@ -377,6 +392,8 @@ function detail(r){
   const reasons=(r.ly_do||[]).map(t=>`<li>${esc(t)}</li>`).join('');
   return `<tr class="det"><td colspan="${COLS.length}"><div class="detin">
    <div class="dsec"><h4>1 · Kết luận</h4><div class="mini" style="margin-top:0">${klBadge(r.ket_luan)} ${dirChips(r)}</div>
+     <div class="${r.xac_nhan?'cfm':'cfm no'}">${r.xac_nhan?'✔ <b>ĐÃ XÁC NHẬN</b> – đủ mọi điều kiện báo tín hiệu. Phần mềm không đặt lệnh: tự kiểm tra lại giá trên Binance trước khi vào.'
+       :'Chưa xác nhận'+(r.xac_nhan_chua?': '+esc(r.xac_nhan_chua):'')}</div>
      <div class="kl2"><div>${partsBlock(r)}</div><div><b>Lý do</b><ul class="why" style="color:var(--fg)">${reasons||'<li class="muted">–</li>'}</ul></div></div></div>
    <div class="dsec"><h4>2 · Phân tích từng khung giờ & mô hình nến</h4>${tfTable(r)}</div>
    <div class="dsec"><h4>3 · Wyckoff</h4>${wyBlock(r)}</div>
@@ -385,7 +402,7 @@ function detail(r){
     <div>${r.plan_text?`<div class="ptext">Kế hoạch ${esc(r.plan_text)}</div>`:''}<div class="chips">${chips||'<span class="muted">Chưa thấy dấu hiệu rõ ràng</span>'}</div></div>
     <div><dl class="kv">${kv.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <div style="margin-top:8px"><a href="${bnLink(r.symbol)}" target="_blank" rel="noopener">Mở ${esc(r.symbol)} trên Binance ↗</a></div></div>
-   </div></div>${tradeBox(r)}</div></td></tr>`;
+   </div></div></div></td></tr>`;
 }
 /* trạng thái xem (thẻ, sắp xếp, tìm kiếm, dòng đang mở, vị trí cuộn) được giữ qua các lần tải lại trang */
 const store={get:(k,d)=>{try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
@@ -423,8 +440,8 @@ $('#q').value=state.q; $('#hd').checked=state.hideDanger;
 $('#q').oninput=e=>{state.q=e.target.value.trim().toLowerCase();renderTable();};
 $('#hd').onchange=e=>{state.hideDanger=e.target.checked;renderTable();};
 $('#stamp').textContent='Quét lúc '+D.ts;
-renderMarket();renderPicks();renderTabs();renderTable();
-{const y=store.get('bs_scroll',0); if(y) window.scrollTo(0,y);}
+renderMarket();renderConfirmed();renderPicks();renderTabs();renderTable();openFromLink();
+{const y=store.get('bs_scroll',0); if(y && !window.__linked) window.scrollTo(0,y);}
 
 /* ---------- chế độ ứng dụng ---------- */
 if(isApp){
@@ -437,13 +454,16 @@ if(isApp){
   $('#bAuto').onclick=()=>post('/api/auto',{on:!$('#bAuto').classList.contains('on')}).then(poll);
   $('#bReview').onclick=()=>{post('/api/review').then(poll);};
   $('#bCfg').onclick=()=>{saveState();location.href='/cau-hinh';};
+  $('#bNotify').onclick=()=>{saveState();location.href='/khoa-api';};
   $('#bDir').onclick=()=>post('/api/open',{what:'folder'});
   $('#bUnl').onclick=()=>post('/api/open',{what:'unlocks'});
-  $('#bQuit').onclick=()=>{if(confirm(window.__botRunning?'BOT ĐANG CHẠY! Tắt ứng dụng sẽ tắt cả bot (lệnh SL/TP đã đặt vẫn nằm trên sàn, nhưng bot không vào lệnh mới và không đặt lại SL/TP nữa). Vẫn tắt?':'Tắt ứng dụng Binance Scanner? (Tự động quét cũng sẽ dừng)')){post('/api/quit');
+  $('#bQuit').onclick=()=>{if(confirm('Tắt ứng dụng Binance Scanner? Tự động quét và báo tín hiệu cũng sẽ dừng.')){post('/api/quit');
     document.body.innerHTML='<main><h2>Đã tắt ứng dụng.</h2><p class="muted">Mở lại bằng biểu tượng Binance Scanner trên Desktop.</p></main>';}};
   function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);
     o.frequency.value=880;g.gain.value=.08;o.start();setTimeout(()=>{o.frequency.value=1320},180);setTimeout(()=>o.stop(),380);}catch(e){}}
-  function toast(html){const t=$('#toast');t.innerHTML=html;t.style.display='block';setTimeout(()=>t.style.display='none',15000);}
+  function toast(html,cf){const t=$('#toast');t.innerHTML=html;t.className='toast'+(cf?' cf':'');t.style.display='block';
+    clearTimeout(window.__tt); window.__tt=setTimeout(()=>t.style.display='none',cf?120000:15000);}
+  $('#toast').onclick=()=>{$('#toast').style.display='none';};
   if('Notification' in window && Notification.permission==='default') Notification.requestPermission();
   async function poll(){
     const s=await fetch('/api/status').then(r=>r.json()).catch(()=>null); if(!s) return;
@@ -456,8 +476,11 @@ if(isApp){
     if(s.mobile && !window.__mob){ window.__mob=true; ['#bDir','#bUnl'].forEach(q=>{const e=$(q); if(e) e.style.display='none';}); }
     let beeped=false;
     for(const a of (s.alerts||[])){ if(a.ts<=seenAlert) continue;
-      toast(`<b>${esc(a.title)}</b><br>${esc(a.body)}`); if(!beeped){beep();beeped=true;}
-      try{ if(Notification.permission==='granted') new Notification(a.title,{body:a.body}); }catch(e){} }
+      const cf=a.kind==='xac_nhan';
+      toast(`<b>${esc(a.title)}</b><br>${esc(a.body)}`,cf);
+      if(!beeped){beep(); if(cf){setTimeout(beep,500);setTimeout(beep,1000);} beeped=true;}
+      try{ if(Notification.permission==='granted'){ const nt=new Notification(a.title,{body:a.body,requireInteraction:cf,tag:a.symbol||undefined});
+        nt.onclick=()=>{window.focus(); if(a.symbol){ location.href='/?coin='+encodeURIComponent(a.symbol)+'&side='+(a.side||'SHORT'); } }; } }catch(e){} }
     const mx=Math.max(seenAlert,...(s.alerts||[]).map(a=>a.ts)); if(mx>seenAlert){seenAlert=mx;ls.set('bs_alert_ts',mx);}
     if(window.__rv===undefined){ window.__rv=s.review_ready||0; }
     else if(s.review_ready && s.review_ready!==window.__rv){ window.__rv=s.review_ready;
@@ -469,138 +492,6 @@ if(isApp){
   poll(); setInterval(poll,3000);
 }
 
-/* ---------- khung Bot & giao dịch (chỉ trong ứng dụng) ---------- */
-if(isApp){
-  const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json()).catch(()=>null);
-  const MODE_VI={dry_run:'MÔ PHỎNG',testnet:'TESTNET',live:'TIỀN THẬT'};
-  let bselTouched=false;
-  const showPhrase=()=>{$('#bPhrase').style.display=$('#bsel').value==='live'?'inline-block':'none';};
-  $('#bsel').onchange=()=>{bselTouched=true;showPhrase();};
-  $('#bCheck').onclick=async()=>{ $('#bcheck').innerHTML='<span class="muted">Đang kiểm tra tài khoản…</span>';
-    const r=await post('/api/bot/check',{mode:$('#bsel').value});
-    if(!r||!r.ok){$('#bcheck').innerHTML=`<span class="down">${esc(r?r.msg:'Lỗi kết nối')}</span>`;return;}
-    const ic={true:['✓','up'],false:['✗','down'],null:['!','b-warn']};
-    $('#bcheck').innerHTML=`<b>Kiểm tra (${esc(MODE_VI[r.mode]||r.mode)}):</b>`+r.checks.map(c=>{const [m,cl]=ic[String(c.ok)]||ic.null;
-      return `<div><span class="${cl==='b-warn'?'':cl}" style="${cl==='b-warn'?'color:var(--warn)':''}">${m} <b>${esc(c.ten)}</b></span> – ${esc(c.chi_tiet)}</div>`;}).join('')
-      +(r.checks.some(c=>c.ok===false)?'<div class="down"><b>Chưa đạt – bot sẽ từ chối chạy ở chế độ này.</b></div>':'<div class="up"><b>Đạt – có thể bật bot.</b></div>');};
-  $('#bTg').onclick=async()=>{const r=await post('/api/bot/test_telegram'); note(r?r.msg:'Lỗi kết nối',!(r&&r.ok));};
-  const note=(t,bad)=>{$('#bmsg').innerHTML=t?`<span class="${bad?'down':'up'}">${esc(t)}</span>`:'';};
-  $('#bStart').onclick=async()=>{const r=await post('/api/bot/start',{mode:$('#bsel').value,phrase:$('#bPhrase').value,manage_only:$('#bManage').checked});
-    note(r&&!r.ok?r.msg:'Đang khởi động bot (đang kiểm tra tài khoản)…',r&&!r.ok); if(r&&r.ok)$('#bPhrase').value=''; botPoll();};
-  $('#bStopBot').onclick=async()=>{await post('/api/bot/stop'); note('Đã gửi lệnh tắt bot (dừng sau bước hiện tại). Lệnh SL/TP trên sàn vẫn giữ nguyên.'); botPoll();};
-  $('#bStopFile').onclick=async()=>{const on=!$('#bStopFile').classList.contains('on'); await post('/api/bot/stopfile',{on}); botPoll();};
-  $('#bEnv').onclick=()=>{saveState();location.href='/khoa-api';};
-  $('#bCloseAll').onclick=async()=>{const r=await post('/api/bot/close_all',{mode:window.__bshow||'dry_run',confirm:$('#bConfirm').value});
-    if(r&&r.ok){$('#bConfirm').value='';note('Đang đóng tất cả vị thế và huỷ lệnh chờ (đã bật STOP để bot không vào lại)…');}
-    else note(r?r.msg:'Lỗi kết nối',true); botPoll();};
-  const tm=ms=>{const d=new Date(ms);return d.toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});};
-  async function botPoll(){
-    const s=await fetch('/api/bot').then(r=>r.json()).catch(()=>null); if(!s) return;
-    if(s.error && s.running===undefined){ note(s.error,true); return; }
-    window.__bshow=s.show_mode;
-    const st=$('#bstate');
-    if(s.running){st.className='badge '+(s.mode==='live'?'b-down':'b-up');st.textContent='ĐANG CHẠY · '+MODE_VI[s.mode]+(s.manage_only?' · CHỈ QUẢN LÝ':'');}
-    else{st.className='badge b-flat';st.textContent='ĐÃ TẮT';}
-    window.__risk=s.risk; window.__liveUnlocked=s.live_unlocked;
-    $('#bmode').innerHTML=`config.yaml: <b>${esc(s.config_mode)}</b> · bot vào lệnh: <b>${esc((s.sides||[]).join(' + '))}</b> · rủi ro ${s.risk.rui_ro_moi_lenh_pct}%/lệnh (lệnh tay tối đa ${s.risk.rui_ro_lenh_tay_toi_da_pct}%) · TP1 ${s.risk.tp1_r}R chốt ${s.risk.chot_loi_mot_phan_pct}% · TP2 ${s.risk.take_profit_r}R · đòn bẩy ${s.risk.don_bay}x · tối đa ${s.risk.so_vi_the_toi_da} vị thế · lỗ ngày tối đa ${s.risk.lo_toi_da_ngay_pct}% · ngưỡng điểm ${s.risk.nguong_diem}`
-      +` · khoá testnet: <b class="${s.testnet_keys?'up':'down'}">${s.testnet_keys?'đã điền':'CHƯA ĐIỀN'}</b>`
-      +` · khoá thật: <b class="${s.live_keys?'up':'down'}">${s.live_keys?'đã điền':'CHƯA ĐIỀN'}</b> · Telegram: ${s.telegram?'bật':'tắt'}`;
-    $('#bPhrase').placeholder='gõ: '+s.live_phrase; window.__botRunning=s.running;
-    if(!bselTouched && !s.running && ['dry_run','testnet','live'].includes(s.config_mode)){ $('#bsel').value=s.config_mode; showPhrase(); }
-    $('#bsel').disabled=s.running; $('#bStart').disabled=s.running; $('#bManage').disabled=s.running; $('#bStopBot').disabled=!s.running;
-    $('#bStopFile').classList.toggle('on',s.stop_file);
-    $('#bStopFile').textContent=s.stop_file?'STOP đang bật – bấm để cho vào lệnh lại':'Dừng vào lệnh mới';
-    $('#bCloseAll').disabled=!!s.closing;
-    const warn=[]; if(s.error) warn.push(s.error);
-    if(s.halted_until) warn.push('Đang tạm dừng vào lệnh mới tới '+tm(s.halted_until*1000)+' (chạm lỗ tối đa trong ngày hoặc thua liên tiếp).');
-    if(warn.length) $('#bmsg').innerHTML=warn.map(w=>`<div class="down">${esc(w)}</div>`).join('');
-    const ks=Object.entries(s.stats||{});
-    $('#bstats').innerHTML=ks.length?ks.map(([m,v])=>`<div class="kpis"><span class="kpi">${MODE_VI[m]||m}</span><span class="kpi">Lệnh <b>${v.so_lenh}</b></span>
-      <span class="kpi">Thắng <b>${v.ty_le_thang.toFixed(0)}%</b></span><span class="kpi">Lãi lỗ ròng <b class="${v.lai_lo_rong>=0?'up':'down'}">${v.lai_lo_rong>=0?'+':''}${v.lai_lo_rong.toFixed(2)}</b> USDT</span>
-      <span class="kpi">Sụt giảm lớn nhất <b>${v.sut_giam_lon_nhat.toFixed(2)}</b></span></div>`).join('')
-      :'<div class="muted" style="font-size:13px">Chưa có lệnh nào đóng.</div>';
-    $('#bev').innerHTML=s.events.length?s.events.map(e=>`<li class="${esc(e.level)}"><span class="t">${tm(e.ts_ms)}</span>${esc(e.message)}</li>`).join('')
-      :'<li class="muted">Chưa có hoạt động.</li>';
-  }
-  botPoll(); setInterval(botPoll,5000);
-
-  /* ---------- tài khoản, vị thế, lệnh tay ---------- */
-  const SRC={bot:'Bot',tay:'Lệnh tay',ngoai:'Ngoài phần mềm'};
-  const tmode=()=>$('#bsel').value;
-  const tmsg=(t,bad)=>{$('#tmsg').innerHTML=t?`<span class="${bad?'down':'up'}">${esc(t)}</span>`:'';};
-  function setModeLbl(){ const m=tmode(); window.__tmodeLbl=MODE_VI[m]||m;
-    $('#tmodelbl').innerHTML=`· <b class="${m==='live'?'down':''}">${esc(window.__tmodeLbl)}</b>`;
-    document.querySelectorAll('.tmode-lbl').forEach(e=>{e.textContent=window.__tmodeLbl;e.className='tmode-lbl '+(m==='live'?'down':'');}); }
-  async function acctPoll(){
-    setModeLbl();
-    const m=tmode();
-    if(m==='live'){
-      $('#tlive').innerHTML=window.__liveUnlocked?'<span class="livebar">TIỀN THẬT – đang mở khoá</span> <button class="btn sm" id="tLock">Khoá lại</button>'
-        :'<input type="text" id="tPhrase" placeholder="gõ câu xác nhận để mở khoá" style="width:230px"> <button class="btn danger sm" id="tUnlock">Mở khoá tiền thật</button>';
-    } else $('#tlive').innerHTML='';
-    if(m==='live' && !window.__liveUnlocked){ $('#tkpi').innerHTML=''; $('#tpos').innerHTML='<div class="muted">Tiền thật đang khoá. Cần config.yaml ghi <code>bot: mode: live</code> và gõ câu xác nhận để xem tài khoản / vào lệnh.</div>'; return; }
-    const a=await post('/api/trade/account',{mode:m});
-    if(!a){tmsg('Lỗi kết nối',true);return;}
-    if(!a.ok){ $('#tkpi').innerHTML=''; $('#tpos').innerHTML=`<div class="down">${esc(a.msg)}</div>`; return; }
-    const ac=a.account, cl=v=>v>0?'up':v<0?'down':'';
-    $('#tkpi').innerHTML=`<span class="kpi">Số dư ví <b>${ac.wallet.toFixed(2)}</b></span><span class="kpi">Số dư ký quỹ <b>${ac.margin_balance.toFixed(2)}</b></span>
-      <span class="kpi">Khả dụng <b>${ac.available.toFixed(2)}</b></span><span class="kpi">Lãi/lỗ chưa chốt <b class="${cl(ac.unrealized)}">${sgn(ac.unrealized,2)}</b></span>
-      <span class="kpi">Đã chốt hôm nay <b class="${cl(a.day_realized)}">${sgn(a.day_realized,2)}</b></span><span class="kpi muted">USDT</span>`
-      +(a.halted_until&&a.halted_until*1000>Date.now()?`<span class="kpi down">Tạm dừng vào lệnh mới tới ${tm(a.halted_until*1000)}</span>`:'');
-    const rows=a.positions.map(p=>`<tr><td class="l"><b>${esc(p.symbol)}</b></td><td class="${p.side==='LONG'?'up':'down'}"><b>${p.side}</b></td>
-      <td>${n(p.qty,4)}</td><td>${fp(p.entry)}</td><td>${fp(p.mark)}</td>
-      <td class="${cl(p.pnl)}"><b>${sgn(p.pnl,2)}</b>${p.roe!=null?`<span class="sub">${sgn(p.roe,1)}%${p.r_now!=null?' · '+sgn(p.r_now,2)+'R':''}</span>`:''}</td>
-      <td class="down">${p.sl==null?'–':fp(p.sl)}</td><td class="up">${p.tp1==null?'–':fp(p.tp1)+(p.tp1_done?' ✓':'')}</td><td class="up">${p.tp==null?'–':fp(p.tp)}</td>
-      <td class="l">${esc(SRC[p.source]||p.source||'')}</td>
-      <td class="l nw">${p.managed?`<button class="btn sm tbe" data-id="${p.trade_id}">Hòa vốn</button> <button class="btn sm danger tclose" data-id="${p.trade_id}" data-sym="${esc(p.symbol)}">Đóng</button>`
-        :`<button class="btn sm danger tcext" data-sym="${esc(p.symbol)}">Đóng…</button>`}</td></tr>`).join('');
-    $('#tpos').innerHTML=a.positions.length?`<div class="wrap"><table><thead><tr><th class="l">Coin</th><th>Chiều</th><th>Khối lượng</th><th>Giá vào</th><th>Giá hiện tại</th><th>Lãi/lỗ</th><th>SL</th><th>TP1</th><th>TP2</th><th class="l">Nguồn</th><th class="l"></th></tr></thead><tbody>${rows}</tbody></table></div>`
-      :'<div class="muted">Không có vị thế nào.</div>';
-  }
-  document.addEventListener('click',async ev=>{
-    const b=ev.target.closest('button'); if(!b) return;
-    if(b.id==='tRefresh') return acctPoll();
-    if(b.id==='tUnlock'){ const r=await post('/api/trade/unlock',{phrase:($('#tPhrase')||{}).value||''}); tmsg(r?r.msg:'Lỗi kết nối',!(r&&r.ok)); await botPoll(); return acctPoll(); }
-    if(b.id==='tLock'){ await post('/api/trade/lock'); await botPoll(); return acctPoll(); }
-    if(b.classList.contains('tclose')){ if(!confirm(`Đóng lệnh ${b.dataset.sym} theo giá thị trường (${window.__tmodeLbl})?`)) return;
-      b.disabled=true; const r=await post('/api/trade/close',{mode:tmode(),trade_id:+b.dataset.id}); tmsg(r&&r.ok?'Đã đóng lệnh.':(r?r.msg:'Lỗi kết nối'),!(r&&r.ok)); return acctPoll(); }
-    if(b.classList.contains('tbe')){ b.disabled=true; const r=await post('/api/trade/breakeven',{mode:tmode(),trade_id:+b.dataset.id});
-      tmsg(r&&r.ok?'Đã dời SL về hòa vốn.':(r?r.msg:'Lỗi kết nối'),!(r&&r.ok)); return acctPoll(); }
-    if(b.classList.contains('tcext')){ const c=prompt(`${b.dataset.sym} là vị thế mở NGOÀI phần mềm. Gõ DONG để đóng toàn bộ vị thế này theo giá thị trường:`);
-      if(c===null) return; const r=await post('/api/trade/close_external',{mode:tmode(),symbol:b.dataset.sym,confirm:c});
-      tmsg(r&&r.ok?'Đã đóng vị thế.':(r?r.msg:'Lỗi kết nối'),!(r&&r.ok)); return acctPoll(); }
-    if(b.classList.contains('tprev')||b.classList.contains('topen')){
-      const box=b.closest('.trade'), sym=b.dataset.sym, side=b.dataset.side, risk=box.querySelector('.trisk').value;
-      const out=box.querySelector('.tout');
-      if(b.classList.contains('topen')){
-        if(tmode()==='live' && !confirm(`TIỀN THẬT: vào lệnh ${side} ${sym} với rủi ro ${risk}% vốn?`)) return;
-        b.disabled=true; out.insertAdjacentHTML('beforeend','<div class="muted">Đang đặt lệnh…</div>');
-        const r=await post('/api/trade/open',{mode:tmode(),symbol:sym,side,risk_pct:risk,confirm:true});
-        window.__pv[sym]=`<div class="${r&&r.ok?'up':'down'}" style="margin-top:6px"><b>${esc(r?(r.msg||''):'Lỗi kết nối')}</b></div>`;
-        out.innerHTML=window.__pv[sym]; return acctPoll();
-      }
-      out.innerHTML='<div class="muted">Đang tính kế hoạch…</div>';
-      const r=await post('/api/trade/preview',{mode:tmode(),symbol:sym,side,risk_pct:risk});
-      if(!r||!r.ok){ out.innerHTML=`<div class="down">${esc(r?r.msg:'Lỗi kết nối')}</div>`; return; }
-      const p=r.plan, rel=x=>pc((x/p.price-1)*100,2);
-      const html=`<div class="pv num"><div><div class="k">Chiều</div><b class="${side==='LONG'?'up':'down'}">${side}</b></div>
-        <div><div class="k">Giá hiện tại</div><b>${fp(p.price)}</b></div><div><div class="k">Khối lượng</div><b>${n(p.qty,4)}</b></div>
-        <div><div class="k">Giá trị · ký quỹ</div><b>${p.notional.toFixed(2)}</b> · ${p.margin.toFixed(2)} (${p.leverage}x)</div>
-        <div><div class="k">Cắt lỗ</div><b class="down">${fp(p.sl)}</b> ${rel(p.sl)}</div>
-        <div><div class="k">TP1${p.tp1_qty>0?' ('+n(p.tp1_qty,4)+')':''}</div><b class="up">${p.tp1_qty>0?fp(p.tp1):'–'}</b> ${p.tp1_qty>0?rel(p.tp1):''}</div>
-        <div><div class="k">TP2</div><b class="up">${fp(p.tp)}</b> ${rel(p.tp)}</div>
-        <div><div class="k">Rủi ro</div><b>${p.risk_usdt.toFixed(2)}</b> USDT (${p.risk_pct}%)</div>
-        <div><div class="k">Trượt giá ước tính</div><b>${p.slippage_pct==null?'–':p.slippage_pct.toFixed(2)+'%'}</b></div></div>
-        <div class="muted" style="font-size:12.5px">${esc(r.text)}</div>
-        ${r.warnings.map(w=>`<div class="down">${esc(w)}</div>`).join('')}
-        <div style="margin-top:8px"><button class="btn ${r.mode==='live'?'danger':'pri'} topen" data-side="${side}" data-sym="${esc(sym)}" ${r.can_open?'':'disabled'}>
-          XÁC NHẬN VÀO LỆNH ${side} (${esc(MODE_VI[r.mode]||r.mode)})</button> <span class="muted">Giá có thể đổi khi bấm – SL/TP tính lại theo giá khớp, giữ đúng R.</span></div>`;
-      window.__pv[sym]=html; out.innerHTML=html;
-    }
-  });
-  $('#bsel').addEventListener('change',()=>{window.__pv={};document.querySelectorAll('.tout').forEach(e=>e.innerHTML='');acctPoll();});
-  setTimeout(acctPoll,800); setInterval(()=>{ if(!document.hidden) acctPoll(); },15000);
-}
 """
 
 PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
@@ -613,7 +504,7 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
  <span class="stamp" id="stamp"></span><span class="grow"></span>
  <div class="ctl"><span class="status"><span class="dot" id="dot"></span><span id="st">Đang kết nối…</span></span>
   <button class="btn pri" id="bScan">Quét ngay</button><button class="btn" id="bAuto">Tự động</button>
-  <button class="btn" id="bReview">Kiểm chứng</button><button class="btn" id="bCfg" title="Sửa config.yaml (có kiểm tra lỗi trước khi lưu)">Cấu hình</button>
+  <button class="btn" id="bReview">Kiểm chứng</button><button class="btn" id="bCfg" title="Sửa config.yaml (có kiểm tra lỗi trước khi lưu)">Cấu hình</button><button class="btn" id="bNotify" title="Telegram và thử thông báo">Thông báo</button>
   <button class="btn" id="bUnl" title="Mở lich_mo_khoa.csv">Lịch mở khóa</button>
   <button class="btn" id="bDir">Thư mục kết quả</button><button class="btn" id="bQuit" title="Tắt ứng dụng">Thoát</button></div>
 </div></header>
@@ -632,38 +523,10 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
   <div class="muted">Đây là công cụ hỗ trợ dựa trên quy tắc kinh nghiệm, không phải lời khuyên đầu tư. Dữ liệu sổ lệnh là ảnh chụp tại lúc quét.
   Hãy dùng nút <b>Kiểm chứng</b> để đo tỉ lệ đúng thực tế của các kết luận trước khi dùng tiền thật.</div>
  </details>
+ <h2>✔ Tín hiệu đã xác nhận <span class="muted" style="font-weight:500;font-size:13px">đủ mọi điều kiện – có thể cân nhắc vào lệnh (bạn tự đặt lệnh trên Binance)</span></h2>
+ <div id="confirmed"></div>
  <h2>Gợi ý <span class="muted" style="font-weight:500;font-size:13px">điểm ≥ {vs}, không có cờ đỏ{rr}</span></h2>
  <div class="picks" id="picks"></div>
- <section class="botsec" id="botsec">
-  <div class="bothd"><h3>🤖 Bot & giao dịch trên Binance</h3><span id="bstate" class="badge b-flat">…</span>
-   <span class="muted" id="bmode" style="font-size:13px"></span></div>
-  <div class="botctl">
-   <label class="muted" for="bsel">Chế độ</label>
-   <select id="bsel"><option value="dry_run">dry_run – mô phỏng</option><option value="testnet">testnet – tiền ảo</option>
-    <option value="live">live – TIỀN THẬT</option></select>
-   <input type="text" id="bPhrase" placeholder="gõ câu xác nhận" style="width:230px;display:none" aria-label="Câu xác nhận tiền thật">
-   <label class="muted" title="Bot không tự mở lệnh mới, chỉ canh SL/TP, dời SL hòa vốn, SL bám giá cho các lệnh đang mở"><input type="checkbox" id="bManage"> Chỉ quản lý lệnh</label>
-   <button class="btn pri" id="bStart">Bật bot</button><button class="btn" id="bStopBot">Tắt bot</button>
-   <button class="btn" id="bStopFile" title="Tạo/xoá file STOP">Dừng vào lệnh mới</button>
-   <button class="btn" id="bEnv" title="Điền khoá API / Telegram (lưu trong file .env, không hiện lại)">Khoá API</button>
-   <button class="btn" id="bCheck" title="Kiểm tra khoá API và cài đặt tài khoản cho chế độ đang chọn">Kiểm tra tài khoản</button>
-   <button class="btn" id="bTg">Thử Telegram</button>
-   <span class="grow"></span>
-   <input type="text" id="bConfirm" placeholder="gõ DONG" aria-label="Xác nhận đóng lệnh của bot">
-   <button class="btn danger" id="bCloseAll" title="Đóng vị thế và huỷ lệnh chờ DO BOT MỞ – không đụng lệnh bạn tự mở">Đóng lệnh của bot</button>
-  </div>
-  <div class="bmsg" id="bmsg"></div><div class="bmsg" id="bcheck"></div>
-  <div class="tacc"><div class="tacchd"><h4>Tài khoản & vị thế <span class="muted" id="tmodelbl"></span></h4><span class="grow"></span>
-    <span id="tlive"></span><button class="btn" id="tRefresh">Làm mới</button></div>
-   <div class="kpis" id="tkpi"></div><div id="tpos"></div><div class="bmsg" id="tmsg" style="padding:6px 0 0"></div></div>
-  <div class="botgrid"><div><h4>Kết quả</h4><div id="bstats"></div></div>
-   <div><h4>Nhật ký gần nhất</h4><ul class="evl" id="bev"></ul></div></div>
-  <p class="foot" style="padding:0 14px 12px;margin:0"><b>Tiền thật</b>: chỉ bật được khi config.yaml ghi <code>bot: mode: live</code>,
-  gõ đúng câu xác nhận, và tài khoản vượt qua bước kiểm tra (khoá KHÔNG có quyền rút tiền, có quyền Futures, One-way Mode,
-  tắt Multi-Assets). "Đóng lệnh của bot" đóng mọi lệnh do phần mềm mở (bot + lệnh tay trên ứng dụng), không đụng vị thế mở
-  ngoài phần mềm. <b>Vào lệnh tay</b>: bấm vào một coin trong bảng → mục 6 "Vào lệnh trên Binance" → Xem trước → Xác nhận.
-  Lệnh tay được bảo vệ giống lệnh bot (SL đặt ngay, TP1/TP2, hòa vốn, SL bám giá – khi ứng dụng đang mở hoặc bot đang chạy). Xem README mục 8.</p>
- </section>
  <div class="tabs" id="tabs"></div>
  <div class="panel"><div class="tools"><input type="search" id="q" placeholder="Tìm coin…">
   <label><input type="checkbox" id="hd"> Ẩn coin có cờ đỏ</label><span class="muted" id="note"></span>

@@ -6,7 +6,7 @@
 #  Cập nhật bản mới: chạy lại đúng lệnh trên (giữ nguyên cấu hình, khoá API, lịch sử).
 # =====================================================================================
 set -e
-VER="${BS_VER:-1.9.0}"
+VER="${BS_VER:-1.10.0}"
 URL="${BS_URL:-https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/BinanceScanner_Android_${VER}.zip}"
 DEST="${BS_DEST:-$HOME/BinanceScanner}"
 TMP="${TMPDIR:-/tmp}"
@@ -37,6 +37,8 @@ curl -fL --retry 3 -o "$TMP/bs_android.zip" "$URL"
 unzip -o -q "$TMP/bs_android.zip" -d "$DEST"
 rm -f "$TMP/bs_android.zip"
 chmod +x "$DEST"/android/*.sh
+# bản 1.10 bỏ phần đặt lệnh: xoá file bot của bản cũ
+rm -f "$DEST/bot.py" "$DEST/bot_core.py" "$DEST/bot_store.py" "$DEST/trader_client.py" "$DEST/STOP"
 mkdir -p "$DEST/ket_qua"
 # lịch mở khóa là file bạn tự sửa: chỉ tạo khi chưa có
 [ -f "$DEST/lich_mo_khoa.csv" ] || cp "$DEST/android/lich_mo_khoa.mau.csv" "$DEST/lich_mo_khoa.csv"

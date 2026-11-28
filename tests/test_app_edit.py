@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Test trang điền khoá API trên ứng dụng: ghi đúng file .env, không bao giờ hiện lại khoá, chỉ nhận đúng tên khoá."""
+"""Test trang điền Telegram (file .env) trên ứng dụng: ghi đúng file .env, không bao giờ hiện lại khoá, chỉ nhận đúng tên khoá."""
 import os
 import shutil
 import sys
@@ -25,29 +25,30 @@ class EnvEditor(unittest.TestCase):
             self.addCleanup(p.stop)
 
     def test_save_keep_and_clear(self):
-        app.save_env({"BINANCE_TESTNET_API_KEY": "  AbC 123\n", "BINANCE_TESTNET_API_SECRET": "sec"})
-        self.assertEqual(app.env_values()["BINANCE_TESTNET_API_KEY"], "AbC123")       # bỏ dấu cách / xuống dòng khi dán
-        self.assertEqual(os.environ["BINANCE_TESTNET_API_SECRET"], "sec")
-        app.save_env({"BINANCE_API_KEY": "live"})                                        # khoá khác giữ nguyên
+        app.save_env({"TELEGRAM_BOT_TOKEN": "  12:AbC 123\n"})
+        self.assertEqual(app.env_values()["TELEGRAM_BOT_TOKEN"], "12:AbC123")         # bỏ dấu cách / xuống dòng khi dán
+        self.assertEqual(os.environ["TELEGRAM_BOT_TOKEN"], "12:AbC123")
+        app.save_env({"TELEGRAM_CHAT_ID": "999"})                                        # khoá khác giữ nguyên
         v = app.env_values()
-        self.assertEqual((v["BINANCE_TESTNET_API_KEY"], v["BINANCE_API_KEY"]), ("AbC123", "live"))
-        app.save_env({"BINANCE_API_KEY": ""})
-        self.assertEqual(app.env_values()["BINANCE_API_KEY"], "")
-        self.assertNotIn("BINANCE_API_KEY", os.environ)
+        self.assertEqual((v["TELEGRAM_BOT_TOKEN"], v["TELEGRAM_CHAT_ID"]), ("12:AbC123", "999"))
+        app.save_env({"TELEGRAM_CHAT_ID": ""})
+        self.assertEqual(app.env_values()["TELEGRAM_CHAT_ID"], "")
+        self.assertNotIn("TELEGRAM_CHAT_ID", os.environ)
         text = open(app.ENV_FILE, encoding="utf-8").read()
-        self.assertIn("# Telegram", text)                                                # giữ chú thích của file mẫu
+        self.assertIn("@BotFather", text)                                                # giữ chú thích của file mẫu
         if os.name == "posix":
             self.assertEqual(os.stat(app.ENV_FILE).st_mode & 0o777, 0o600)
 
     def test_page_never_shows_secret(self):
-        app.save_env({"BINANCE_API_SECRET": "SIEU-BI-MAT-123"})
+        app.save_env({"TELEGRAM_BOT_TOKEN": "SIEU-BI-MAT-123"})
         page = app.env_page()
         self.assertNotIn("SIEU-BI-MAT-123", page)
         self.assertIn("đã điền", page)
 
     def test_unknown_key_ignored(self):
-        app.save_env({"PATH_HACK": "x"})
+        app.save_env({"PATH_HACK": "x", "BINANCE_API_KEY": "x"})                         # chỉ nhận khoá Telegram
         self.assertNotIn("PATH_HACK", app.env_values())
+        self.assertNotIn("BINANCE_API_KEY", app.env_values())
 
 
 if __name__ == "__main__":

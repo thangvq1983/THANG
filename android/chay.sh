@@ -2,7 +2,7 @@
 # Mở Binance Scanner trên Android: chạy máy chủ nội bộ (nếu chưa chạy) rồi mở trình duyệt.
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p ket_qua
-# giữ CPU chạy khi tắt màn hình (để quét tự động / bot không bị Android dừng)
+# giữ CPU chạy khi tắt màn hình (để quét tự động và báo tín hiệu không bị Android dừng)
 command -v termux-wake-lock >/dev/null && termux-wake-lock
 # Python mở trình duyệt bằng lệnh trong biến BROWSER
 export BROWSER="termux-open-url"

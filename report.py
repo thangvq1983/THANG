@@ -189,7 +189,7 @@ def write_csv(rows, path):
                                           "okx_f8", "bybit_f8", "basis_pct", "mcap_usd", "spot_taker_prev",
                                           "spot_taker_recent", "liq_long_usd", "liq_short_usd",
                                           "plan_tp2", "plan_text", "mtf_dong_thuan", "nen_diem", "mo_hinh_nen",
-                                          "huong_diem", "wyckoff", "dong_tien_diem", "dong_tien", "so_lenh_tom_tat",
+                                          "huong_diem", "wyckoff", "dong_tien_diem", "dong_tien", "so_lenh_tom_tat", "xac_nhan", "xac_nhan_chua",
                                           "ket_luan_ly_do", "flags", "explanation"]
     heads = [h for _, h, _ in COLUMNS] + ["Funding quy 8h %", "Chu kỳ funding (h)", "Giá 8h %",
                                           "OI 8h %", "% tài khoản long", "Taker buy/sell", "Hạng độ rộng BB 1h %",
@@ -198,7 +198,8 @@ def write_csv(rows, path):
                                           "Long bị thanh lý USD", "Short bị thanh lý USD", "TP2", "Kế hoạch",
                                           "Đồng thuận đa khung", "Điểm mô hình nến", "Mô hình nến",
                                           "Điểm hướng kỹ thuật", "Wyckoff", "Điểm sổ lệnh & dòng tiền",
-                                          "Sổ lệnh & dòng tiền", "Chi tiết sổ lệnh & dòng tiền", "Lý do kết luận",
+                                          "Sổ lệnh & dòng tiền", "Chi tiết sổ lệnh & dòng tiền", "Đã xác nhận",
+                                          "Chưa xác nhận vì", "Lý do kết luận",
                                           "Cờ cảnh báo", "Giải thích"]
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)

@@ -259,65 +259,22 @@ phan_tich:
     trong_so: {so_lenh: 0.35, dong_tien: 0.65}   # sổ lệnh dễ bị "giăng tường giả" nên nhẹ hơn lệnh khớp thật
 
 # ==========================================================================
-#  BOT TỰ ĐẶT LỆNH SHORT / LONG (bot.py) và GIAO DỊCH TRÊN ỨNG DỤNG – đọc kỹ README phần "Bot đặt lệnh" trước khi dùng
+#  BÁO TÍN HIỆU ĐÃ XÁC NHẬN – phần mềm KHÔNG đặt lệnh, chỉ báo để bạn tự vào lệnh trên Binance
 # ==========================================================================
-bot:
-  # Chế độ: dry_run (mô phỏng, không đặt lệnh) | testnet (tiền ảo) | live (TIỀN THẬT).
-  # live chỉ chạy khi ghi mode: live Ở ĐÂY và gõ thêm --xac-nhan-tien-that trên dòng lệnh.
-  mode: dry_run
-  testnet_base_url: https://demo-fapi.binance.com   # Binance Futures Demo/Testnet (đổi thành https://testnet.binancefuture.com nếu key tạo ở đó)
-  live_base_url: https://fapi.binance.com
-  account_base_url: https://api.binance.com         # chỉ dùng để ĐỌC quyền của khoá (từ chối chạy nếu khoá có quyền rút tiền)
-  recv_window_ms: 5000
-
-  # ---- Chiều giao dịch
-  huong: [short]                  # bot tự vào lệnh chiều nào: [short] | [long] | [short, long]
-  tu_vao_lenh: true               # false = bot chỉ QUẢN LÝ lệnh đang mở (SL/TP, hòa vốn, trailing), không tự mở lệnh mới
-
-  # ---- Điều kiện vào lệnh
-  nguong_diem: 70                 # chỉ xét coin có điểm TỔNG HỢP >= ngưỡng này (và không có cờ cảnh báo)
-  yeu_cau_ket_luan: [SHORT MẠNH, CÂN NHẮC SHORT]       # SHORT: chỉ vào khi kết luận là một trong các nhãn này
+bao_tin_hieu:
+  bat: true
+  huong: [short, long]            # báo chiều nào: [short] | [long] | [short, long]
+  nguong_diem: 65                 # điểm tổng hợp tối thiểu
+  yeu_cau_ket_luan: [SHORT MẠNH, CÂN NHẮC SHORT]       # SHORT: kết luận phải là một trong các nhãn này
   yeu_cau_ket_luan_long: [LONG MẠNH, CÂN NHẮC LONG]    # LONG: tương tự
-  cho_xac_nhan_pha_day: true      # SHORT: nến 1h ĐÃ ĐÓNG dưới đáy gần nhất; LONG: đóng trên đỉnh gần nhất
-  chi_vao_trong_vung: true        # chỉ vào khi giá đang nằm trong vùng vào lệnh của kế hoạch (không đuổi giá)
-  loc_btc: true                   # không short khi BTC tăng mạnh, không long khi BTC giảm mạnh
-  truot_gia_toi_da_pct: 0.3       # ước tính trượt giá (theo sổ lệnh) > 0.3% thì không vào
-  chenh_gia_toi_da_pct: 0.2       # chênh lệch giá mua/bán > 0.2% thì không vào
-  cam_vao_lai_sau_sl_gio: 12      # không vào lại coin vừa bị cắt lỗ trong N giờ
-
-  # ---- Quản lý rủi ro (bot luôn áp dụng, không bỏ qua được)
-  rui_ro_moi_lenh_pct: 0.5        # % vốn chịu mất nếu dính stop-loss
-  don_bay: 3                      # đòn bẩy đặt cho cặp trước khi vào lệnh
-  kieu_ky_quy: ISOLATED           # ký quỹ riêng từng vị thế
-  stop_loss_kieu: dinh_gan_nhat   # atr | dinh_gan_nhat
-  atr_chu_ky: 14
-  sl_atr_he_so: 2.0               # (atr) SL = giá vào + 2 x ATR(1h)
-  sl_dinh_so_nen: 24              # (dinh_gan_nhat) tìm đỉnh trong 24 nến 1h gần nhất
-  sl_dinh_dem_atr: 0.3            # (dinh_gan_nhat) SL = đỉnh + 0.3 x ATR
-  sl_toi_thieu_pct: 1.0           # SL cách giá vào tối thiểu 1%
-  sl_toi_da_pct: 8.0              # SL xa hơn 8% thì bỏ qua lệnh (quá rủi ro)
-  take_profit_r: 2.0              # TP2 (mục tiêu cuối) = 2 x khoảng cách SL (R)
-  tp1_r: 1.0                      # TP1 = 1R
-  chot_loi_mot_phan_pct: 50       # chốt 50% khối lượng ở TP1, phần còn lại chờ TP2 (0 = không chia)
-  doi_sl_hoa_von: true            # sau khi chạm TP1: dời SL về giá hòa vốn (đã tính phí)
-  trailing: true                  # sau khi chạm TP1: SL bám theo giá
-  trailing_atr: 1.5               # khoảng cách SL bám giá = 1.5 x ATR(1h) tính từ giá tốt nhất
-  gio_giu_lenh_toi_da: 24         # giữ lệnh quá 24 giờ mà chưa chạm TP1 thì đóng (0 = tắt)
-  working_type: MARK_PRICE        # SL/TP kích hoạt theo giá đánh dấu (MARK_PRICE) hoặc giá khớp (CONTRACT_PRICE)
-  so_vi_the_toi_da: 3             # số vị thế mở cùng lúc tối đa
-  tong_ky_quy_toi_da_pct: 30      # tổng ký quỹ các vị thế tối đa (% vốn)
-  lo_toi_da_ngay_pct: 3           # lỗ trong ngày (đã chốt + chưa chốt) chạm % vốn này -> dừng vào lệnh tới hôm sau
-  gia_tri_lenh_toi_da_usdt: 0     # giới hạn giá trị 1 lệnh (USDT), 0 = không giới hạn
-  thua_lien_tiep_toi_da: 3        # thua liên tiếp 3 lệnh trong ngày -> dừng vào lệnh tới hôm sau (0 = tắt)
-  rui_ro_lenh_tay_toi_da_pct: 1.0 # lệnh bạn tự vào trên ứng dụng: rủi ro tối đa mỗi lệnh (% vốn)
-
-  # ---- Vòng chạy
-  chu_ky_phut: 15                 # quét tìm lệnh mới mỗi 15 phút
-  kiem_tra_giay: 60               # kiểm tra vị thế / SL / TP / file STOP mỗi 60 giây
-
-  # ---- Mô phỏng (dry_run)
-  von_gia_dinh_usdt: 1000         # vốn giả định để tính khối lượng khi mô phỏng
-  phi_taker_pct: 0.05             # phí ước tính mỗi chiều khi mô phỏng
+  chi_trong_vung: true            # giá phải đang nằm trong vùng vào lệnh của kế hoạch
+  can_rr_tot: true                # R:R của kế hoạch phải đạt (plan.min_rr)
+  cho_xac_nhan_nen_1h: true       # SHORT: nến 1h đã đóng dưới đáy gần nhất; LONG: đóng trên đỉnh gần nhất
+  loc_btc: true                   # không báo SHORT khi BTC tăng mạnh, không báo LONG khi BTC giảm mạnh
+  nhac_lai_sau_gio: 4             # cùng coin + cùng chiều chỉ báo lại sau 4 giờ
+  thong_bao_he_thong: true        # thông báo Windows (hiện cả khi trình duyệt đóng; bấm vào để mở coin)
+  am_thanh: true                  # phát âm thanh khi có tín hiệu
+  telegram: true                  # gửi Telegram nếu đã điền token / chat ID (nút "Thông báo" trên ứng dụng)
 
 # ---------------- BƯỚC 4: kết quả ----------------
 report:

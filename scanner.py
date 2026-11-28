@@ -34,6 +34,7 @@ import report_html  # noqa: E402
 import mtf_analysis as mtf  # noqa: E402
 import orderflow  # noqa: E402
 import scoring  # noqa: E402
+import signals  # noqa: E402
 import trade_plan  # noqa: E402
 from binance_client import BinanceError, BinanceFutures, GeoBlockedError  # noqa: E402
 from storage import Store  # noqa: E402
@@ -95,9 +96,9 @@ USER_CONFIG_TEMPLATE = """# ====================================================
 #   verdict_score: 60           # phần GỢI Ý: điểm >= 60
 # app:
 #   auto_scan: false            # không tự bật chế độ tự động quét khi mở phần mềm
-# bot:
-#   mode: testnet               # bot đặt lệnh: dry_run (mặc định) | testnet | live (xem README mục 8)
-#   rui_ro_moi_lenh_pct: 0.25
+# bao_tin_hieu:
+#   huong: [short]              # chỉ báo tín hiệu SHORT
+#   nguong_diem: 70             # báo khi điểm tổng hợp >= 70 (xem README mục 8)
 """
 
 
@@ -421,6 +422,7 @@ def scan_once(client, cfg, store, modes):
                 log.warning("Không lấy được fundingInfo (%s), coi mọi coin có chu kỳ funding 8h.", e)
                 finfo = {}
         rows = score_list(client, cfg, cands[mode], mode, meta, premium, finfo, shared) if cands[mode] else []
+        signals.mark({mode: rows}, cfg, (shared or {}).get("ctx"))   # lưu cả cờ "đã xác nhận" để kiểm chứng sau
         store.save_scan(ts_ms, rows, mode)
         results[mode] = rows
     log.info("Quét xong trong %.0f giây (%d request tới Binance Futures).", time.time() - t0, client.request_count - req0)
@@ -480,7 +482,11 @@ def output(results, ts_ms, cfg, open_browser, watch_mode=False, ctx=None):
     out_dir = report.ensure_dir(resolve(cfg["report"]["output_dir"]))
     ts = datetime.fromtimestamp(ts_ms / 1000)
     verdict = build_verdict(results, cfg)
+    confirmed = signals.mark(results, cfg, ctx)   # gắn cờ "đã xác nhận" cho từng coin (dùng cho trang + thông báo)
     report.print_context_and_verdict(ctx or {}, verdict, cfg)
+    for r, side in confirmed:
+        title, lines = signals.message(r, side)
+        console.print(f"[bold white on green] ✔ {esc(title)} [/bold white on green] " + esc(" · ".join(lines)))
     stem = os.path.join(out_dir, f"quet_{ts:%Y%m%d_%H%M%S}")
     notes = {"short": f"tăng 24h ≥ {cfg['candidates']['min_change_pct']}%",
              "pump": f"lọc 2 tầng từ coin có giá 24h < {cfg['pump']['candidates']['max_change_pct']}%"}
@@ -541,10 +547,19 @@ def alert(mode, new_rows, threshold, cfg):
             print("\a", end="", flush=True)
 
 
+def telegram_client():
+    """Telegram từ file .env (nếu đã điền) – dùng để gửi tín hiệu đã xác nhận."""
+    from notifier import Telegram, load_env
+    load_env(os.path.join(BASE_DIR, ".env"))
+    return Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+
+
 def run_watch(client, cfg, store, modes, open_browser):
     interval = cfg["watch"]["interval_min"] * 60
     prev_above = {}
     first = True
+    out_dir = report.ensure_dir(resolve(cfg["report"]["output_dir"]))
+    dedup = signals.Deduper(os.path.join(out_dir, "da_bao.json"), (cfg.get("bao_tin_hieu") or {}).get("nhac_lai_sau_gio", 4))
     console.print(f"[bold]Chế độ theo dõi: quét mỗi {cfg['watch']['interval_min']} phút. Nhấn Ctrl+C để dừng.[/bold]")
     while True:
         start = time.time()
@@ -554,6 +569,8 @@ def run_watch(client, cfg, store, modes, open_browser):
             first = False
             for mode, (th, new) in new_alerts(results, prev_above, cfg).items():
                 alert(mode, new, th, cfg)
+            confirmed = [(r, signals.SIDE_OF[m]) for m, rows in results.items() for r in rows if r.get("xac_nhan")]
+            signals.notify(dedup.fresh(confirmed), cfg, telegram_client())
         except GeoBlockedError:
             raise
         except KeyboardInterrupt:
@@ -656,6 +673,8 @@ def run_review(client, cfg, store, mode, min_score, days):
         lb = label_of(r)
         if lb:
             by_label.setdefault(lb, []).append(r)
+    for r in dedupe([r for r in rows if '"xac_nhan": true' in (r.get("details") or "")], dh):
+        by_label.setdefault("✔ ĐÃ XÁC NHẬN (đã báo)", []).append(r)
     picked = {r["id"]: r for lst in list(by_bucket.values()) + list(by_label.values()) for r in lst}
     signals = dedupe([r for r in rows if r["score"] >= min_score], dh)
     for r in signals:
@@ -712,7 +731,7 @@ def run_review(client, cfg, store, mode, min_score, days):
 
     buckets = [stats(f"{b[0]}–{min(b[1], 100)}", [picked[r["id"]] for r in by_bucket[b]]) for b in sorted(by_bucket)]
     side = "SHORT" if short else "LONG"
-    order = [f"{side} MẠNH", f"CÂN NHẮC {side}", "CHỜ XÁC NHẬN", f"KHÔNG {side}"]
+    order = ["✔ ĐÃ XÁC NHẬN (đã báo)", f"{side} MẠNH", f"CÂN NHẮC {side}", "CHỜ XÁC NHẬN", f"KHÔNG {side}"]
     labels = [stats(lb, [picked[r["id"]] for r in by_label[lb]])
               for lb in sorted(by_label, key=lambda x: order.index(x) if x in order else 99)]
     signals = [picked[r["id"]] for r in signals]
