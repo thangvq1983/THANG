@@ -74,8 +74,19 @@ class OrderBook(unittest.TestCase):
         self.assertLess(r["score"], 0)
 
     def test_short_book_marks_band(self):
-        r = of.orderbook(book(n=8), OF)                # chỉ phủ ~0.7%: dải ±1% và ±2% không đủ dữ liệu
-        self.assertEqual([b["du"] for b in r["bands"]], [True, False, False])
+        r = of.orderbook(book(n=8), OF)                # chỉ phủ ~0.7%: ±0.5% đủ, ±1% thay bằng phạm vi thực, bỏ ±2%
+        self.assertEqual([b["du"] for b in r["bands"]], [True, False])
+        self.assertAlmostEqual(r["bands"][1]["pct"], 0.7, places=2)
+
+    def test_liquid_coin_tiny_coverage(self):
+        r = of.orderbook(book(n=6, step=0.0001), OF)   # coin bước giá nhỏ: chỉ phủ ±0.05%
+        self.assertEqual(len(r["bands"]), 1)
+        self.assertLess(r["bands"][0]["pct"], 0.1)
+        self.assertFalse(r["bands"][0]["du"])
+
+    def test_bad_top_rows_skipped(self):
+        rows = top([1.6] * 20 + [1.5] * 9) + [{"longShortRatio": "1.2"}, {"timestamp": "x"}]
+        self.assertIsNotNone(of.top_traders(rows))
 
     def test_empty(self):
         self.assertIsNone(of.orderbook({"bids": [], "asks": []}, OF))

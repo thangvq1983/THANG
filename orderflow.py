@@ -27,6 +27,12 @@ def _usd(x):
     return ("−" if x < 0 else "") + s
 
 
+def _pct(x, d=1):
+    """Phần trăm có dấu, không in '-0.0%'."""
+    r = round(x, d) + 0.0
+    return f"{r:+.{d}f}%" if r else f"{0:.{d}f}%"
+
+
 def _fp(p):
     return f"{p:.6g}"
 
@@ -48,18 +54,21 @@ def orderbook(depth, P):
     cover = min((mid - bids[-1][0]) / mid * 100, (asks[-1][0] - mid) / mid * 100)  # sổ lệnh lấy về phủ được bao xa
     bands, imb_sum, w_sum = [], 0.0, 0.0
     for b, w in zip(P["dai_pct"], P["trong_so_dai"]):
-        bw = min(b, cover)
+        full = b <= cover + 1e-9
+        if not full and bands and cover <= bands[-1]["pct"] * 1.2:
+            break  # phần phủ thêm quá ít so với dải trước: bỏ, không lặp lại gần như cùng số liệu
+        bw = b if full else cover    # dải đầu tiên mà vẫn thiếu dữ liệu: dùng đúng phạm vi đang có và ghi rõ
         lo, hi = mid * (1 - bw / 100) * (1 - 1e-9), mid * (1 + bw / 100) * (1 + 1e-9)  # dung sai làm tròn ở biên
         bid = sum(p * q for p, q in bids if p >= lo)
         ask = sum(p * q for p, q in asks if p <= hi)
         if bid + ask <= 0:
             continue
         imb = (bid - ask) / (bid + ask)
-        full = b <= cover + 1e-9
-        bands.append({"pct": b, "bid": bid, "ask": ask, "imb": imb, "du": full})
-        if full or w_sum == 0:
-            imb_sum += imb * w
-            w_sum += w
+        bands.append({"pct": round(bw, 3) if not full else b, "bid": bid, "ask": ask, "imb": imb, "du": full})
+        imb_sum += imb * w
+        w_sum += w
+        if not full:
+            break
     if not bands:
         return None
     imb_w = imb_sum / w_sum if w_sum else 0.0
@@ -138,8 +147,13 @@ def cvd(kl15, kl1h):
 
 
 def top_traders(top_ls, hours=8):
-    rows = sorted(top_ls or [], key=lambda r: int(r["timestamp"]))
-    vals = [float(r["longShortRatio"]) for r in rows if r.get("longShortRatio") not in (None, "")]
+    rows = []
+    for r in top_ls or []:
+        try:
+            rows.append((int(r["timestamp"]), float(r["longShortRatio"])))
+        except (KeyError, TypeError, ValueError):
+            continue  # bỏ dòng lỗi, không bỏ cả phần dòng tiền
+    vals = [v for _, v in sorted(rows)]
     if len(vals) < hours + 1 or vals[-hours - 1] <= 0:
         return None
     a, b = vals[-hours - 1], vals[-1]
@@ -194,7 +208,7 @@ def analyze(depth, trades, kl15, kl1h, top_ls, P=None, th=15, strong=40):
         for key, name in (("h4", "4h"), ("h24", "24h")):
             c = cv[key]
             if c:
-                seg.append(f"{name} {c['ratio'] * 100:+.1f}% (giá {c['price_chg']:+.1f}%)")
+                seg.append(f"{name} {_pct(c['ratio'] * 100)} (giá {_pct(c['price_chg'])})")
         t = "CVD (mua − bán chủ động / tổng KL): " + ", ".join(seg)
         c = cv["h4"] or cv["h24"]
         lim = P["cvd_lech_pct"]

@@ -46,7 +46,7 @@ COLUMNS = [
     ("other_f8_avg", "Funding OKX/Bybit", lambda v: f"{v:.3f}%"),
     ("oi_mcap_pct", "OI/Vốn hóa", lambda v: f"{v:.0f}%"),
     ("spot_vs_fut_vol", "KL Spot/Fut", lambda v: f"{v * 100:.0f}%"),
-    ("ob_imbalance", "Sổ lệnh", lambda v: ("bán " if v > 0 else "mua ") + f"{abs(v) * 100:.0f}%"),
+    ("ob_imbalance", "Sổ lệnh (+ = bên bán dày)", lambda v: ("bán " if v > 0 else "mua ") + f"{abs(v) * 100:.0f}%"),
     ("liq_text", "Thanh lý L/S", lambda v: v),
     ("plan_zone", "Vùng vào lệnh", lambda v: v),
     ("plan_sl", "SL", lambda v: f"{v:.6g}"),

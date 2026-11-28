@@ -516,6 +516,12 @@ def compute_extra_metrics(m, raw, shared, now_ms=None):
     d = raw.get("depth")
     if d and price:
         rng = shared["cfg"]["extras"]["params"]["depth_pct"] / 100
+        try:  # sổ lệnh lấy về có thể không phủ hết ±depth_pct (coin bước giá nhỏ): chỉ xét phần thực có
+            cover = min(price - min(float(px) for px, _ in d["bids"]), max(float(px) for px, _ in d["asks"]) - price) / price
+            rng = max(min(rng, cover), 0.0)
+        except (KeyError, ValueError):
+            pass
+        m["ob_range_pct"] = rng * 100
         bid = sum(float(q) * float(px) for px, q in d.get("bids", []) if float(px) >= price * (1 - rng))
         ask = sum(float(q) * float(px) for px, q in d.get("asks", []) if float(px) <= price * (1 + rng))
         if bid + ask > 0:
@@ -621,7 +627,7 @@ def _extras(c, m, cfg, mode):
         if v >= X["ob_imbalance_min"]:
             side = "bán" if short else "mua"
             c.bonus("orderbook_ask_heavy" if short else "orderbook_bid_heavy", v / X["ob_imbalance_full"],
-                    f"Sổ lệnh lệch về phía {side} trong ±{X['depth_pct']}% (mua {_fmt_usd(m['ob_bid_usd'])} / "
+                    f"Sổ lệnh lệch về phía {side} trong ±{m.get('ob_range_pct', X['depth_pct']):.2g}% (mua {_fmt_usd(m['ob_bid_usd'])} / "
                     f"bán {_fmt_usd(m['ob_ask_usd'])})")
 
     # --- basis

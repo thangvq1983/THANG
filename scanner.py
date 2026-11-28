@@ -13,6 +13,7 @@ Cách dùng:
   python scanner.py review --mode pump --min-score 50 --days 7
 """
 import argparse
+import json
 import logging
 import os
 import sys
@@ -309,12 +310,13 @@ def apply_analysis(m, raw, mode, P):
     m["nen_diem"] = round(res["parts"]["candle_bias"], 1)
     m["mo_hinh_nen"] = "; ".join(mtf.pattern_summary(res["per_tf"])) or None
     m["_mtf"] = [{"tf": r["tf"], "score": round(r["score"], 3), "trend": r["trend"],
-                  "metrics": {k: round(v, 4) for k, v in r["metrics"].items() if v is not None},
+                  "metrics": {k: float(f"{v:.4g}") for k, v in r["metrics"].items() if v is not None},  # giữ dấu của số rất nhỏ
                   "signals": [[d, round(s_, 2), t] for d, s_, t in sorted(r["signals"], key=lambda x: -x[1])],
                   "candle": round(r.get("candle_score", 0.0), 3),
                   "patterns": [[p["dir"], p["vi"], p["en"], p["ago"], p["strength"], p["context"]]
                                for p in r.get("patterns", [])]}
                  for r in res["per_tf"]]
+    m["_parts"] = res["parts"].get("breakdown")
     m["dong_tien_diem"] = None if of is None else round(of["bias"], 1)
     m["dong_tien"] = None if of is None else of["label"]
     m["_of"] = None if of is None else _of_view(of)
@@ -642,7 +644,19 @@ def run_review(client, cfg, store, mode, min_score, days):
     by_bucket = {}
     for r in dedupe(rows, dh):
         by_bucket.setdefault(bucket_of(r["score"]), []).append(r)
-    picked = {r["id"]: r for lst in by_bucket.values() for r in lst}
+    by_label = {}  # nhóm theo nhãn kết luận (đa khung + Wyckoff + nến + dòng tiền) đã lưu lúc quét
+
+    def label_of(r):
+        try:
+            return json.loads(r.get("details") or "{}").get("ket_luan")
+        except (ValueError, TypeError):
+            return None
+
+    for r in dedupe(rows, dh):
+        lb = label_of(r)
+        if lb:
+            by_label.setdefault(lb, []).append(r)
+    picked = {r["id"]: r for lst in list(by_bucket.values()) + list(by_label.values()) for r in lst}
     signals = dedupe([r for r in rows if r["score"] >= min_score], dh)
     for r in signals:
         picked[r["id"]] = r
@@ -686,17 +700,21 @@ def run_review(client, cfg, store, mode, min_score, days):
         good = sum(1 for x in xs if (x < 0 if short else x > 0))
         return f"{good / len(xs) * 100:.0f}% ({len(xs)})"
 
-    buckets = []
-    for b in sorted(by_bucket):
-        lst = [picked[r["id"]] for r in by_bucket[b]]
-        buckets.append({"label": f"{b[0]}–{min(b[1], 100)}", "n": len(lst),
-                        "avg_4h": avg([r.get("ret_4h") for r in lst]), "avg_12h": avg([r.get("ret_12h") for r in lst]),
-                        "avg_24h": avg([r.get("ret_24h") for r in lst]),
-                        "win_4h": win([r.get("ret_4h") for r in lst]), "win_12h": win([r.get("ret_12h") for r in lst]),
-                        "win_24h": win([r.get("ret_24h") for r in lst]),
-                        "avg_adv": avg([r.get("max_up_24h" if short else "max_down_24h") for r in lst]),
-                        "avg_fav": avg([r.get("max_down_24h" if short else "max_up_24h") for r in lst]),
-                        **plan_stats(lst)})
+    def stats(label, lst):
+        return {"label": label, "n": len(lst),
+                "avg_4h": avg([r.get("ret_4h") for r in lst]), "avg_12h": avg([r.get("ret_12h") for r in lst]),
+                "avg_24h": avg([r.get("ret_24h") for r in lst]),
+                "win_4h": win([r.get("ret_4h") for r in lst]), "win_12h": win([r.get("ret_12h") for r in lst]),
+                "win_24h": win([r.get("ret_24h") for r in lst]),
+                "avg_adv": avg([r.get("max_up_24h" if short else "max_down_24h") for r in lst]),
+                "avg_fav": avg([r.get("max_down_24h" if short else "max_up_24h") for r in lst]),
+                **plan_stats(lst)}
+
+    buckets = [stats(f"{b[0]}–{min(b[1], 100)}", [picked[r["id"]] for r in by_bucket[b]]) for b in sorted(by_bucket)]
+    side = "SHORT" if short else "LONG"
+    order = [f"{side} MẠNH", f"CÂN NHẮC {side}", "CHỜ XÁC NHẬN", f"KHÔNG {side}"]
+    labels = [stats(lb, [picked[r["id"]] for r in by_label[lb]])
+              for lb in sorted(by_label, key=lambda x: order.index(x) if x in order else 99)]
     signals = [picked[r["id"]] for r in signals]
     for s in signals:
         for k in ("ret_4h", "ret_12h", "ret_24h", "max_up_24h", "max_down_24h", "max_up_before_low",
@@ -707,7 +725,7 @@ def run_review(client, cfg, store, mode, min_score, days):
     path = os.path.join(out_dir, f"review_{report.MODE_INFO[mode]['file']}_{datetime.now():%Y%m%d_%H%M}.csv")
     report.write_review_csv(signals, path, mode)
     console.print(f"Đã lưu chi tiết review: {path}\n")
-    return report_html.review_section(mode, signals, buckets, min_score)
+    return report_html.review_section(mode, signals, buckets, min_score, labels)
 
 
 def review_all(client, cfg, store, modes, min_score=None, days=None):

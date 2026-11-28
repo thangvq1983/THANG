@@ -102,6 +102,11 @@ class TestTimeframes(unittest.TestCase):
         self.assertGreater(r["score"], 0.3)
         self.assertEqual(r["trend"], "TĂNG")
 
+    def test_no_ema200_text_without_200_candles(self):
+        r = mt.analyze_tf(trend(120, 100, 0.006), "1d", P)
+        txt = " ".join(t for _, _, t in r["signals"])
+        self.assertNotIn("200", txt.replace("EMA20", ""))
+
     def test_short_history(self):
         self.assertEqual(mt.analyze_tf(trend(30, 100, 0), "1d", P)["score"], 0.0)
 

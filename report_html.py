@@ -56,6 +56,8 @@ def row_payload(r, cfg):
     d["mtf"] = r.get("_mtf") or []
     d["wy"] = r.get("_wyckoff")
     d["of"] = r.get("_of")
+    d["parts"] = r.get("_parts") or []
+    d["mode"] = r.get("mode")
     return d
 
 
@@ -72,6 +74,7 @@ def build_payload(sections, cfg, ts, ctx, verdict, notes):
         "verdict_score": cfg["report"]["verdict_score"],
         "min_rr": cfg.get("plan", {}).get("min_rr"),
         "green_score": cfg["report"]["green_score"],
+        "nguong": {k: (cfg.get("phan_tich") or {}).get(k) for k in ("nguong_manh", "nguong_can_nhac", "nguong_cho")},
         "verdict": {m: [r["symbol"] for r in rows] for m, rows in (verdict or {}).items()},
         "sections": [{"mode": m, "title": report.MODE_INFO[m]["title"], "green": report.MODE_INFO[m]["green"],
                       "red": report.MODE_INFO[m]["red"], "note": notes.get(m, ""),
@@ -117,7 +120,13 @@ h2{font-size:17px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
 .fg{height:6px;border-radius:3px;background:linear-gradient(90deg,#c8322b,#e0a100,#0f8a4a);position:relative;margin-top:8px}
 .fg i{position:absolute;top:-4px;width:3px;height:14px;background:var(--fg);border-radius:2px}
 .notes{grid-column:1/-1;font-size:13.5px;color:var(--fg);background:var(--accbg);border-radius:10px;padding:9px 12px}
-.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start}
+.pbar{display:inline-block;width:110px;height:7px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle;margin-right:6px}.pbar i{display:block;height:100%;background:var(--muted)}.pbar i.g{background:var(--up)}.pbar i.r{background:var(--down)}
+.dsec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.dsec>h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.mini span{font-size:12px;background:var(--soft);border-radius:6px;padding:3px 7px}
+.kl2{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(260px,1fr);gap:14px}.kl2 table td,.kl2 table th{padding:5px 8px}
+td.nw,.det td.nw{white-space:nowrap}.detin{position:sticky;left:14px;max-width:calc(100vw - 70px)}.kl2>div,.dgrid>div{min-width:0}.dsec .wrap{overflow-x:auto}.legend2{font-size:12px;color:var(--muted);margin-top:6px}
+details.meth{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;font-size:13px}details.meth summary{cursor:pointer;font-weight:700}details.meth ol{margin:6px 0;padding-left:20px}details.meth li{margin:3px 0}
 .pcol{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
 .pcol>h3{margin:0;padding:10px 14px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
 .pcol.s>h3{background:var(--downbg);color:var(--down)}.pcol.l>h3{background:var(--upbg);color:var(--up)}
@@ -181,7 +190,7 @@ border-radius:10px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);displ
 .bmsg{padding:0 14px 10px;font-size:13px}.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .kpi{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:12.5px}.kpi b{font-size:14px}
 @media (max-width:700px){.botgrid{grid-template-columns:1fr}}
-@media (max-width:700px){.ctl{width:100%}.status{flex:1 1 100%;width:100%;display:block}.btn{padding:6px 9px}.plan{grid-template-columns:repeat(3,1fr)}.dgrid{grid-template-columns:1fr}.picks{grid-template-columns:1fr}}
+@media (max-width:700px){.ctl{width:100%}.status{flex:1 1 100%;width:100%;display:block}.btn{padding:6px 9px}.plan{grid-template-columns:repeat(3,1fr)}.dgrid,.kl2{grid-template-columns:1fr}.pbar{width:56px}.picks{grid-template-columns:1fr}}
 """
 
 JS = r"""
@@ -192,8 +201,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fp(v){ if(v==null) return '–'; const a=Math.abs(v); const d=a>=1000?2:a>=1?4:a>=0.01?5:7;
   return Number(v.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d}); }
-function pc(v,d=1,cls=true){ if(v==null) return '<span class="muted">–</span>'; const s=(v>0?'+':'')+v.toFixed(d)+'%';
-  return cls?`<span class="${v>0?'up':v<0?'down':''}">${s}</span>`:s; }
+function pc(v,d=1,cls=true){ if(v==null) return '<span class="muted">–</span>'; const r=Number(v.toFixed(d))||0; const s=(r>0?'+':'')+r.toFixed(d)+'%';
+  return cls?`<span class="${r>0?'up':r<0?'down':''}">${s}</span>`:s; }
 function n(v,d=2){ return v==null?'–':v.toFixed(d); }
 function usd(v){ if(v==null) return '–'; return v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':(v/1e3).toFixed(0)+'K'; }
 function bnLink(s){ return `https://www.binance.com/vi/futures/${s}`; }
@@ -242,8 +251,8 @@ function renderPicks(){
         <span class="score ${r.level}">${Math.round(r.score)}</span>${klBadge(r.ket_luan)}<span class="num">${fp(r.price)}</span>
         <span class="muted">24h</span> ${pc(r.change_24h)} <span class="muted">4h</span> ${pc(r.price_chg_4h)}</div>
       ${planGrid(r.plan)}
-      ${r.huong?`<div class="hint">Hướng kỹ thuật: <b class="${(r.huong_diem||0)>0?'up':'down'}">${esc(r.huong)}</b>${r.dong_tien?` · <b class="${(r.dong_tien_diem||0)>0?'up':(r.dong_tien_diem||0)<0?'down':''}">${esc(r.dong_tien)}</b>`:''}${r.mo_hinh_nen?` · <span class="muted">${esc(r.mo_hinh_nen)}</span>`:''}</div>`:''}
-      <ul class="why">${(r.ly_do.length?r.ly_do.slice(0,2):[]).concat(r.plus.slice(0,3).map(x=>x[1])).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
+      <div class="mini">${dirChips(r)}</div>${miniParts(r)}
+      <ul class="why">${r.plus.slice(0,3).map(x=>`<li>${esc(x[1])}</li>`).join('')}</ul></div>`).join('');
     out.push(`<div class="pcol ${cls}"><h3>${label}<span style="font-size:12px;font-weight:600">${rows.length} coin</span></h3>
       ${items||'<div class="empty">Không có coin nào đủ điều kiện ở lượt quét này.</div>'}</div>`);
   }
@@ -256,7 +265,7 @@ const COLS=[
  {k:'symbol',h:'Coin',l:1,v:r=>r.symbol,f:r=>`<span class="symc">${esc(r.symbol)}</span>${r.flags.length?`<span class="flagn" title="${esc(r.flags.join(' | '))}">⚠ ${r.flags.length}</span>`:''}
    <span class="sub">${r.days_listed!=null?Math.round(r.days_listed)+' ngày':''}</span>`},
  {k:'score',h:'Điểm tổng hợp',v:r=>r.score,f:r=>`<span class="sbar"><i><b style="width:${Math.min(100,r.score)}%"></b></i><b>${Math.round(r.score)}</b></span>${r.score_goc!=null?`<span class="sub">quét ${Math.round(r.score_goc)} · đa khung ${r.mtf_dong_thuan>0?'+':''}${r.mtf_dong_thuan??'–'}</span>`:''}`},
- {k:'ket_luan',h:'Kết luận',l:1,v:r=>r.score,f:r=>klBadge(r.ket_luan)+(r.huong?`<span class="sub ${(r.huong_diem||0)>0?'up':(r.huong_diem||0)<0?'down':''}">${esc(r.huong)} ${r.huong_diem>0?'+':''}${Math.round(r.huong_diem)}</span>`:'')
+ {k:'ket_luan',h:'Kết luận',l:1,v:r=>r.score,f:r=>klBadge(r.ket_luan)+(r.huong?`<span class="sub ${/LONG/.test(r.huong)?'up':/SHORT/.test(r.huong)?'down':''}">${esc(r.huong)} ${r.huong_diem>0?'+':''}${Math.round(r.huong_diem)}</span>`:'')
    +(r.wy?`<span class="sub">Wyckoff ${r.wy.kind==='phan_phoi'?'phân phối':'tích lũy'} pha ${r.wy.phase}</span>`:'')},
  {k:'change_24h',h:'Giá · 24h · 4h',v:r=>r.change_24h,f:r=>`${fp(r.price)}<span class="sub">${pc(r.change_24h)} · ${pc(r.price_chg_4h)}</span>`},
  {k:'funding_8h_pct',h:'Funding /8h',v:r=>r.funding_8h_pct,f:r=>`${r.funding_8h_pct==null?'–':pc(r.funding_8h_pct,3)}<span class="sub">sàn khác ${r.other_f8_avg==null?'–':r.other_f8_avg.toFixed(3)+'%'}</span>`},
@@ -269,28 +278,51 @@ const COLS=[
 ];
 function klBadge(t){ if(!t) return ''; const c=t.includes('MẠNH')?'b-up':t.includes('CÂN NHẮC')?'b-acc':t.startsWith('CHỜ')?'b-warn':'b-down';
   return ` <span class="badge ${c}">${esc(t)}</span>`; }
-function mtfBlock(r){
-  if(!r.mtf.length && !r.wy) return '';
-  const tfn={'15m':'15 phút','1h':'1 giờ','4h':'4 giờ','1d':'1 ngày'};
+const TFN={'15m':'15 phút','1h':'1 giờ','4h':'4 giờ','1d':'1 ngày'};
+const sgn=(v,d=0)=>{if(v==null) return '–'; const r=Number(v.toFixed(d))||0; return (r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(d);};
+const SHORTN={diem_quet:'Quét',da_khung:'Đa khung',wyckoff:'Wyckoff',mo_hinh_nen:'Nến',so_lenh_dong_tien:'Dòng tiền'};
+function dirChips(r){
+  const c=t=>/LONG|MUA/.test(t||'')?'up':/SHORT|BÁN/.test(t||'')?'down':'';  // màu theo nhãn: "Trung lập" không tô màu
+  return (r.huong?`<span>Hướng kỹ thuật <b class="${c(r.huong)}">${esc(r.huong)} ${sgn(r.huong_diem)}</b></span>`:'')
+    +(r.dong_tien?`<span>${esc(r.dong_tien)} <b class="${c(r.dong_tien)}">${sgn(r.dong_tien_diem)}</b></span>`:'');
+}
+function miniParts(r){
+  if(!r.parts||!r.parts.length) return '';
+  return `<div class="mini">${r.parts.map(p=>`<span title="${esc(p.name)}: điểm thuận hướng lệnh ${Math.round(p.part)}/100, trọng số ${Math.round(p.weight*100)}%">${SHORTN[p.key]||esc(p.name)} <b class="${p.part>=55?'up':p.part<=45?'down':''}">${Math.round(p.part)}</b></span>`).join('')}</div>`;
+}
+function partsBlock(r){
+  if(!r.parts||!r.parts.length) return '<div class="muted">Không có phân tích tổng hợp (phan_tich đang tắt).</div>';
+  const side=r.mode==='short'?'SHORT':'LONG', N=D.nguong||{};
+  const rawTxt=p=>p.key==='diem_quet'?`${Math.round(p.raw)}/100`:`<span class="${p.raw>0?'up':p.raw<0?'down':''}">${sgn(p.raw)}</span>`;
+  const sum=r.parts.reduce((a,p)=>a+p.contrib,0);
+  const rows=r.parts.map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${rawTxt(p)}</td>
+    <td class="l nw"><span class="pbar"><i class="${p.part>=55?'g':p.part<=45?'r':''}" style="width:${Math.max(2,p.part)}%"></i></span>${Math.round(p.part)}</td>
+    <td>${Math.round(p.weight*100)}%</td><td><b>${p.contrib.toFixed(1)}</b></td></tr>`).join('');
+  const cap=r.danger&&r.score<sum-0.5?`<div class="legend2 down">Có cờ đỏ nên điểm bị giới hạn ở 30.</div>`:'';
+  return `<div class="wrap"><table><thead><tr><th class="l">Thành phần</th><th title="Giá trị gốc: −100 (giảm/bán) … +100 (tăng/mua)">Giá trị</th><th class="l">Thuận ${side} (0–100)</th><th>Trọng số</th><th>Đóng góp</th></tr></thead>
+    <tbody>${rows}<tr><td class="l"><b>Điểm tổng hợp</b></td><td></td><td></td><td>100%</td><td><b>${Math.round(r.score)}</b></td></tr></tbody></table></div>${cap}
+    <div class="legend2">Giá trị gốc: dương = nghiêng tăng/mua, âm = nghiêng giảm/bán. Cột "Thuận ${side}": 50 là trung tính, càng cao càng ủng hộ lệnh ${side}.
+    Nhãn: ≥ ${N.nguong_manh??70} và ≥ 2 khung đồng thuận → ${side} MẠNH · ≥ ${N.nguong_can_nhac??55} → CÂN NHẮC · ≥ ${N.nguong_cho??40} → CHỜ XÁC NHẬN · thấp hơn → KHÔNG ${side}.</div>`;
+}
+function tfTable(r){
+  if(!r.mtf.length) return '<div class="muted">Không có dữ liệu đa khung.</div>';
   const rows=r.mtf.map(t=>{const m=t.metrics||{}; const sc=t.score;
     const top=t.signals.slice(0,3).map(s=>`<span class="${s[0]>0?'up':'down'}">${s[0]>0?'▲':'▼'}</span> ${esc(s[2])}`).join('<br>');
-    return `<tr><td class="l"><b>${tfn[t.tf]||t.tf}</b></td><td class="l">${esc(t.trend)}</td><td class="${sc>0.05?'up':sc<-0.05?'down':''}"><b>${sc>0?'+':''}${sc.toFixed(2)}</b></td>
+    return `<tr><td class="l nw"><b>${TFN[t.tf]||t.tf}</b></td><td class="l nw">${esc(t.trend)}</td><td class="${sc>0.05?'up':sc<-0.05?'down':''}"><b>${sgn(sc,2)}</b></td>
       <td>${m.rsi!=null?m.rsi.toFixed(0):'–'}</td><td class="${(m.macd_hist||0)>0?'up':'down'}">${m.macd_hist==null?'–':(m.macd_hist>0?'+':'−')}</td>
       <td>${m.stoch_k!=null?m.stoch_k.toFixed(0):'–'}</td><td>${m.adx!=null?m.adx.toFixed(0):'–'}</td><td>${m.percent_b!=null?m.percent_b.toFixed(2):'–'}</td>
-      <td class="l" style="white-space:normal;min-width:260px">${top||'<span class="muted">không có tín hiệu</span>'}</td>
+      <td class="l" style="white-space:normal;min-width:240px">${top||'<span class="muted">không có tín hiệu</span>'}</td>
       <td class="l" style="white-space:normal;min-width:200px">${(t.patterns||[]).length?t.patterns.slice(0,4).map(p=>`<span class="${p[0]>0?'up':p[0]<0?'down':'muted'}">${p[0]>0?'▲':p[0]<0?'▼':'◆'}</span> ${esc(p[1])} <span class="muted">(${p[3]===0?'nến vừa đóng':p[3]+' nến trước'}${p[5]?'':', chưa đúng bối cảnh'})</span>`).join('<br>'):'<span class="muted">–</span>'}</td></tr>`;}).join('');
-  const wy=r.wy?`<div class="ptext" style="background:var(--soft);color:var(--fg);margin-top:8px"><b>${esc(r.wy.text)}</b>
-     <div class="muted" style="font-weight:400">Vùng giá: hỗ trợ ${fp(r.wy.support)} – kháng cự ${fp(r.wy.resistance)}</div>
-     <ol style="margin:4px 0 0;padding-left:18px;font-weight:400">${r.wy.events.map(e=>`<li><b>${esc(e[0])}</b> ${fp(e[1])} – ${esc(e[2])} <span class="muted">(${e[3]} nến trước)</span></li>`).join('')}</ol></div>`:
-     '<div class="muted" style="margin-top:6px;font-size:12.5px">Wyckoff: chưa thấy cấu trúc tích lũy/phân phối rõ ràng.</div>';
-  return `<div style="margin-top:10px"><div class="ptext" style="margin-bottom:6px">Kết luận: ${esc(r.ket_luan||'')} – ${esc(r.ly_do.join(' · '))}</div>
-    <div class="kpis" style="margin:4px 0 8px"><span class="kpi">Hướng kỹ thuật <b class="${(r.huong_diem||0)>0?'up':(r.huong_diem||0)<0?'down':''}">${esc(r.huong||'–')} ${r.huong_diem!=null?(r.huong_diem>0?'+':'')+Math.round(r.huong_diem):''}</b></span>
-      <span class="kpi">Đồng thuận đa khung <b>${r.mtf_dong_thuan>0?'+':''}${r.mtf_dong_thuan??'–'}</b></span><span class="kpi">Mô hình nến <b>${r.nen_diem>0?'+':''}${r.nen_diem??'–'}</b></span><span class="kpi">Sổ lệnh & dòng tiền <b class="${(r.dong_tien_diem||0)>0?'up':(r.dong_tien_diem||0)<0?'down':''}">${r.dong_tien_diem==null?'–':(r.dong_tien_diem>0?'+':'')+Math.round(r.dong_tien_diem)}</b></span>
-      <span class="kpi">Điểm quét <b>${r.score_goc!=null?Math.round(r.score_goc):'–'}</b></span><span class="kpi">Điểm tổng hợp <b>${Math.round(r.score)}</b></span></div>
-    <div class="wrap"><table><thead><tr><th class="l">Khung</th><th class="l">Xu hướng</th><th>Điểm khung</th><th>RSI</th><th>MACD</th><th>Stoch RSI</th><th>ADX</th><th>%B</th><th class="l">Tín hiệu chính</th><th class="l">Mô hình nến</th></tr></thead><tbody>${rows}</tbody></table></div>${wy}${ofBlock(r)}</div>`;
+  return `<div class="wrap"><table><thead><tr><th class="l">Khung</th><th class="l">Xu hướng</th><th title="−1 giảm … +1 tăng">Điểm khung</th><th>RSI</th><th>MACD</th><th>Stoch RSI</th><th>ADX</th><th>%B</th><th class="l">Tín hiệu chính</th><th class="l">Mô hình nến</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="legend2">Đồng thuận đa khung ${sgn(r.mtf_dong_thuan)} · Mô hình nến ${sgn(r.nen_diem)} (trọng số khung: 15 phút 0.5 · 1 giờ 1 · 4 giờ 1.5 · 1 ngày 2).</div>`;
+}
+function wyBlock(r){
+  if(!r.wy) return '<div class="muted">Chưa thấy cấu trúc tích lũy/phân phối rõ ràng (cần ≥ 3 sự kiện và độ tin cậy ≥ 50%).</div>';
+  return `<b>${esc(r.wy.text)}</b><div class="muted">Vùng giá: hỗ trợ ${fp(r.wy.support)} – kháng cự ${fp(r.wy.resistance)}</div>
+    <ol style="margin:4px 0 0;padding-left:18px">${r.wy.events.map(e=>`<li><b>${esc(e[0])}</b> ${fp(e[1])} – ${esc(e[2])} <span class="muted">(${e[3]} nến trước)</span></li>`).join('')}</ol>`;
 }
 function ofBlock(r){
-  const o=r.of; if(!o) return '<div class="muted" style="margin-top:6px;font-size:12.5px">Sổ lệnh & dòng tiền lớn: chưa có dữ liệu.</div>';
+  const o=r.of; if(!o) return '<div class="muted">Chưa có dữ liệu sổ lệnh (tắt trong cấu hình hoặc lỗi khi tải).</div>';
   const cl=v=>v>0.0001?'up':v<-0.0001?'down':'';
   const ob=o.ob, b=o.big, c=o.cvd, t=o.top; const parts=[];
   if(ob){
@@ -298,7 +330,7 @@ function ofBlock(r){
       <td class="${cl(x[3])}"><b>${Math.round((1+x[3])/2*100)}% mua</b></td></tr>`).join('');
     const walls=(a,cls,name)=>a.length?a.map(w=>`<li><span class="${cls}">${name}</span> ${usd(w[1])} ở ${fp(w[0])} <span class="muted">(${w[2]>0?'+':''}${w[2].toFixed(2)}%)</span></li>`).join(''):`<li class="muted">Không có ${name.toLowerCase()} lớn</li>`;
     parts.push(`<div><b>Sổ lệnh</b> <span class="muted">(chênh giá ${n(ob.spread_bps,1)} bps; lấy về phủ ±${n(ob.cover_pct,1)}%)</span>
-      <table style="margin-top:4px"><thead><tr><th class="l">Dải</th><th>Lệnh mua</th><th>Lệnh bán</th><th>Tỉ lệ</th></tr></thead><tbody>${bands}</tbody></table>
+      <div class="wrap"><table style="margin-top:4px"><thead><tr><th class="l">Dải</th><th>Lệnh mua</th><th>Lệnh bán</th><th>Tỉ lệ</th></tr></thead><tbody>${bands}</tbody></table></div>
       <ul style="margin:6px 0 0;padding-left:18px">${walls(ob.ask_walls,'down','Tường BÁN')}${walls(ob.bid_walls,'up','Tường MUA')}</ul></div>`);}
   const fl=[];
   if(b) fl.push(`<li>Lệnh lớn (≥ ${usd(b.thr)}) trong ${Math.round(b.minutes)} phút: <span class="up">mua ${usd(b.big_buy)} (${b.n_big_buy} lệnh)</span> / <span class="down">bán ${usd(b.big_sell)} (${b.n_big_sell} lệnh)</span>; chiếm ${Math.round(b.share*100)}% khối lượng</li>
@@ -306,9 +338,9 @@ function ofBlock(r){
   if(c){ for(const [k,nm] of [['h4','4 giờ'],['h24','24 giờ']]) if(c[k]) fl.push(`<li>CVD ${nm}: <b class="${cl(c[k].ratio)}">${c[k].ratio>0?'+':''}${(c[k].ratio*100).toFixed(1)}%</b> khối lượng <span class="muted">(giá ${c[k].price_chg>0?'+':''}${c[k].price_chg.toFixed(1)}%)</span></li>`); }
   if(t) fl.push(`<li>Top trader long/short: ${t.from.toFixed(2)} → <b class="${cl(t.chg)}">${t.to.toFixed(2)}</b> <span class="muted">(${t.hours} giờ)</span></li>`);
   if(fl.length) parts.push(`<div><b>Dòng tiền lớn</b><ul style="margin:4px 0 0;padding-left:18px">${fl.join('')}</ul></div>`);
-  return `<div class="ptext" style="background:var(--soft);color:var(--fg);margin-top:8px"><b>Sổ lệnh & dòng tiền lớn: <span class="${cl(o.bias)}">${esc(o.label)} ${o.bias>0?'+':''}${Math.round(o.bias)}</span></b>
-    <span class="muted" style="font-weight:400">(sổ lệnh ${o.ob_score==null?'–':(o.ob_score>0?'+':'')+Math.round(o.ob_score*100)} · dòng tiền khớp ${o.flow_score==null?'–':(o.flow_score>0?'+':'')+Math.round(o.flow_score*100)}; ảnh chụp lúc quét, tường lệnh có thể bị rút)</span>
-    <div class="dgrid" style="margin-top:6px;font-weight:400">${parts.join('')}</div></div>`;
+  return `<div><b class="${cl(o.bias)}">${esc(o.label)} ${o.bias>0?'+':''}${Math.round(o.bias)}</b>
+    <span class="muted">· sổ lệnh ${o.ob_score==null?'–':(o.ob_score>0?'+':'')+Math.round(o.ob_score*100)} · dòng tiền khớp ${o.flow_score==null?'–':(o.flow_score>0?'+':'')+Math.round(o.flow_score*100)} · ảnh chụp lúc quét, tường lệnh có thể bị rút</span>
+    <div class="dgrid" style="margin-top:8px">${parts.join('')}</div></div>`;
 }
 function rsi(v){ if(v==null) return '–'; const c=v>=75?'down':v<=30?'up':''; return `<span class="${c}">${Math.round(v)}</span>`; }
 function planCell(p){ if(!p) return '<span class="muted">–</span>';
@@ -325,13 +357,19 @@ function detail(r){
     ['Basis (mark/chỉ số)',r.basis_pct==null?'–':r.basis_pct.toFixed(3)+'%'],
     ['OI / vốn hóa',r.oi_mcap_pct==null?'–':r.oi_mcap_pct.toFixed(1)+'%'],
     ['KL spot / futures',r.spot_vs_fut_vol==null?'–':(r.spot_vs_fut_vol*100).toFixed(0)+'%'],
-    ['Sổ lệnh ±2%',r.ob_imbalance==null?'–':(r.ob_imbalance>0?'nghiêng bán ':'nghiêng mua ')+Math.abs(r.ob_imbalance*100).toFixed(0)+'%'],
     ['Thanh lý long / short',r.liq_long_usd==null?'–':`${usd(r.liq_long_usd)} / ${usd(r.liq_short_usd)} (${Math.round(r.liq_window_min||0)} phút)`]];
-  return `<tr class="det"><td colspan="${COLS.length}">${mtfBlock(r)}<div class="dgrid" style="margin-top:12px">
+  const reasons=(r.ly_do||[]).map(t=>`<li>${esc(t)}</li>`).join('');
+  return `<tr class="det"><td colspan="${COLS.length}"><div class="detin">
+   <div class="dsec"><h4>1 · Kết luận</h4><div class="mini" style="margin-top:0">${klBadge(r.ket_luan)} ${dirChips(r)}</div>
+     <div class="kl2"><div>${partsBlock(r)}</div><div><b>Lý do</b><ul class="why" style="color:var(--fg)">${reasons||'<li class="muted">–</li>'}</ul></div></div></div>
+   <div class="dsec"><h4>2 · Phân tích từng khung giờ & mô hình nến</h4>${tfTable(r)}</div>
+   <div class="dsec"><h4>3 · Wyckoff</h4>${wyBlock(r)}</div>
+   <div class="dsec"><h4>4 · Sổ lệnh & dòng tiền lớn</h4>${ofBlock(r)}</div>
+   <div class="dsec"><h4>5 · Kế hoạch vào lệnh & dấu hiệu của bộ quét</h4><div class="dgrid">
     <div>${r.plan_text?`<div class="ptext">Kế hoạch ${esc(r.plan_text)}</div>`:''}<div class="chips">${chips||'<span class="muted">Chưa thấy dấu hiệu rõ ràng</span>'}</div></div>
     <div><dl class="kv">${kv.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <div style="margin-top:8px"><a href="${bnLink(r.symbol)}" target="_blank" rel="noopener">Mở ${esc(r.symbol)} trên Binance ↗</a></div></div>
-  </div></td></tr>`;
+   </div></div></div></td></tr>`;
 }
 /* trạng thái xem (thẻ, sắp xếp, tìm kiếm, dòng đang mở, vị trí cuộn) được giữ qua các lần tải lại trang */
 const store={get:(k,d)=>{try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
@@ -487,6 +525,19 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
 </div></header>
 <main>
  <h2>Bối cảnh thị trường</h2><div class="tiles" id="market"></div>
+ <details class="meth"><summary>Phương pháp & cách đọc kết quả</summary>
+  <ol>
+   <li><b>Lọc ứng viên</b>: top coin tăng mạnh 24h (danh sách SUY YẾU) và coin đang tích lũy/chuẩn bị bứt phá (danh sách SẮP TĂNG), khối lượng đủ lớn.</li>
+   <li><b>Điểm bộ quét (0–100)</b>: funding, open interest, tỉ lệ long/short, lực mua/bán chủ động, RSI và phân kỳ, râu nến, khoảng cách tới đỉnh, khối lượng, dữ liệu sàn khác, spot, thanh lý, tin tức.</li>
+   <li><b>Đa khung</b> (15 phút · 1 giờ · 4 giờ · 1 ngày): EMA 20/50/200, MACD, RSI, Stoch RSI, Bollinger %B, ADX/DMI, OBV, khối lượng; khung lớn nặng hơn.</li>
+   <li><b>Wyckoff</b> (1 giờ, 4 giờ): tìm cấu trúc phân phối (BC → AR → ST → UTAD → SOW → LPSY) hoặc tích lũy (SC → AR → ST → Spring → SOS → LPS).</li>
+   <li><b>Mô hình nến</b>: hơn 30 mô hình 1–5 nến, có xét xu hướng trước đó, độ mới và khối lượng.</li>
+   <li><b>Sổ lệnh & dòng tiền lớn</b>: mua/bán trong ±0.5/1/2%, tường lệnh, lệnh khớp lớn, CVD 4h/24h, thay đổi vị thế của top trader.</li>
+   <li><b>Điểm tổng hợp</b> = trung bình có trọng số các phần trên (xem "Bảng điểm" khi bấm vào một coin); <b>Hướng kỹ thuật</b> cho biết thị trường đang nghiêng LONG hay SHORT, độc lập với danh sách.</li>
+  </ol>
+  <div class="muted">Đây là công cụ hỗ trợ dựa trên quy tắc kinh nghiệm, không phải lời khuyên đầu tư. Dữ liệu sổ lệnh là ảnh chụp tại lúc quét.
+  Hãy dùng nút <b>Kiểm chứng</b> để đo tỉ lệ đúng thực tế của các kết luận trước khi dùng tiền thật.</div>
+ </details>
  <h2>Gợi ý <span class="muted" style="font-weight:500;font-size:13px">điểm ≥ {vs}, không có cờ đỏ{rr}</span></h2>
  <div class="picks" id="picks"></div>
  <section class="botsec" id="botsec">
@@ -568,7 +619,7 @@ def _r(v):
     return f'<b class="{"up" if v > 0 else "down" if v < 0 else ""}">{v:+.2f}R</b>'
 
 
-def review_section(mode, signals, buckets, min_score):
+def review_section(mode, signals, buckets, min_score, labels=None):
     import html as h
     from datetime import datetime
     info = report.MODE_INFO[mode]
@@ -590,6 +641,24 @@ def review_section(mode, signals, buckets, min_score):
            f"<th>{'Giảm' if short else 'Tăng'} mạnh nhất</th><th class='l'>Kế hoạch</th></tr></thead><tbody>{''.join(rows)}"
            f"</tbody></table></div></div>") if rows else \
         f"<div class='panel empty'>Chưa có tín hiệu ≥ {min_score:g} điểm đủ 4 giờ để kiểm chứng.</div>"
+    def stat_rows(lst):
+        return "".join(
+            f"<tr><td class='l'><b>{h.escape(str(b['label']))}</b></td><td>{b['n']}</td><td>{_f(b['avg_4h'], short=short)}</td>"
+            f"<td>{_f(b['avg_12h'], short=short)}</td><td>{_f(b['avg_24h'], short=short)}</td><td>{b['win_4h']}</td>"
+            f"<td>{b['win_12h']}</td><td><b>{b['win_24h']}</b></td><td>{_f(b['avg_adv'], short=short)}</td><td>{b['fill_rate']}</td>"
+            f"<td>{b['tp_rate']}</td><td>{b['sl_rate']}</td><td>{_r(b['avg_r'])}</td></tr>" for b in lst)
+
+    def stat_table(first, lst):
+        return (f"<div class='panel'><div class='wrap'><table><thead><tr><th class='l'>{first}</th><th>Mẫu</th><th>TB 4h</th>"
+                f"<th>TB 12h</th><th>TB 24h</th><th>% {g} 4h</th><th>% {g} 12h</th><th>% {g} 24h</th><th>TB ngược tối đa</th>"
+                f"<th>KH: khớp</th><th>KH: chạm TP</th><th>KH: dính SL</th><th>KH: TB R</th></tr></thead>"
+                f"<tbody>{stat_rows(lst)}</tbody></table></div></div>")
+
+    lt = ""
+    if labels:
+        lt = (f"<h2 style='font-size:15px'>Theo nhãn kết luận</h2><p class='muted'>Kết luận đáng tin khi nhãn mạnh "
+              f"(MẠNH, CÂN NHẮC) có % {g} và TB R cao hơn rõ rệt so với CHỜ XÁC NHẬN / KHÔNG. Cần đủ mẫu (vài chục trở lên) "
+              f"mới nên kết luận.</p>{stat_table('Kết luận lúc quét', labels)}")
     brows = "".join(
         f"<tr><td class='l'><b>{b['label']}</b></td><td>{b['n']}</td><td>{_f(b['avg_4h'], short=short)}</td>"
         f"<td>{_f(b['avg_12h'], short=short)}</td><td>{_f(b['avg_24h'], short=short)}</td><td>{b['win_4h']}</td>"
@@ -602,7 +671,8 @@ def review_section(mode, signals, buckets, min_score):
           f"</tbody></table></div></div>")
     return (f"<h2>{'🔻' if short else '🔺'} {h.escape(info['title'])}</h2>"
             f"<p class='muted big'>Bộ chấm điểm có giá trị khi nhóm điểm cao có <b>% {g}</b> cao hơn rõ rệt và "
-            f"<b>TB R</b> của kế hoạch dương.</p>{bt}<h2 style='font-size:15px'>Tín hiệu ≥ {min_score:g} điểm</h2>{sig}")
+            f"<b>TB R</b> của kế hoạch dương.</p><h2 style='font-size:15px'>Theo nhóm điểm tổng hợp</h2>{bt}{lt}"
+            f"<h2 style='font-size:15px'>Tín hiệu ≥ {min_score:g} điểm</h2>{sig}")
 
 
 def write_review_html(parts, path, ts, days):

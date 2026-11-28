@@ -180,7 +180,8 @@ def detect(kl, recent=3):
     (vd Búa xuất hiện sau nhịp tăng không phải Búa mà là Người treo cổ)."""
     res = []
     n = len(kl)
-    vol_avg = sum(k.get("v", 0) for k in kl[-21:-1]) / max(1, len(kl[-21:-1]))
+    base = kl[-21 - recent:-recent] if n > recent else []   # trung bình 20 nến TRƯỚC các nến đang xét
+    vol_avg = sum(k.get("v", 0) for k in base) / max(1, len(base))
     for ago in range(min(recent, n)):
         i = n - 1 - ago
         for key, vi, en, d, need, span in detect_at(kl, i):

@@ -14,6 +14,20 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
+### Tóm tắt tính năng (phiên bản 1.7.0)
+
+| Nhóm | Nội dung |
+|---|---|
+| Quét | 2 danh sách (SUY YẾU → short, SẮP TĂNG → long), tự quét mỗi 15 phút, cảnh báo âm thanh |
+| Dữ liệu | Funding, OI, long/short, taker, nến 15m/1h/4h/1d, sổ lệnh, lệnh khớp, OKX/Bybit, spot, thanh lý, tin niêm yết, Upbit, lịch mở khóa, BTC, Fear & Greed |
+| Phân tích | Chấm điểm bộ quét · đa khung (EMA, MACD, RSI, Stoch RSI, Bollinger, ADX, OBV) · Wyckoff · 30+ mô hình nến · sổ lệnh & dòng tiền lớn |
+| Kết luận | Điểm tổng hợp có **bảng điểm minh bạch** (giá trị gốc, điểm thuận hướng, trọng số, đóng góp) · nhãn MẠNH / CÂN NHẮC / CHỜ / KHÔNG · **Hướng kỹ thuật** LONG/SHORT |
+| Giao dịch | Kế hoạch vào lệnh (vùng vào, SL, TP1, TP2, R:R) · bot SHORT tự đặt lệnh (dry_run / testnet / live, quản lý rủi ro cứng) |
+| Kiểm chứng | Lợi nhuận sau 4h/12h/24h, tỉ lệ đúng theo **nhóm điểm** và theo **nhãn kết luận**, mô phỏng kế hoạch (khớp, TP, SL, R) |
+
+Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh & dòng tiền lớn · 1.7 giao diện mới (bảng điểm kết
+luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi.
+
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
 
@@ -292,11 +306,15 @@ khung lớn nặng hơn: 15m = 0.5, 1h = 1, 4h = 1.5, 1d = 2.
 
 **Xem trên trang:**
 - Cột **Kết luận** có nhãn màu, kèm pha Wyckoff nếu có.
-- **Bấm vào một dòng** để xem: dòng kết luận với các lý do; hàng ô số (Hướng kỹ thuật, Đồng thuận, Mô hình nến, Điểm
-  quét, Điểm tổng hợp); bảng **từng khung** (xu hướng, điểm khung, RSI, MACD, Stoch RSI, ADX, %B, 3 tín hiệu chính,
-  **các mô hình nến** ▲/▼ kèm nến nào); khung **Sổ lệnh & dòng tiền lớn** (bảng mua/bán theo dải, tường lệnh, lệnh lớn,
-  CVD, top trader); và khung **Wyckoff** (pha, các sự kiện với giá và số nến trước,
-  vùng hỗ trợ – kháng cự).
+- **Bấm vào một dòng** để xem chi tiết, chia 5 mục:
+  1. **Kết luận**: nhãn, hướng kỹ thuật, dòng tiền; **bảng điểm** (mỗi thành phần: giá trị gốc −100…+100, điểm thuận
+     hướng lệnh 0–100 có thanh màu, trọng số, điểm đóng góp; tổng = điểm tổng hợp) và danh sách lý do;
+  2. **Từng khung giờ & mô hình nến** (xu hướng, điểm khung, RSI, MACD, Stoch RSI, ADX, %B, 3 tín hiệu chính, mô hình nến);
+  3. **Wyckoff** (pha, các sự kiện với giá và số nến trước, vùng hỗ trợ – kháng cự);
+  4. **Sổ lệnh & dòng tiền lớn** (mua/bán theo dải, tường lệnh, lệnh lớn, CVD, top trader);
+  5. **Kế hoạch vào lệnh & dấu hiệu bộ quét**.
+- Phần **Phương pháp & cách đọc kết quả** (dưới Bối cảnh thị trường) tóm tắt cách phần mềm tính toán.
+- Trang **Kiểm chứng** có thêm bảng **Theo nhãn kết luận**: so tỉ lệ đúng của SHORT MẠNH / CÂN NHẮC / CHỜ / KHÔNG.
 
 Muốn tắt phần này: đặt `phan_tich: bat: false` (quay về chấm điểm như cũ).
 

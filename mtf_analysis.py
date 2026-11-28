@@ -55,8 +55,9 @@ def analyze_tf(kl, tf, P):
     trend = pts / n if n else 0
     out["trend"] = "TĂNG" if trend >= 0.6 else "GIẢM" if trend <= -0.6 else "ĐI NGANG"
     if trend:
-        desc = "EMA20>50>200, giá trên EMA20" if trend >= 1 else "EMA20<50<200, giá dưới EMA20" if trend <= -1 else \
-            ("nghiêng tăng" if trend > 0 else "nghiêng giảm")
+        chain = "50>200" if n == 3 else "50"  # thiếu EMA200 (chưa đủ 200 nến) thì không nhắc tới
+        desc = f"EMA20>{chain}, giá trên EMA20" if trend >= 1 else \
+            f"EMA20<{chain.replace('>', '<')}, giá dưới EMA20" if trend <= -1 else ("nghiêng tăng" if trend > 0 else "nghiêng giảm")
         add(1 if trend > 0 else -1, abs(trend), f"Xu hướng {out['trend'].lower()} ({desc})")
     # --- cắt EMA20 gần đây
     for i in range(1, 4):
@@ -153,7 +154,7 @@ def confluence(per_tf, weights):
     s = sum(weights.get(r["tf"], 0) * r["score"] for r in per_tf) / tw
     down = sum(1 for r in per_tf if r["score"] <= -0.2)
     up = sum(1 for r in per_tf if r["score"] >= 0.2)
-    return s * 100, down, up, len(per_tf)
+    return s * 100, down, up, sum(1 for r in per_tf if r["signals"] or r["trend"] != "không đủ dữ liệu")
 
 
 # ====================================================================== 3) Wyckoff
@@ -349,11 +350,18 @@ def conclude(mode, base_score, danger, per_tf, wy, P, of=None):
         wy_part = max(0.0, min(100.0, wy_part))
         wy_txt = wy["text"]
     w = P["trong_so_ket_luan"]
-    items = [(base_score, w["diem_quet"]), (mtf_part, w["da_khung"]), (wy_part, w["wyckoff"]),
-             (candle_part, w.get("mo_hinh_nen", 0))]
+    wy_raw = (wy["dir"] * wy["conf"] * 100) if wy else 0.0
+    comp = [("diem_quet", "Điểm bộ quét", base_score, base_score, w["diem_quet"]),
+            ("da_khung", "Đồng thuận đa khung", conf, mtf_part, w["da_khung"]),
+            ("wyckoff", "Wyckoff", wy_raw, wy_part, w["wyckoff"]),
+            ("mo_hinh_nen", "Mô hình nến", cb, candle_part, w.get("mo_hinh_nen", 0))]
     if of_part is not None:
-        items.append((of_part, w.get("so_lenh_dong_tien", 0)))
-    final = sum(v * k for v, k in items) / sum(k for _, k in items)
+        comp.append(("so_lenh_dong_tien", "Sổ lệnh & dòng tiền", ofb, of_part, w.get("so_lenh_dong_tien", 0)))
+    tw = sum(c[4] for c in comp)
+    final = sum(c[3] * c[4] for c in comp) / tw
+    # bảng điểm minh bạch: giá trị gốc, điểm thuận hướng lệnh (0..100), trọng số đã chuẩn hóa, điểm đóng góp
+    breakdown = [{"key": k, "name": nm, "raw": round(raw, 1), "part": round(part, 1), "weight": round(wt / tw, 4),
+                  "contrib": round(part * wt / tw, 2)} for k, nm, raw, part, wt in comp]
     side = "SHORT" if short else "LONG"
     agree = down if short else up
     reasons = [f"Đa khung: {agree}/{n} khung {'giảm' if short else 'tăng'} "
@@ -390,7 +398,8 @@ def conclude(mode, base_score, danger, per_tf, wy, P, of=None):
     return round(final, 1), label, reasons, {"confluence": conf, "mtf_part": mtf_part, "wy_part": wy_part,
                                              "candle_bias": cb, "candle_part": candle_part, "of_bias": ofb, "of_part": of_part,
                                              "direction": direction,
-                                             "direction_label": dir_label, "agree": agree, "n_tf": n}
+                                             "direction_label": dir_label, "agree": agree, "n_tf": n,
+                                             "breakdown": breakdown}
 
 
 def analyze(mode, klines_by_tf, base_score, danger, P, of=None):
