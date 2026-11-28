@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.13.0)
+### Tóm tắt tính năng (phiên bản 1.14.0)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -29,7 +29,7 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar.
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại).
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -322,8 +322,9 @@ khung lớn nặng hơn: 15m = 0.5, 1h = 1, 4h = 1.5, 1d = 2.
 - **Điểm tổng hợp** = 40% điểm bộ quét + 20% đồng thuận đa khung (theo hướng lệnh) + 15% Wyckoff + 10% mô hình nến
   + 15% sổ lệnh & dòng tiền.
   Trọng số chỉnh được trong `trong_so_ket_luan`.
-- Nếu **hướng kỹ thuật nghiêng mạnh về phía ngược lại** (ví dụ danh sách short nhưng hướng "Nghiêng mạnh LONG"),
-  nhãn bị hạ xuống tối đa **CHỜ XÁC NHẬN** – không được báo là tín hiệu đã xác nhận.
+- Nếu **hướng kỹ thuật nghiêng về phía ngược lại** (từ ±15, ví dụ danh sách sắp tăng nhưng hướng "Nghiêng SHORT"),
+  nhãn bị hạ xuống tối đa **CHỜ XÁC NHẬN** – không được báo là tín hiệu đã xác nhận. (Trước bản 1.14 chỉ hạ khi
+  nghiêng mạnh từ ±40, nên có thể ra "CÂN NHẮC LONG" trong khi xu hướng đang giảm.)
 - Nếu **dòng tiền nghiêng mạnh ngược chiều** (ví dụ SHORT MẠNH nhưng "Dòng tiền nghiêng mạnh MUA"), nhãn MẠNH bị hạ
   xuống **CÂN NHẮC**.
 - **Nhãn:**
@@ -450,6 +451,7 @@ Phải đạt **tất cả**:
 | R:R của kế hoạch đạt mức tối thiểu (`plan.min_rr`) | `can_rr_tot: true` |
 | Nến 1h **đã đóng** dưới đáy gần nhất (SHORT) / trên đỉnh gần nhất (LONG) | `cho_xac_nhan_nen_1h: true` |
 | Không ngược chiều BTC khi BTC biến động mạnh | `loc_btc: true` |
+| **Mọi lớp phân tích cùng chiều**: hướng kỹ thuật nghiêng đúng chiều (≥ 15 cho LONG, ≤ −15 cho SHORT), đồng thuận đa khung không ngược chiều, khung 4 giờ không ngược chiều, dòng tiền không nghiêng ngược | `yeu_cau_cung_huong: true` |
 | Chiều được báo | `huong: [short, long]` |
 
 Bấm vào một coin trong bảng: mục **1 · Kết luận** ghi rõ **✔ ĐÃ XÁC NHẬN** hoặc **"Chưa xác nhận: lý do"**
@@ -538,7 +540,7 @@ Lưu ý:
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 87 test:
+Bộ test có 91 test:
 - chấm điểm, đa khung, Wyckoff, mô hình nến, sổ lệnh & dòng tiền;
 - điều kiện xác nhận tín hiệu (mỗi điều kiện chặn riêng, LONG và SHORT, lọc BTC);
 - chống báo trùng (kể cả sau khi tắt/mở lại);

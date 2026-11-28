@@ -76,6 +76,23 @@ def check(row, side, B, ctx=None):
     bf = blocking_flags(row)
     if bf:
         return False, "cờ cảnh báo: " + "; ".join(bf)
+    if B.get("yeu_cau_cung_huong", True):
+        # mọi lớp phân tích phải cùng chiều với lệnh – không báo LONG khi kỹ thuật / dòng tiền đang nghiêng giảm
+        sg = 1 if side == "LONG" else -1
+        th = float(B.get("nguong_huong", 15))
+        hd = row.get("huong_diem")
+        if hd is None or hd * sg < th:
+            return False, (f"hướng kỹ thuật chưa cùng chiều {side} ({row.get('huong') or '–'}"
+                           + (f" {hd:+.0f}" if hd is not None else "") + ")")
+        dt = row.get("mtf_dong_thuan")
+        if dt is not None and dt * sg < 0:
+            return False, f"đồng thuận đa khung ngược chiều ({dt:+.0f})"
+        tf4 = next((t for t in row.get("_mtf") or [] if t.get("tf") == "4h"), None)
+        if tf4 and tf4.get("score", 0) * sg <= -0.3:
+            return False, f"khung 4 giờ đang ngược chiều ({tf4['score']:+.2f})"
+        fl = row.get("dong_tien_diem")
+        if fl is not None and fl * sg <= -th:
+            return False, f"dòng tiền ngược chiều ({row.get('dong_tien') or ''} {fl:+.0f})"
     pl = row.get("plan")
     if B.get("can_rr_tot", True) and not (pl and pl.get("good_rr")):
         return False, "R:R chưa đạt"

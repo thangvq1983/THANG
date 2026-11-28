@@ -180,5 +180,22 @@ class TestConclusion(unittest.TestCase):
         self.assertNotIn(res["label"], ("SHORT MẠNH", "CÂN NHẮC SHORT"))
 
 
+class NoContradiction(unittest.TestCase):
+    def test_long_label_never_with_short_lean(self):
+        """Điểm bộ quét cao nhưng xu hướng các khung đang GIẢM: không được ra nhãn LONG MẠNH / CÂN NHẮC LONG."""
+        for step in (-0.002, -0.004, -0.006):
+            d = trend(210, 100, step)
+            res = mt.analyze("pump", {"1h": d, "4h": d, "1d": d}, 95, False, dict(P, khung=["1h", "4h", "1d"]))
+            if res["parts"]["direction"] <= -P["nguong_huong"]:
+                self.assertNotIn(res["label"], ("LONG MẠNH", "CÂN NHẮC LONG"), (step, res["parts"]["direction"]))
+
+    def test_short_label_never_with_long_lean(self):
+        for step in (0.002, 0.004, 0.006):
+            u = trend(210, 100, step)
+            res = mt.analyze("short", {"1h": u, "4h": u, "1d": u}, 95, False, dict(P, khung=["1h", "4h", "1d"]))
+            if res["parts"]["direction"] >= P["nguong_huong"]:
+                self.assertNotIn(res["label"], ("SHORT MẠNH", "CÂN NHẮC SHORT"), (step, res["parts"]["direction"]))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -470,10 +470,19 @@ def gather_shared(client, cfg, store, tickers, meta):
     return shared
 
 
+def label_ok(r, mode):
+    """Nhãn kết luận phải là MẠNH / CÂN NHẮC đúng chiều của danh sách (không có nhãn = phân tích đa khung đang tắt)."""
+    kl = r.get("ket_luan")
+    if kl is None:
+        return True
+    side = "SHORT" if mode == "short" else "LONG"
+    return kl in (f"{side} MẠNH", f"CÂN NHẮC {side}")
+
+
 def build_verdict(results, cfg):
     th, n = cfg["report"]["verdict_score"], cfg["report"]["verdict_top"]
     need_rr = cfg.get("plan", {}).get("verdict_require_good_rr", True)
-    return {mode: [r for r in rows if r["score"] >= th and not r["danger"]
+    return {mode: [r for r in rows if r["score"] >= th and not r["danger"] and label_ok(r, mode)
                    and (not need_rr or (r.get("plan") and r["plan"]["good_rr"]))][:n]
             for mode, rows in results.items()}
 
@@ -521,7 +530,7 @@ def new_alerts(results, prev_above, cfg):
     for mode, rows in results.items():
         th = thresholds[mode]
         # cùng tiêu chí với phần GỢI Ý: đủ điểm, không cờ đỏ, (và R:R đạt nếu cấu hình yêu cầu)
-        above = {r["symbol"] for r in rows if r["score"] >= th and not r["danger"]
+        above = {r["symbol"] for r in rows if r["score"] >= th and not r["danger"] and label_ok(r, mode)
                  and (not need_rr or (r.get("plan") and r["plan"]["good_rr"]))}
         prev = prev_above.get(mode)
         new = [r for r in rows if r["symbol"] in above and (prev is None or r["symbol"] not in prev)]

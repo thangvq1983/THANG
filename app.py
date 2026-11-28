@@ -160,7 +160,7 @@ def _run_job(kind):
                     if pl:
                         body += f" · vào {pl['entry']:.6g}, SL {pl['sl']:.6g}, TP1 {pl['tp1']:.6g}"
                     S.alerts.append({"id": S.alert_id, "ts": int(time.time() * 1000),
-                                     "title": f"Đáng cân nhắc {side}: {r['symbol']}", "body": body})
+                                     "title": f"Theo dõi {side}: {r['symbol']} (chưa xác nhận – chưa vào lệnh)", "body": body})
             if new and cfg["watch"].get("beep", True):
                 try:
                     import winsound

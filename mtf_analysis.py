@@ -375,7 +375,9 @@ def conclude(mode, base_score, danger, per_tf, wy, P, of=None):
         reasons.append(f"Sổ lệnh & dòng tiền lớn: {of['label']} ({ofb:+.0f})")
     reasons.append(f"Hướng kỹ thuật: {dir_label} ({direction:+.0f})")
     reasons.append(f"Điểm bộ quét {base_score:.0f}")
-    against = (direction >= P.get("nguong_huong_manh", 40)) if short else (direction <= -P.get("nguong_huong_manh", 40))
+    # hướng kỹ thuật nghiêng ngược chiều lệnh (từ ngưỡng "nghiêng", mặc định 15) -> không cho nhãn MẠNH / CÂN NHẮC
+    opp = P.get("nguong_huong", 15)
+    against = (direction >= opp) if short else (direction <= -opp)
     if danger:
         final = min(final, 30.0)
         label = f"KHÔNG {side}"
