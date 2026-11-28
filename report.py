@@ -26,6 +26,8 @@ COLUMNS = [
     ("rank", "#", lambda v: str(v)),
     ("symbol", "Coin", lambda v: v),
     ("score", "Điểm", lambda v: f"{v:.0f}"),
+    ("ket_luan", "Kết luận", lambda v: v),
+    ("score_goc", "Điểm quét", lambda v: f"{v:.0f}"),
     ("change_24h", "Giá 24h", lambda v: f"{v:+.1f}%"),
     ("price_chg_4h", "Giá 4h", lambda v: f"{v:+.1f}%"),
     ("price", "Giá", lambda v: f"{v:.6g}"),
@@ -51,7 +53,7 @@ COLUMNS = [
     ("plan_rr", "R:R", lambda v: f"{v:.1f}"),
 ]
 # cột hiển thị trên màn hình (gọn hơn HTML)
-CONSOLE_KEYS = ["rank", "symbol", "score", "change_24h", "price_chg_4h", "price", "funding_pct", "oi_chg_4h",
+CONSOLE_KEYS = ["rank", "symbol", "score", "ket_luan", "change_24h", "price_chg_4h", "price", "funding_pct", "oi_chg_4h",
                 "oi_chg_24h", "ls_global", "ls_top", "rsi_1h", "rsi_4h", "dist_from_high_pct", "quote_volume_24h",
                 "other_f8_avg", "oi_mcap_pct"]
 
@@ -184,12 +186,14 @@ def write_csv(rows, path):
                                           "oi_chg_8h", "long_pct_global", "taker_last", "bb_rank_1h", "bb_rank_4h",
                                           "okx_f8", "bybit_f8", "basis_pct", "mcap_usd", "spot_taker_prev",
                                           "spot_taker_recent", "liq_long_usd", "liq_short_usd",
-                                          "plan_tp2", "plan_text", "flags", "explanation"]
+                                          "plan_tp2", "plan_text", "mtf_dong_thuan", "wyckoff", "ket_luan_ly_do",
+                                          "flags", "explanation"]
     heads = [h for _, h, _ in COLUMNS] + ["Funding quy 8h %", "Chu kỳ funding (h)", "Giá 8h %",
                                           "OI 8h %", "% tài khoản long", "Taker buy/sell", "Hạng độ rộng BB 1h %",
                                           "Hạng độ rộng BB 4h %", "Funding OKX %/8h", "Funding Bybit %/8h",
                                           "Basis %", "Vốn hóa lưu hành USD", "Spot taker trước", "Spot taker gần đây",
                                           "Long bị thanh lý USD", "Short bị thanh lý USD", "TP2", "Kế hoạch",
+                                          "Đồng thuận đa khung", "Wyckoff", "Lý do kết luận",
                                           "Cờ cảnh báo", "Giải thích"]
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
@@ -198,8 +202,8 @@ def write_csv(rows, path):
             out = []
             for k in keys:
                 v = r.get(k)
-                if k == "flags":
-                    v = " | ".join(v)
+                if k in ("flags", "ket_luan_ly_do"):
+                    v = " | ".join(v or [])
                 elif isinstance(v, float):
                     v = round(v, 6)
                 out.append("" if v is None else v)

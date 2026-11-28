@@ -15,7 +15,8 @@ ROW_KEYS = ["rank", "symbol", "score", "danger", "price", "change_24h", "price_c
             "funding_8h_pct", "funding_interval_h", "other_f8_avg", "okx_f8", "bybit_f8", "oi_chg_4h", "oi_chg_8h",
             "oi_chg_24h", "ls_global", "long_pct_global", "ls_top", "rsi_1h", "rsi_4h", "dist_from_high_pct",
             "quote_volume_24h", "vol_vs_avg20_1h", "days_listed", "basis_pct", "oi_mcap_pct", "spot_vs_fut_vol",
-            "ob_imbalance", "liq_long_usd", "liq_short_usd", "liq_window_min", "taker_last", "explanation"]
+            "ob_imbalance", "liq_long_usd", "liq_short_usd", "liq_window_min", "taker_last", "explanation",
+            "score_goc", "ket_luan", "mtf_dong_thuan", "wyckoff"]
 PLAN_KEYS = ["side", "entry_lo", "entry_hi", "entry", "sl", "tp1", "tp2", "rr1", "rr2", "sl_pct", "in_zone",
              "good_rr", "basis"]
 
@@ -50,6 +51,9 @@ def row_payload(r, cfg):
     pl = r.get("plan")
     d["plan"] = {k: _clean(pl.get(k)) for k in PLAN_KEYS} if pl else None
     d["plan_text"] = r.get("plan_text")
+    d["ly_do"] = list(r.get("ket_luan_ly_do") or [])
+    d["mtf"] = r.get("_mtf") or []
+    d["wy"] = r.get("_wyckoff")
     return d
 
 
@@ -233,10 +237,10 @@ function renderPicks(){
     const rows=syms.map(s=>sec.rows.find(r=>r.symbol===s)).filter(Boolean);
     const items=rows.map(r=>`<div class="pick">
       <div class="ph"><a class="sym" href="${bnLink(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a>
-        <span class="score ${r.level}">${Math.round(r.score)}</span><span class="num">${fp(r.price)}</span>
+        <span class="score ${r.level}">${Math.round(r.score)}</span>${klBadge(r.ket_luan)}<span class="num">${fp(r.price)}</span>
         <span class="muted">24h</span> ${pc(r.change_24h)} <span class="muted">4h</span> ${pc(r.price_chg_4h)}</div>
       ${planGrid(r.plan)}
-      <ul class="why">${r.plus.slice(0,3).map(x=>`<li>${esc(x[1])}</li>`).join('')}</ul></div>`).join('');
+      <ul class="why">${(r.ly_do.length?r.ly_do.slice(0,2):[]).concat(r.plus.slice(0,3).map(x=>x[1])).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
     out.push(`<div class="pcol ${cls}"><h3>${label}<span style="font-size:12px;font-weight:600">${rows.length} coin</span></h3>
       ${items||'<div class="empty">Không có coin nào đủ điều kiện ở lượt quét này.</div>'}</div>`);
   }
@@ -248,7 +252,8 @@ const COLS=[
  {k:'rank',h:'#',l:1,v:r=>r.rank,f:r=>r.rank},
  {k:'symbol',h:'Coin',l:1,v:r=>r.symbol,f:r=>`<span class="symc">${esc(r.symbol)}</span>${r.flags.length?`<span class="flagn" title="${esc(r.flags.join(' | '))}">⚠ ${r.flags.length}</span>`:''}
    <span class="sub">${r.days_listed!=null?Math.round(r.days_listed)+' ngày':''}</span>`},
- {k:'score',h:'Điểm',v:r=>r.score,f:r=>`<span class="sbar"><i><b style="width:${Math.min(100,r.score)}%"></b></i><b>${Math.round(r.score)}</b></span>`},
+ {k:'score',h:'Điểm tổng hợp',v:r=>r.score,f:r=>`<span class="sbar"><i><b style="width:${Math.min(100,r.score)}%"></b></i><b>${Math.round(r.score)}</b></span>${r.score_goc!=null?`<span class="sub">quét ${Math.round(r.score_goc)} · đa khung ${r.mtf_dong_thuan>0?'+':''}${r.mtf_dong_thuan??'–'}</span>`:''}`},
+ {k:'ket_luan',h:'Kết luận',l:1,v:r=>r.score,f:r=>klBadge(r.ket_luan)+(r.wy?`<span class="sub">Wyckoff ${r.wy.kind==='phan_phoi'?'phân phối':'tích lũy'} pha ${r.wy.phase}</span>`:'')},
  {k:'change_24h',h:'Giá · 24h · 4h',v:r=>r.change_24h,f:r=>`${fp(r.price)}<span class="sub">${pc(r.change_24h)} · ${pc(r.price_chg_4h)}</span>`},
  {k:'funding_8h_pct',h:'Funding /8h',v:r=>r.funding_8h_pct,f:r=>`${r.funding_8h_pct==null?'–':pc(r.funding_8h_pct,3)}<span class="sub">sàn khác ${r.other_f8_avg==null?'–':r.other_f8_avg.toFixed(3)+'%'}</span>`},
  {k:'oi_chg_4h',h:'OI 4h · 24h',v:r=>r.oi_chg_4h,f:r=>`${pc(r.oi_chg_4h)}<span class="sub">${pc(r.oi_chg_24h,1,false)}</span>`},
@@ -258,6 +263,24 @@ const COLS=[
  {k:'quote_volume_24h',h:'KL 24h',v:r=>r.quote_volume_24h,f:r=>`${usd(r.quote_volume_24h)}<span class="sub">${r.vol_vs_avg20_1h==null?'':'x'+r.vol_vs_avg20_1h.toFixed(1)+' TB20'}</span>`},
  {k:'plan',h:'Kế hoạch (vào · SL · TP1)',v:r=>r.plan?r.plan.rr1:-1,f:r=>planCell(r.plan)},
 ];
+function klBadge(t){ if(!t) return ''; const c=t.includes('MẠNH')?'b-up':t.includes('CÂN NHẮC')?'b-acc':t.startsWith('CHỜ')?'b-warn':'b-down';
+  return ` <span class="badge ${c}">${esc(t)}</span>`; }
+function mtfBlock(r){
+  if(!r.mtf.length && !r.wy) return '';
+  const tfn={'15m':'15 phút','1h':'1 giờ','4h':'4 giờ','1d':'1 ngày'};
+  const rows=r.mtf.map(t=>{const m=t.metrics||{}; const sc=t.score;
+    const top=t.signals.slice(0,3).map(s=>`<span class="${s[0]>0?'up':'down'}">${s[0]>0?'▲':'▼'}</span> ${esc(s[2])}`).join('<br>');
+    return `<tr><td class="l"><b>${tfn[t.tf]||t.tf}</b></td><td class="l">${esc(t.trend)}</td><td class="${sc>0.05?'up':sc<-0.05?'down':''}"><b>${sc>0?'+':''}${sc.toFixed(2)}</b></td>
+      <td>${m.rsi!=null?m.rsi.toFixed(0):'–'}</td><td class="${(m.macd_hist||0)>0?'up':'down'}">${m.macd_hist==null?'–':(m.macd_hist>0?'+':'−')}</td>
+      <td>${m.stoch_k!=null?m.stoch_k.toFixed(0):'–'}</td><td>${m.adx!=null?m.adx.toFixed(0):'–'}</td><td>${m.percent_b!=null?m.percent_b.toFixed(2):'–'}</td>
+      <td class="l" style="white-space:normal;min-width:260px">${top||'<span class="muted">không có tín hiệu</span>'}</td></tr>`;}).join('');
+  const wy=r.wy?`<div class="ptext" style="background:var(--soft);color:var(--fg);margin-top:8px"><b>${esc(r.wy.text)}</b>
+     <div class="muted" style="font-weight:400">Vùng giá: hỗ trợ ${fp(r.wy.support)} – kháng cự ${fp(r.wy.resistance)}</div>
+     <ol style="margin:4px 0 0;padding-left:18px;font-weight:400">${r.wy.events.map(e=>`<li><b>${esc(e[0])}</b> ${fp(e[1])} – ${esc(e[2])} <span class="muted">(${e[3]} nến trước)</span></li>`).join('')}</ol></div>`:
+     '<div class="muted" style="margin-top:6px;font-size:12.5px">Wyckoff: chưa thấy cấu trúc tích lũy/phân phối rõ ràng.</div>';
+  return `<div style="margin-top:10px"><div class="ptext" style="margin-bottom:6px">Kết luận: ${esc(r.ket_luan||'')} – ${esc(r.ly_do.join(' · '))}</div>
+    <div class="wrap"><table><thead><tr><th class="l">Khung</th><th class="l">Xu hướng</th><th>Điểm khung</th><th>RSI</th><th>MACD</th><th>Stoch RSI</th><th>ADX</th><th>%B</th><th class="l">Tín hiệu chính</th></tr></thead><tbody>${rows}</tbody></table></div>${wy}</div>`;
+}
 function rsi(v){ if(v==null) return '–'; const c=v>=75?'down':v<=30?'up':''; return `<span class="${c}">${Math.round(v)}</span>`; }
 function planCell(p){ if(!p) return '<span class="muted">–</span>';
   return `${p.in_zone?'<span class="badge b-acc">ngay</span> ':''}${fp(p.entry)}<span class="sub"><span class="down">SL ${fp(p.sl)}</span> · <span class="up">TP ${fp(p.tp1)}</span> · R:R <b class="${p.good_rr?'up':'down'}">${n(p.rr1,1)}</b></span>`; }
@@ -275,7 +298,7 @@ function detail(r){
     ['KL spot / futures',r.spot_vs_fut_vol==null?'–':(r.spot_vs_fut_vol*100).toFixed(0)+'%'],
     ['Sổ lệnh ±2%',r.ob_imbalance==null?'–':(r.ob_imbalance>0?'nghiêng bán ':'nghiêng mua ')+Math.abs(r.ob_imbalance*100).toFixed(0)+'%'],
     ['Thanh lý long / short',r.liq_long_usd==null?'–':`${usd(r.liq_long_usd)} / ${usd(r.liq_short_usd)} (${Math.round(r.liq_window_min||0)} phút)`]];
-  return `<tr class="det"><td colspan="${COLS.length}"><div class="dgrid">
+  return `<tr class="det"><td colspan="${COLS.length}">${mtfBlock(r)}<div class="dgrid" style="margin-top:12px">
     <div>${r.plan_text?`<div class="ptext">Kế hoạch ${esc(r.plan_text)}</div>`:''}<div class="chips">${chips||'<span class="muted">Chưa thấy dấu hiệu rõ ràng</span>'}</div></div>
     <div><dl class="kv">${kv.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <div style="margin-top:8px"><a href="${bnLink(r.symbol)}" target="_blank" rel="noopener">Mở ${esc(r.symbol)} trên Binance ↗</a></div></div>

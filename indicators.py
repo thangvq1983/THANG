@@ -145,3 +145,115 @@ def percentile_rank(values, v):
     if not values:
         return None
     return sum(1 for x in values if x < v) / len(values) * 100
+
+
+# ====================================================================== chỉ báo cho phân tích đa khung
+def ema(vals, n):
+    """EMA cùng độ dài với vals (None cho các phần tử đầu chưa đủ n giá trị)."""
+    out = [None] * len(vals)
+    if len(vals) < n:
+        return out
+    k = 2 / (n + 1)
+    e = sum(vals[:n]) / n
+    out[n - 1] = e
+    for i in range(n, len(vals)):
+        e = vals[i] * k + e * (1 - k)
+        out[i] = e
+    return out
+
+
+def macd(closes, fast=12, slow=26, signal=9):
+    """Trả về (macd_line, signal_line, histogram) cùng độ dài, None khi chưa đủ dữ liệu."""
+    ef, es = ema(closes, fast), ema(closes, slow)
+    line = [a - b if a is not None and b is not None else None for a, b in zip(ef, es)]
+    valid = [x for x in line if x is not None]
+    sig_v = ema(valid, signal)
+    sig = [None] * (len(line) - len(valid)) + sig_v
+    hist = [a - b if a is not None and b is not None else None for a, b in zip(line, sig)]
+    return line, sig, hist
+
+
+def stoch_rsi(closes, rsi_n=14, stoch_n=14, k_n=3, d_n=3):
+    """Stochastic RSI: (%K, %D) thang 0-100."""
+    r = rsi(closes, rsi_n)
+    raw = [None] * len(r)
+    for i in range(len(r)):
+        win = [x for x in r[max(0, i - stoch_n + 1):i + 1] if x is not None]
+        if r[i] is None or len(win) < stoch_n:
+            continue
+        lo, hi = min(win), max(win)
+        raw[i] = 50.0 if hi == lo else (r[i] - lo) / (hi - lo) * 100
+
+    def sma(vals, n):
+        out = [None] * len(vals)
+        for i in range(len(vals)):
+            w = vals[max(0, i - n + 1):i + 1]
+            if len(w) == n and all(x is not None for x in w):
+                out[i] = sum(w) / n
+        return out
+    k = sma(raw, k_n)
+    return k, sma(k, d_n)
+
+
+def adx(highs, lows, closes, n=14):
+    """ADX kiểu Wilder: (adx, +DI, -DI)."""
+    L = len(closes)
+    out_adx, out_p, out_m = [None] * L, [None] * L, [None] * L
+    if L < 2 * n + 1:
+        return out_adx, out_p, out_m
+    tr, pdm, mdm = [], [], []
+    for i in range(1, L):
+        up, dn = highs[i] - highs[i - 1], lows[i - 1] - lows[i]
+        pdm.append(up if up > dn and up > 0 else 0.0)
+        mdm.append(dn if dn > up and dn > 0 else 0.0)
+        tr.append(max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1])))
+    atr_, p_, m_ = sum(tr[:n]), sum(pdm[:n]), sum(mdm[:n])
+    dxs = []
+    for i in range(n, len(tr) + 1):
+        if i > n:
+            atr_ = atr_ - atr_ / n + tr[i - 1]
+            p_ = p_ - p_ / n + pdm[i - 1]
+            m_ = m_ - m_ / n + mdm[i - 1]
+        pdi = 100 * p_ / atr_ if atr_ else 0.0
+        mdi = 100 * m_ / atr_ if atr_ else 0.0
+        dx = 100 * abs(pdi - mdi) / (pdi + mdi) if pdi + mdi else 0.0
+        dxs.append(dx)
+        idx = i  # vị trí trong mảng gốc
+        out_p[idx], out_m[idx] = pdi, mdi
+        if len(dxs) == n:
+            a = sum(dxs) / n
+            out_adx[idx] = a
+        elif len(dxs) > n:
+            a = (a * (n - 1) + dx) / n
+            out_adx[idx] = a
+    return out_adx, out_p, out_m
+
+
+def obv(closes, volumes):
+    out = [0.0] * len(closes)
+    for i in range(1, len(closes)):
+        out[i] = out[i - 1] + (volumes[i] if closes[i] > closes[i - 1] else -volumes[i] if closes[i] < closes[i - 1] else 0)
+    return out
+
+
+def percent_b(closes, n=20, k=2.0):
+    """%B của dải Bollinger: 1 = chạm dải trên, 0 = chạm dải dưới."""
+    out = [None] * len(closes)
+    for i in range(n - 1, len(closes)):
+        w = closes[i - n + 1:i + 1]
+        m = sum(w) / n
+        sd = (sum((x - m) ** 2 for x in w) / n) ** 0.5
+        out[i] = 0.5 if sd == 0 else (closes[i] - (m - k * sd)) / (2 * k * sd)
+    return out
+
+
+def slope_pct(vals, n):
+    """% thay đổi trung bình mỗi nến của n giá trị cuối (dùng hồi quy tuyến tính đơn giản)."""
+    v = [x for x in vals[-n:] if x is not None]
+    if len(v) < 3:
+        return None
+    xs = list(range(len(v)))
+    mx, my = sum(xs) / len(xs), sum(v) / len(v)
+    den = sum((x - mx) ** 2 for x in xs)
+    b = sum((x - mx) * (y - my) for x, y in zip(xs, v)) / den if den else 0
+    return b / abs(my) * 100 if my else None

@@ -198,6 +198,62 @@ nhóm điểm cao có tỷ lệ giảm giá cao hơn rõ rệt và mức thay đ
 mẫu (nên ≥ 30 mẫu mỗi nhóm – tức là chạy `--watch` ít nhất vài tuần). Khi `--watch`, một coin chỉ được tính
 1 lần trong mỗi 12 giờ (`dedupe_hours`) để không đếm trùng.
 
+## 4b. Phân tích đa khung + nhiều chỉ số + Wyckoff → KẾT LUẬN (mục `phan_tich:` trong config)
+
+Sau khi bộ quét chấm điểm, mỗi coin trong hai danh sách được phân tích thêm theo 3 lớp.
+
+**1. Bốn khung giờ:** 15 phút, 1 giờ, 4 giờ, 1 ngày (mỗi khung 210 nến). Trên mỗi khung, phần mềm đọc các tín hiệu
+sau; mỗi tín hiệu có hướng (▲ tăng / ▼ giảm) và độ mạnh:
+
+| Chỉ số | Tín hiệu |
+|---|---|
+| EMA 20/50/200 | xu hướng tăng/giảm/đi ngang; giá vừa cắt lên/xuống EMA20 |
+| MACD (12,26,9) | cắt lên/xuống đường tín hiệu; histogram mạnh lên/yếu đi |
+| RSI 14 | quá mua (≥ 70) / quá bán (≤ 30); phân kỳ giảm / phân kỳ tăng |
+| Stochastic RSI | cắt xuống từ vùng quá mua / cắt lên từ vùng quá bán |
+| Bollinger %B | vượt dải trên rồi quay vào (dễ đảo chiều giảm) và ngược lại |
+| ADX/DMI 14 | ADX ≥ 25: có xu hướng; −DI > +DI là giảm, ngược lại là tăng |
+| OBV | OBV giảm khi giá tăng (phân phối ngầm) và ngược lại |
+| Khối lượng | nến cuối ≥ 2 lần trung bình 20 nến (nến đỏ/xanh) |
+
+→ Mỗi khung có **điểm từ −1 đến +1**. **Đồng thuận đa khung** là trung bình có trọng số các khung (−100…+100);
+khung lớn nặng hơn: 15m = 0.5, 1h = 1, 4h = 1.5, 1d = 2.
+
+**2. Mô hình Wyckoff** (khung 1h và 4h, vùng 60 nến):
+- **Phân phối** (sau xu hướng tăng ≥ 15%) → có lợi cho short:
+  - **BC**: đỉnh cao trào mua, khối lượng ≥ 1.5 lần trung bình;
+  - **AR**: phản ứng giảm, tạo hỗ trợ;
+  - **ST**: kiểm tra lại đỉnh với khối lượng thấp hơn;
+  - **UTAD**: bẫy tăng giá, vượt đỉnh rồi rơi lại;
+  - **SOW**: đóng cửa dưới hỗ trợ;
+  - **LPSY**: hồi lên hỗ trợ cũ thất bại.
+- **Tích lũy** (sau xu hướng giảm) → có lợi cho long: **SC → AR → ST → Spring → SOS → LPS**.
+- **Pha:** A (dừng xu hướng cũ), B (xây vùng giá), **C (bẫy giá)**, **D (xu hướng mới bắt đầu)**, E (đã chạy).
+  Điểm cao nhất ở **pha C và D**.
+- Chỉ báo cáo khi có **≥ 3 sự kiện** và **độ tin cậy ≥ 50%**. Đây là **quy tắc gần đúng**; người phân tích
+  có kinh nghiệm có thể đọc khác. Thử trên 150–300 chuỗi giá ngẫu nhiên, bộ nhận diện báo nhầm ≤ 2%.
+
+**3. Kết luận cuối cùng:**
+- **Điểm tổng hợp** = 50% điểm bộ quét + 30% đồng thuận đa khung (theo hướng lệnh) + 20% Wyckoff. Trọng số chỉnh
+  được trong `trong_so_ket_luan`.
+- **Nhãn:**
+  - **SHORT MẠNH / LONG MẠNH**: điểm ≥ 70 và ≥ 2 khung đồng thuận;
+  - **CÂN NHẮC**: điểm ≥ 55;
+  - **CHỜ XÁC NHẬN**: điểm ≥ 40;
+  - **KHÔNG SHORT / KHÔNG LONG**: điểm thấp hơn, hoặc có cờ đỏ.
+- **Điểm tổng hợp thay cho điểm cũ** ở phần Gợi ý, cảnh báo, bot (bot chỉ vào lệnh khi kết luận thuộc
+  `bot.yeu_cau_ket_luan`, mặc định SHORT MẠNH hoặc CÂN NHẮC SHORT) và phần **Kiểm chứng**. Nhờ đó bạn đo được
+  kết luận mới có đúng hay không.
+- Điểm cũ vẫn hiển thị dưới dạng "quét …".
+
+**Xem trên trang:**
+- Cột **Kết luận** có nhãn màu, kèm pha Wyckoff nếu có.
+- **Bấm vào một dòng** để xem: dòng kết luận với các lý do; bảng **từng khung** (xu hướng, điểm khung, RSI, MACD,
+  Stoch RSI, ADX, %B, 3 tín hiệu chính); và khung **Wyckoff** (pha, các sự kiện với giá và số nến trước,
+  vùng hỗ trợ – kháng cự).
+
+Muốn tắt phần này: đặt `phan_tich: bat: false` (quay về chấm điểm như cũ).
+
 ## 5. Nguồn dữ liệu bổ sung (mục `extras:` trong config)
 
 Ngoài chỉ số futures của Binance, công cụ lấy thêm các nguồn sau. Các nguồn này cho **điểm cộng thêm**
@@ -484,7 +540,7 @@ Chạy bằng dòng lệnh vẫn được: `python bot.py chay --xac-nhan-tien-t
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 57 test:
+Bộ test có 72 test:
 - **Test đơn vị:** làm tròn giá/khối lượng; tính khối lượng theo rủi ro (không bao giờ vượt mức rủi ro); SL/TP;
   điều kiện vào lệnh; giới hạn và lỗ ngày; chế độ live bị chặn khi thiếu xác nhận; danh sách trắng endpoint;
   chữ ký HMAC (đối chiếu ví dụ trong tài liệu Binance); không lộ khoá.
@@ -511,6 +567,7 @@ Bộ test có 57 test:
 | `scoring.py` | Tính chỉ số, chấm điểm suy yếu (`score_short`) và sắp tăng (`score_pump`), câu giải thích |
 | `indicators.py` | RSI, phân kỳ, râu nến, phá đáy, độ rộng Bollinger |
 | `trade_plan.py` | Kế hoạch vào lệnh (vùng vào, SL, TP) và mô phỏng kiểm chứng |
+| `mtf_analysis.py` | Phân tích đa khung, nhiều chỉ số, Wyckoff và kết luận cuối cùng |
 | `bot.py` | Bot đặt lệnh SHORT: chạy, đồng bộ, đóng tất cả, báo cáo |
 | `bot_core.py` | Tính toán của bot: làm tròn, khối lượng, SL/TP, điều kiện vào lệnh, giới hạn rủi ro |
 | `trader_client.py` | Client có ký cho đặt lệnh (danh sách trắng endpoint, đồng bộ giờ) |

@@ -217,6 +217,32 @@ plan:
   verdict_require_good_rr: true   # phần GỢI Ý chỉ liệt kê coin có R:R đạt min_rr
 
 # ==========================================================================
+#  PHÂN TÍCH ĐA KHUNG + NHIỀU CHỈ SỐ + WYCKOFF -> KẾT LUẬN CUỐI CÙNG
+#  Điểm tổng hợp = trọng số x (điểm bộ quét, đồng thuận đa khung, Wyckoff). Điểm tổng hợp thay cho điểm cũ
+#  ở phần Gợi ý, cảnh báo, bot và kiểm chứng (điểm cũ vẫn lưu là "điểm quét").
+# ==========================================================================
+phan_tich:
+  bat: true
+  khung: [15m, 1h, 4h, 1d]        # các khung giờ phân tích
+  so_nen: 210                     # số nến mỗi khung (cần >= 200 để tính EMA200)
+  trong_so_khung: {15m: 0.5, 1h: 1.0, 4h: 1.5, 1d: 2.0}   # khung lớn quan trọng hơn
+  wyckoff_khung: [1h, 4h]         # khung tìm cấu trúc Wyckoff
+  trong_so_ket_luan: {diem_quet: 0.5, da_khung: 0.3, wyckoff: 0.2}
+  nguong_manh: 70                 # >= 70 và >= 2 khung đồng thuận -> SHORT MẠNH / LONG MẠNH
+  nguong_can_nhac: 55             # >= 55 -> CÂN NHẮC SHORT / LONG
+  nguong_cho: 40                  # >= 40 -> CHỜ XÁC NHẬN; thấp hơn -> KHÔNG SHORT / LONG
+  rsi_qua_mua: 70
+  rsi_qua_ban: 30
+  adx_xu_huong: 25                # ADX >= 25 coi là có xu hướng
+  chuan_hoa: 2.5                  # độ "nhạy" khi quy đổi tổng tín hiệu một khung về [-1, 1]
+  wy_vung: 60                     # số nến của vùng giá Wyckoff
+  wy_truoc: 60                    # số nến trước vùng để xác định xu hướng cũ
+  wy_tang_truoc_pct: 15           # xu hướng cũ phải tăng (hoặc giảm) ít nhất 15%
+  wy_ar_toi_da: 20                # AR phải xuất hiện trong 20 nến sau BC/SC
+  wy_bien_do_toi_thieu_pct: 4     # vùng giá rộng ít nhất 4%
+  wy_tin_cay_toi_thieu: 0.5       # chỉ báo cấu trúc Wyckoff khi độ tin cậy >= 50% và có >= 3 sự kiện
+
+# ==========================================================================
 #  BOT TỰ ĐẶT LỆNH SHORT (bot.py) – đọc kỹ README phần "Bot đặt lệnh" trước khi dùng
 # ==========================================================================
 bot:
@@ -229,7 +255,8 @@ bot:
   recv_window_ms: 5000
 
   # ---- Điều kiện vào lệnh
-  nguong_diem: 70                 # chỉ xét coin có điểm suy yếu >= ngưỡng này (và không có cờ cảnh báo)
+  nguong_diem: 70                 # chỉ xét coin có điểm TỔNG HỢP >= ngưỡng này (và không có cờ cảnh báo)
+  yeu_cau_ket_luan: [SHORT MẠNH, CÂN NHẮC SHORT]   # chỉ vào lệnh khi kết luận đa khung + Wyckoff là một trong các nhãn này ([] = bỏ qua)
   cho_xac_nhan_pha_day: true      # chỉ vào khi nến 1h ĐÃ ĐÓNG dưới đáy gần nhất
   cam_vao_lai_sau_sl_gio: 12      # không vào lại coin vừa bị cắt lỗ trong N giờ
 

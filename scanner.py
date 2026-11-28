@@ -30,6 +30,7 @@ sys.path.insert(0, BASE_DIR)
 import extra_sources as xs  # noqa: E402
 import report  # noqa: E402
 import report_html  # noqa: E402
+import mtf_analysis as mtf  # noqa: E402
 import scoring  # noqa: E402
 import trade_plan  # noqa: E402
 from binance_client import BinanceError, BinanceFutures, GeoBlockedError  # noqa: E402
@@ -210,8 +211,8 @@ def pump_candidates(client, tickers, meta, cfg):
 
 
 # ------------------------------------------------------------------ BƯỚC 2: dữ liệu chi tiết
-def fetch_symbol(client, sym, ticker, premium, interval_h, onboard_ms, shared=None, info=None):
-    raw = fetch_core(client, sym, ticker, premium, interval_h, onboard_ms)
+def fetch_symbol(client, sym, ticker, premium, interval_h, onboard_ms, shared=None, info=None, n_kl=100, extra_tfs=()):
+    raw = fetch_core(client, sym, ticker, premium, interval_h, onboard_ms, n_kl, extra_tfs)
     if shared is None:
         return raw
     raw.update(base=info["base"], norm_base=info["norm_base"])
@@ -232,8 +233,8 @@ def fetch_symbol(client, sym, ticker, premium, interval_h, onboard_ms, shared=No
     return raw
 
 
-def fetch_core(client, sym, ticker, premium, interval_h, onboard_ms):
-    return {
+def fetch_core(client, sym, ticker, premium, interval_h, onboard_ms, n_kl=100, extra_tfs=()):
+    raw = {
         "ticker": ticker,
         "premium": premium,
         "funding_interval_h": interval_h,
@@ -244,18 +245,59 @@ def fetch_core(client, sym, ticker, premium, interval_h, onboard_ms):
         "global_ls": client.global_long_short(sym, "1h", 30),
         "top_ls": client.top_long_short_position(sym, "1h", 30),
         "taker": client.taker_ratio(sym, "1h", 30),
-        "k1h": client.klines(sym, "1h", 100),
-        "k4h": client.klines(sym, "4h", 100),
+        "k1h": client.klines(sym, "1h", n_kl),
+        "k4h": client.klines(sym, "4h", n_kl),
     }
+    for tf in extra_tfs:  # khung bổ sung cho phân tích đa khung (vd 15m, 1d) – lỗi thì bỏ qua khung đó, không bỏ coin
+        try:
+            raw[f"k{tf}"] = client.klines(sym, tf, n_kl)
+        except BinanceError as e:
+            log.warning("Không lấy được nến %s của %s (%s) – phân tích bằng các khung còn lại.", tf, sym, e)
+    return raw
+
+
+def analysis_cfg(cfg):
+    P = cfg.get("phan_tich") or {}
+    return P if P.get("bat", True) and P.get("khung") else None
+
+
+def apply_analysis(m, raw, mode, P):
+    """Phân tích đa khung + Wyckoff -> điểm tổng hợp và kết luận (thay điểm cũ, điểm cũ lưu ở score_goc)."""
+    now = time.time() * 1000
+    kbt = {}
+    for tf in set(P["khung"]) | set(P["wyckoff_khung"]):
+        kl = raw.get(f"k{tf}")
+        if kl:
+            kbt[tf] = [k for k in scoring.parse_klines(kl) if k["T"] < now]
+    res = mtf.analyze(mode, kbt, m["score"], m["danger"], P)
+    m["score_goc"] = m["score"]
+    m["score"] = res["score"]
+    m["ket_luan"] = res["label"]
+    m["ket_luan_ly_do"] = res["reasons"]
+    m["mtf_dong_thuan"] = round(res["parts"]["confluence"], 1)
+    m["_mtf"] = [{"tf": r["tf"], "score": round(r["score"], 3), "trend": r["trend"],
+                  "metrics": {k: round(v, 4) for k, v in r["metrics"].items() if v is not None},
+                  "signals": [[d, round(s_, 2), t] for d, s_, t in sorted(r["signals"], key=lambda x: -x[1])]}
+                 for r in res["per_tf"]]
+    wy = res["wyckoff"]
+    m["wyckoff"] = wy["text"] if wy else None
+    m["_wyckoff"] = None if not wy else {
+        "kind": wy["kind"], "phase": wy["phase"], "conf": wy["conf"], "tf": wy["tf"], "text": wy["text"],
+        "support": wy["support"], "resistance": wy["resistance"],
+        "events": [[n, p, t, int(P["wy_vung"]) - 1 - i] for n, i, p, t in wy["events"]]}  # i: vị trí trong vùng -> số nến trước
+    return m
 
 
 def score_list(client, cfg, cands, mode, meta, premium, finfo, shared=None):
     rows = []
     scorer = scoring.SCORERS[mode]
     with ThreadPoolExecutor(max_workers=cfg["api"]["max_workers"]) as ex:
+        P = analysis_cfg(cfg)
+        n_kl = int(P["so_nen"]) if P else 100
+        extra = tuple(tf for tf in (set(P["khung"]) | set(P["wyckoff_khung"])) if tf not in ("1h", "4h")) if P else ()
         futs = {ex.submit(fetch_symbol, client, t["symbol"], t, premium.get(t["symbol"], {}),
                           finfo.get(t["symbol"], 8), meta[t["symbol"]]["onboard_ms"], shared,
-                          meta[t["symbol"]]): t["symbol"] for t in cands}
+                          meta[t["symbol"]], n_kl, extra): t["symbol"] for t in cands}
         for fu in as_completed(futs):
             sym = futs[fu]
             try:
@@ -271,6 +313,11 @@ def score_list(client, cfg, cands, mode, meta, premium, finfo, shared=None):
                 continue
             m.update(score=score, flags=flags, danger=danger, _plus=plus, _minus=minus,
                      explanation=scoring.explain(plus, minus), mode=mode)
+            if P:
+                try:
+                    apply_analysis(m, raw, mode, P)
+                except Exception as e:  # phân tích bổ sung lỗi không làm mất kết quả quét
+                    log.warning("Không phân tích đa khung được %s: %s", sym, e)
             try:
                 m["plan"] = trade_plan.make_plan(m, cfg, "short" if mode == "short" else "long")
             except Exception as e:

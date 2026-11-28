@@ -241,6 +241,9 @@ def entry_check(row, cfg, state):
         return False, f"điểm {row.get('score', 0):.0f} < ngưỡng {cfg['nguong_diem']}"
     if row.get("danger"):
         return False, "dính cờ đỏ: " + " | ".join(row.get("flags", []))
+    need = cfg.get("yeu_cau_ket_luan") or []
+    if need and row.get("ket_luan") and row["ket_luan"] not in need:
+        return False, f"kết luận phân tích đa khung là \"{row['ket_luan']}\" (cần: {', '.join(need)})"
     bf = blocking_flags(row)
     if bf:
         return False, "dính cờ cảnh báo: " + " | ".join(bf)
