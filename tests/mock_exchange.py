@@ -25,6 +25,8 @@ class Exchange:
         self.calls = []              # nhật ký gọi API (method, path, symbol)
         self.reject_algo = set()     # symbol bị từ chối đặt lệnh điều kiện
         self.drop_next_order = False  # tạo lệnh rồi "rớt mạng" không trả lời
+        self.hide_order_lookup = False  # tra cứu lệnh theo mã luôn báo "không tồn tại" (giả lập sàn chậm cập nhật)
+        self.reject_market = set()    # symbol bị từ chối mọi lệnh thị trường
         self.skew_ms = 0             # lệch giờ máy chủ
         self.leverage, self.margin_type = {}, {}
         self.wallet = 1000.0
@@ -183,6 +185,8 @@ def make_handler(ex):
                 if q["type"] != "MARKET":
                     return self.err(-4120, "Order type not supported for this endpoint. Please use the Algo Order API.")
                 cid = q["newClientOrderId"]
+                if sym in ex.reject_market:
+                    return self.err(-2019, "Margin is insufficient.")
                 if cid in ex.orders:
                     return self.err(-4116, "ClientOrderId is duplicated.")
                 oid = ex.nid()
@@ -196,8 +200,10 @@ def make_handler(ex):
                     raise ConnectionAbortedError("giả lập rớt mạng sau khi sàn đã nhận lệnh")
                 return self.send(o)
             if path == "/fapi/v1/order" and method == "GET":
-                o = ex.orders.get(q.get("origClientOrderId"))
+                o = None if ex.hide_order_lookup else ex.orders.get(q.get("origClientOrderId"))
                 return self.send(o) if o else self.err(-2013, "Order does not exist.")
+            if path == "/fapi/v1/order" and method == "DELETE":
+                return self.err(-2011, "Unknown order sent.")
             if path == "/fapi/v1/algoOrder" and method == "POST":
                 if sym in ex.reject_algo:
                     return self.err(-4045, "Reach max stop order limit.")

@@ -79,6 +79,11 @@ class BotStore:
         return [dict(r) for r in self.conn.execute(
             "SELECT * FROM bot_trades WHERE mode=? AND status='mo' ORDER BY id", (mode,))]
 
+    def pending_trades(self, mode):
+        """Lệnh vào đã ghi trước khi gửi lên sàn nhưng chưa xác nhận khớp (status 'cho')."""
+        return [dict(r) for r in self.conn.execute(
+            "SELECT * FROM bot_trades WHERE mode=? AND status='cho' ORDER BY id", (mode,))]
+
     def closed_trades(self, mode=None, since_ms=0):
         if mode:
             q, a = "SELECT * FROM bot_trades WHERE status='dong' AND mode=? AND closed_ms>=? ORDER BY closed_ms", (mode, since_ms)

@@ -170,7 +170,7 @@ class EntryRules(unittest.TestCase):
 
 
 # ====================================================================== trên sàn giả lập
-class Exchange(unittest.TestCase):
+class ExchangeBase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.ex, self.srv, url = mx.start(SYMS)
@@ -206,6 +206,9 @@ class Exchange(unittest.TestCase):
         return [a for a in self.ex.algos if a["symbol"] == sym and a["algoStatus"] == "NEW"
                 and (typ is None or a["orderType"] == typ)]
 
+
+
+class Exchange(ExchangeBase):
     def test_long_lifecycle_tp1_breakeven_trailing(self):
         self.cfg["bot"]["take_profit_r"] = 4.0
         b, store = self.new_bot()
@@ -315,6 +318,76 @@ class Exchange(unittest.TestCase):
         b, _ = self.new_bot()
         b.cycle()
         self.assertEqual(self.ex.positions, {})
+
+
+class Robustness(ExchangeBase):
+    """Các tình huống lỗi: không bao giờ để vị thế không có SL mà phần mềm bỏ mặc."""
+
+    def setUp(self):
+        super().setUp()
+        self.cfg["bot"]["huong"] = ["short"]
+        self.rows[0]["ket_luan"] = "CÂN NHẮC SHORT"
+        self.p2 = mock.patch.object(sc, "scan_once", side_effect=lambda *a, **kw: ({"short": self.rows}, 0, {}))
+        self.p2.start()
+        self.addCleanup(self.p2.stop)
+
+    def test_lost_entry_reply_is_protected(self):
+        self.ex.drop_next_order = True
+        self.ex.hide_order_lookup = True                                      # không tra được lệnh -> không chắc khớp
+        b, store = self.new_bot()
+        b.cycle()
+        self.assertIn("AUSDT", self.ex.positions)
+        self.assertEqual(len(self.algos("AUSDT", "STOP_MARKET")), 1)          # vẫn có SL
+        self.assertEqual(len(store.open_trades("testnet")), 1)
+        self.assertEqual(len([o for o in self.ex.orders.values() if o["side"] == "SELL"]), 1)   # không vào trùng
+
+    def test_interrupted_entry_adopted_on_restart(self):
+        b, store = self.new_bot()
+        store.open_trade(mode="testnet", symbol="BUSDT", side="SHORT", status="cho", entry_price=10.0, qty=5.0,
+                         qty_init=5.0, sl=10.3, tp=9.4, tp1=9.7, tp1_qty=2.5, leverage=3, margin=16.7, risk_usdt=1.5)
+        with self.ex.lock:
+            self.ex.fill("BUSDT", "SELL", 5.0, 10.0, False, 1)                 # lệnh đã khớp nhưng máy tắt trước khi đặt SL
+        b.cycle(do_scan=False)
+        t = store.open_trades("testnet")[0]
+        self.assertEqual((t["symbol"], t["status"]), ("BUSDT", "mo"))
+        self.assertEqual(len(self.algos("BUSDT", "STOP_MARKET")), 1)
+        self.assertEqual(len(self.algos("BUSDT", "TAKE_PROFIT_MARKET")), 2)
+        store.open_trade(mode="testnet", symbol="CUSDT", side="SHORT", status="cho", entry_price=10.0, qty=5.0, sl=10.3)
+        b.cycle(do_scan=False)
+        self.assertEqual(store.conn.execute("SELECT status FROM bot_trades WHERE symbol='CUSDT'").fetchone()[0], "huy")
+
+    def test_failed_emergency_close_is_retried(self):
+        b, store = self.new_bot()
+        self.ex.reject_algo.add("AUSDT")
+        self.ex.reject_market.add("AUSDT")
+        with self.ex.lock:
+            self.ex.fill("AUSDT", "SELL", 30.0, 10.0, False, 1)
+        tid = store.open_trade(mode="testnet", symbol="AUSDT", side="SHORT", entry_price=10.0, qty=30.0, qty_init=30.0,
+                               sl=10.2, tp=9.6, leverage=3, margin=100, risk_usdt=6)
+        b.cycle(do_scan=False)                                                # không đặt được SL, không đóng được
+        self.assertEqual(store.get_trade(tid)["status"], "mo")                # KHÔNG bị đánh dấu đã đóng
+        self.ex.reject_algo.clear()
+        self.ex.reject_market.clear()
+        b.cycle(do_scan=False)                                                # lượt sau: đặt được SL
+        self.assertEqual(len(self.algos("AUSDT", "STOP_MARKET")), 1)
+
+    def test_close_all_keeps_sl_when_close_fails(self):
+        b, store = self.new_bot()
+        b.cycle()
+        self.ex.reject_market.add("AUSDT")
+        b.close_all()
+        self.assertIn("AUSDT", self.ex.positions)
+        self.assertEqual(len(self.algos("AUSDT", "STOP_MARKET")), 1)          # SL vẫn còn
+        self.assertEqual([t["symbol"] for t in store.open_trades("testnet")], ["AUSDT"])
+
+    def test_stale_snapshot_rechecked(self):
+        b, store = self.new_bot()
+        stale = b.reconcile()
+        b.manual_enter("AUSDT", "SHORT")                                      # bạn vừa vào lệnh tay trong lúc bot quét
+        ok, why = b.try_enter(self.rows[0], stale, b.equity(), "SHORT")
+        self.assertFalse(ok)
+        self.assertIn("đã có vị thế", why)
+        self.assertEqual(len(store.open_trades("testnet")), 1)
 
 
 class PaperAdvanced(unittest.TestCase):

@@ -247,6 +247,18 @@ class Bot:
         for o in self.trader.open_algo_orders():   # đọc lệnh chờ TRƯỚC vị thế: TP1 khớp giữa hai lần đọc vẫn được nhận ra
             algos.setdefault(o["symbol"], []).append(o)
         positions = {p["symbol"]: p for p in self.trader.positions()}
+        for t in self.store.pending_trades(self.mode):   # lệnh vào bị gián đoạn giữa chừng (mất mạng, tắt máy)
+            p = positions.get(t["symbol"])
+            amt = float(p["positionAmt"]) if p else 0.0
+            if amt and (amt > 0) == (t["side"] == "LONG"):
+                q = abs(amt)
+                self.store.update_trade(t["id"], status="mo", qty=q, qty_init=q, entry_price=float(p["entryPrice"]),
+                                        tp1_qty=t["tp1_qty"] if t.get("tp1_qty") and t["tp1_qty"] < q else None)
+                self.say("canh_bao", "nhan_lai", f"{t['symbol']}: nhận lại vị thế từ lệnh vào bị gián đoạn – đặt SL/TP ngay.",
+                         t["symbol"], telegram=True)
+            else:
+                self.store.update_trade(t["id"], status="huy", closed_ms=int(time.time() * 1000),
+                                        notes="lệnh vào không khớp (kiểm tra lại khi đồng bộ)")
         db_open = {t["symbol"]: t for t in self.store.open_trades(self.mode)}
         unreal = 0.0
         for sym, t in db_open.items():
@@ -258,8 +270,9 @@ class Bot:
             unreal += float(p.get("unRealizedProfit", 0))
             try:
                 self._manage_live(t, p, algos.get(sym, []))
-            except (ApiError, NetworkUncertain) as e:
-                self.say("loi", "quan_ly", f"{sym}: lỗi khi quản lý lệnh ({e}) – thử lại ở lượt sau.", sym)
+            except Exception as e:  # lỗi ở một lệnh không được làm dừng việc bảo vệ các lệnh khác
+                self.say("loi", "quan_ly", f"{sym}: lỗi khi quản lý lệnh ({type(e).__name__}: {e}) – thử lại ở lượt sau.",
+                         sym)
         for s in positions:
             if s in db_open:
                 continue
@@ -310,11 +323,12 @@ class Bot:
             t.update(sl_client_id=cid, sl_version=ver)
         # 4) chốt lời: TP1 (nếu chưa khớp) và TP2
         stamp = int(time.time())
-        if t.get("tp1_qty") and not t.get("tp1_done") and t.get("tp1") and t.get("tp1_client_id") not in open_ids:
+        if t.get("tp1_qty") and not t.get("tp1_done") and t.get("tp1") and t.get("tp1_client_id") not in open_ids \
+                and not self._algo_done(t.get("tp1_client_id")):
             cid = f"bt1{t['id']}r{stamp}"
             if self._place_protect(sym, side, "TAKE_PROFIT_MARKET", Decimal(str(t["tp1_qty"])), Decimal(str(t["tp1"])), f, cid):
                 self.store.update_trade(t["id"], tp1_client_id=cid)
-        if t.get("tp") and t.get("tp_client_id") not in open_ids:
+        if t.get("tp") and t.get("tp_client_id") not in open_ids and not self._algo_done(t.get("tp_client_id")):
             q2 = qty - (Decimal(str(t["tp1_qty"])) if t.get("tp1_qty") and not t.get("tp1_done") else 0)
             if q2 > 0:
                 cid = f"btp{t['id']}r{stamp}"
@@ -326,6 +340,16 @@ class Bot:
                 self._close_trade_market(t, qty, "het_gio", act[1])
                 return
             self._replace_sl(t, act[1], qty, act[2])
+
+    def _algo_done(self, cid):
+        """Lệnh điều kiện cid đã kích hoạt/khớp chưa (để không đặt lại TP vừa khớp trong lúc vị thế chưa cập nhật)."""
+        if not cid:
+            return False
+        try:
+            a = self.trader.query_algo(cid)
+        except (ApiError, NetworkUncertain):
+            return True   # không chắc -> không đặt lại ở lượt này (an toàn hơn đặt trùng)
+        return bool(a) and str(a.get("algoStatus", "")).upper() in ("TRIGGERED", "TRIGGERING", "FINISHED", "FILLED")
 
     def _replace_sl(self, t, new_sl, qty, why):
         """Đặt SL mới TRƯỚC rồi mới huỷ SL cũ (không lúc nào vị thế trần không có SL)."""
@@ -522,7 +546,7 @@ class Bot:
         """Đặt SL/TP reduce-only cho lệnh `side`, thử lại 3 lần. Trả về True nếu thành công.
         Làm tròn giá kích hoạt về phía an toàn (SL: xa giá hơn một chút; TP: gần giá hơn một chút) trừ khi exact."""
         close = bc.SIDES[side]["close"]
-        if exact:
+        if exact or not f:
             px = trigger
         elif otype == "STOP_MARKET":
             px = bc.round_price(trigger, f, "up" if side == "SHORT" else "down")
@@ -541,23 +565,29 @@ class Bot:
         return False
 
     def _emergency_close(self, t_or_sym, qty, why, side=None):
+        """Đóng ngay vị thế không đặt được SL. Chỉ ghi "đã đóng" khi lệnh đóng thành công; nếu không, lệnh vẫn ở trạng
+        thái mở để lượt đồng bộ sau thử đặt SL / đóng lại."""
         sym = t_or_sym["symbol"] if isinstance(t_or_sym, dict) else t_or_sym
-        side = (t_or_sym.get("side") if isinstance(t_or_sym, dict) else None) or side or "SHORT"
+        t = self.store.get_trade(t_or_sym["id"]) if isinstance(t_or_sym, dict) and t_or_sym.get("id") else None
+        side = (t or (t_or_sym if isinstance(t_or_sym, dict) else {})).get("side") or side or "SHORT"
         f = self.filters.get(sym)
         q = bc.round_qty(qty, f, market=True) if f else qty
         try:
             self.trader.market_order(sym, bc.SIDES[side]["close"], d2s(q), f"bcl{int(time.time() * 1000)}",
                                      reduce_only=True)
-            if isinstance(t_or_sym, dict) and t_or_sym.get("id"):
-                self._cancel_own(t_or_sym)
-            self.say("loi", "dong_khan_cap", f"LỖI {sym}: {why} → ĐÃ ĐÓNG VỊ THẾ NGAY để không để lệnh không có stop-loss.",
-                     sym, telegram=True)
         except (ApiError, NetworkUncertain) as e:
             self.say("loi", "dong_khan_cap", f"LỖI NGHIÊM TRỌNG {sym}: {why} VÀ KHÔNG ĐÓNG ĐƯỢC VỊ THẾ ({e}). "
-                                             "HÃY VÀO BINANCE ĐÓNG TAY NGAY!", sym, telegram=True)
-        if isinstance(t_or_sym, dict) and t_or_sym.get("id"):
-            self.store.update_trade(t_or_sym["id"], status="dong", closed_ms=int(time.time() * 1000),
-                                    exit_reason="loi_dat_sl", notes=why)
+                                             "Bot sẽ thử lại ở lượt sau – HÃY VÀO BINANCE KIỂM TRA / ĐÓNG TAY NGAY!",
+                     sym, telegram=True)
+            return False
+        self.say("loi", "dong_khan_cap", f"LỖI {sym}: {why} → ĐÃ ĐÓNG VỊ THẾ NGAY để không để lệnh không có stop-loss.",
+                 sym, telegram=True)
+        if t:
+            self._cancel_own(t)
+            time.sleep(0.5)
+            self._close_from_exchange(t, [], forced_reason="loi_dat_sl")   # ghi lãi lỗ thật (tính vào lỗ ngày)
+            self.store.update_trade(t["id"], notes=why)
+        return True
 
     def _close_trade_market(self, t, qty, reason, why=""):
         """Đóng một lệnh của phần mềm bằng lệnh thị trường reduce-only, huỷ SL/TP của nó, ghi lãi lỗ."""
@@ -644,19 +674,43 @@ class Bot:
         self.trader.set_margin_type(sym, self.b["kieu_ky_quy"])
         self.trader.set_leverage(sym, p["leverage"])
         cid = f"b{'t' if source == 'tay' else 'b'}{self.mode[0]}{int(time.time() * 1000)}"
-        res = self.trader.market_order(sym, open_side, d2s(p["qty"]), cid)
-        filled = Decimal(str(res.get("executedQty", "0")))
+        sl_px = p["sl"]
+        # Ghi lệnh "chờ" TRƯỚC khi gửi: nếu mất kết nối / tắt máy giữa chừng, lượt đồng bộ sau vẫn nhận ra vị thế
+        # này là của phần mềm và đặt SL cho nó (không bị coi là "vị thế ngoài" và bỏ mặc).
+        tid = self.store.open_trade(status="cho", entry_price=float(p["price"]), qty=float(p["qty"]),
+                                    qty_init=float(p["qty"]), sl=float(sl_px), tp=float(p["tp"]), margin=float(p["margin"]),
+                                    risk_usdt=float(p["risk_usdt"]), client_order_id=cid, best_price=float(p["price"]),
+                                    **common)
+        uncertain = None
+        try:
+            res = self.trader.market_order(sym, open_side, d2s(p["qty"]), cid)
+        except (NetworkUncertain, ApiError) as e:
+            # kể cả lỗi "từ chối" (vd -4116 trùng mã lệnh khi gửi lại) vẫn có thể lệnh đầu đã khớp -> luôn hỏi lại vị thế
+            res, uncertain = {}, e
+        filled = Decimal(str(res.get("executedQty", "0") or "0"))
         avg = Decimal(str(res.get("avgPrice", "0") or "0"))
         if filled <= 0:
-            self.say("canh_bao", "vao_lenh", f"{sym}: lệnh vào không khớp (trạng thái {res.get('status')}).", sym)
-            return False, "lệnh không khớp", None
+            # không chắc lệnh đã khớp chưa: hỏi lại vị thế thật; nếu lệnh còn treo thì huỷ rồi hỏi lại lần nữa
+            time.sleep(1)
+            filled, avg = self._position_fill(sym, side)
+            if filled <= 0:
+                try:
+                    self.trader.cancel_order(sym, cid)
+                except (ApiError, NetworkUncertain) as e:
+                    log.warning("%s: không huỷ được lệnh vào %s: %s", sym, cid, e)
+                filled, avg = self._position_fill(sym, side)
+            if filled <= 0:
+                self.store.update_trade(tid, status="huy", closed_ms=int(time.time() * 1000),
+                                        notes=f"lệnh vào không khớp ({res.get('status') or uncertain})")
+                self.say("canh_bao", "vao_lenh", f"{sym}: lệnh vào không khớp ({res.get('status') or uncertain}).", sym)
+                if uncertain:
+                    raise uncertain
+                return False, "lệnh không khớp", None
         if avg <= 0:
             avg = p["price"]
-        sl_px = p["sl"]
-        tid = self.store.open_trade(entry_price=float(avg), qty=float(filled), qty_init=float(filled), sl=float(sl_px),
-                                    tp=None, margin=float(filled * avg / p["leverage"]),
-                                    risk_usdt=float(filled * abs(sl_px - avg)), client_order_id=cid,
-                                    best_price=float(avg), **common)
+        self.store.update_trade(tid, status="mo", entry_price=float(avg), qty=float(filled), qty_init=float(filled),
+                                tp=None, margin=float(filled * avg / p["leverage"]),
+                                risk_usdt=float(filled * abs(sl_px - avg)), best_price=float(avg))
         if (sl_px - avg) * bc.SIDES[side]["sign"] >= 0:  # trượt giá vượt cả mức SL
             self._emergency_close({"id": tid, "symbol": sym, "side": side}, filled,
                                   f"giá khớp {avg} đã vượt mức stop-loss {sl_px}")
@@ -670,8 +724,9 @@ class Bot:
         q1, q2 = bc.split_tp(filled, self.b.get("chot_loi_mot_phan_pct", 0), avg, f)
         sl_cid, tp1_cid, tp_cid = f"bsl{tid}v1", f"bt1{tid}", f"btp{tid}"
         if not self._place_protect(sym, side, "STOP_MARKET", filled, sl_px, f, sl_cid, exact=True):
-            self._emergency_close({"id": tid, "symbol": sym, "side": side}, filled, "Đặt stop-loss thất bại")
-            return False, "đặt stop-loss thất bại – đã đóng vị thế", tid
+            done = self._emergency_close({"id": tid, "symbol": sym, "side": side}, filled, "Đặt stop-loss thất bại")
+            return False, ("đặt stop-loss thất bại – đã đóng vị thế" if done else
+                           "đặt stop-loss thất bại và CHƯA đóng được vị thế – bot sẽ thử lại, hãy kiểm tra trên Binance"), tid
         tp1_ok = q1 > 0 and self._place_protect(sym, side, "TAKE_PROFIT_MARKET", q1, tp1_px, f, tp1_cid, exact=True)
         tp_ok = self._place_protect(sym, side, "TAKE_PROFIT_MARKET", q2 if q1 > 0 else filled, tp_px, f, tp_cid, exact=True)
         self.store.update_trade(tid, tp=float(tp_px), sl_client_id=sl_cid, sl_version=1,
@@ -683,9 +738,30 @@ class Bot:
         self.say("info", "vao_lenh", msg, sym, telegram=True)
         return True, msg, tid
 
+    def _position_fill(self, sym, side):
+        """Khối lượng và giá vào của vị thế đang có ở sym theo đúng chiều (0 nếu không có)."""
+        try:
+            pos = {x["symbol"]: x for x in self.trader.positions()}.get(sym)
+        except (ApiError, NetworkUncertain) as e:
+            log.warning("%s: chưa đọc được vị thế (%s)", sym, e)
+            return Decimal("0"), Decimal("0")
+        if not pos:
+            return Decimal("0"), Decimal("0")
+        amt = Decimal(pos["positionAmt"])
+        if (amt > 0) != (side == "LONG"):
+            return Decimal("0"), Decimal("0")
+        return abs(amt), Decimal(str(pos.get("entryPrice") or "0"))
+
     def try_enter(self, row, snap, equity, side="SHORT"):
         """Bot tự vào lệnh theo một dòng kết quả quét (đã qua entry_check)."""
         with TRADE_LOCK:
+            # đồng bộ lại ngay trước khi vào: trong lúc bot quét, bạn có thể vừa vào lệnh tay trên ứng dụng
+            snap = self.reconcile()
+            if row["symbol"] in snap["open_symbols"]:
+                return False, "đã có vị thế ở coin này"
+            ok, why = self._guard(snap, equity)
+            if not ok:
+                return False, why
             p, why = self.plan_trade(row["symbol"], side, equity, snap["used_margin"])
             if not p:
                 return False, why
@@ -785,6 +861,7 @@ class Bot:
                 return {"ok": True}
             pos = {p["symbol"]: p for p in self.trader.positions()}.get(t["symbol"])
             if not pos:
+                self._cancel_own(t)
                 self._close_from_exchange(t, [])
                 return {"ok": True, "msg": "Vị thế đã đóng trên sàn"}
             self._close_trade_market(t, abs(Decimal(pos["positionAmt"])), "dong_tren_app")
@@ -803,8 +880,13 @@ class Bot:
                 raise Refused("SL hiện tại đã tốt hơn mức hòa vốn")
             if (mark - be) * bc.SIDES[t["side"]]["sign"] <= 0:
                 raise Refused(f"Giá hiện tại {mark:.6g} chưa vượt mức hòa vốn {be:.6g} – dời SL lúc này sẽ khớp ngay")
-            qty = Decimal(str(self.store.get_state(f"paper_left_{t['id']}", t["qty"]))) if not self.trader else \
-                abs(Decimal({p["symbol"]: p for p in self.trader.positions()}[t["symbol"]]["positionAmt"]))
+            if self.trader:
+                pos = {p["symbol"]: p for p in self.trader.positions()}.get(t["symbol"])
+                if not pos:
+                    raise Refused("Vị thế đã đóng trên sàn")
+                qty = abs(Decimal(pos["positionAmt"]))
+            else:
+                qty = Decimal(str(self.store.get_state(f"paper_left_{t['id']}", t["qty"])))
             if not self._replace_sl(t, be, qty, "dời SL về hòa vốn (lệnh trên ứng dụng)"):
                 raise Refused("Không dời được SL – giữ SL cũ")
             return {"ok": True}
@@ -916,7 +998,11 @@ class Bot:
                 break
             try:
                 entered, msg = self.try_enter(r, snap, equity, side)
-            except (ApiError, NetworkUncertain, BinanceError) as e:
+            except NetworkUncertain as e:   # mạng chập chờn: dừng vào lệnh ở lượt này, lượt sau đồng bộ lại
+                self.say("loi", "vao_lenh", f"LỖI MẠNG khi vào lệnh {side} {r['symbol']}: {e} – dừng vào lệnh ở lượt này.",
+                         r["symbol"], telegram=True)
+                break
+            except (ApiError, BinanceError) as e:
                 self.say("loi", "vao_lenh", f"LỖI khi vào lệnh {side} {r['symbol']}: {e}", r["symbol"], telegram=True)
                 continue
             if entered:
@@ -979,17 +1065,8 @@ class Bot:
                         q = min(abs(amt), Decimal(str(t["qty_init"] or t["qty"])))
                         todo.append(dict(p, positionAmt=str(q if amt > 0 else -q)))
                 positions = todo
-                for t in mine.values():
-                    self._cancel_own(t)
-                n_sym = len(mine)
-            else:
-                symbols = {p["symbol"] for p in positions}
-                symbols |= {o["symbol"] for o in self.trader.open_orders()}
-                symbols |= {o["symbol"] for o in self.trader.open_algo_orders()}
-                for sym in sorted(symbols):
-                    self.trader.cancel_all(sym)
-                n_sym = len(symbols)
-            closed = []
+            # ĐÓNG VỊ THẾ TRƯỚC, huỷ SL/TP SAU: vị thế nào đóng thất bại vẫn giữ nguyên SL/TP trên sàn
+            closed, failed = [], []
             for p in positions:
                 amt = Decimal(p["positionAmt"])
                 side = "BUY" if amt < 0 else "SELL"
@@ -998,14 +1075,30 @@ class Bot:
                                              reduce_only=True)
                     closed.append(p["symbol"])
                 except (ApiError, NetworkUncertain) as e:
-                    self.say("loi", "dong_tat_ca", f"KHÔNG ĐÓNG ĐƯỢC {p['symbol']}: {e} – HÃY ĐÓNG TAY TRÊN BINANCE!",
-                             p["symbol"], telegram=True)
+                    failed.append(p["symbol"])
+                    self.say("loi", "dong_tat_ca", f"KHÔNG ĐÓNG ĐƯỢC {p['symbol']}: {e} – SL/TP của nó được giữ nguyên. "
+                                                   "HÃY ĐÓNG TAY TRÊN BINANCE!", p["symbol"], telegram=True)
             time.sleep(1.5)
+            still = {p["symbol"] for p in self.trader.positions()}
+            if scope == "bot":
+                for t in mine.values():
+                    if t["symbol"] not in still:
+                        self._cancel_own(t)
+                n_sym = len(mine)
+            else:
+                symbols = {p["symbol"] for p in positions}
+                symbols |= {o["symbol"] for o in self.trader.open_orders()}
+                symbols |= {o["symbol"] for o in self.trader.open_algo_orders()}
+                for sym in sorted(symbols - still):
+                    self.trader.cancel_all(sym)
+                n_sym = len(symbols - still)
             for t in self.store.open_trades(self.mode):
-                self._close_from_exchange(t, [], forced_reason="dong_tat_ca")
+                if t["symbol"] not in still:
+                    self._close_from_exchange(t, [], forced_reason="dong_tat_ca")
             what = "lệnh của phần mềm" if scope == "bot" else "MỌI vị thế (kể cả lệnh ngoài)"
             self.say("canh_bao", "dong_tat_ca", f"ĐÃ ĐÓNG {what} ({self.mode}): {len(closed)} vị thế, huỷ lệnh chờ ở "
-                                                f"{n_sym} cặp.", telegram=True)
+                                                f"{n_sym} cặp" + (f"; KHÔNG đóng được: {', '.join(failed)}" if failed else "")
+                                                + ".", telegram=True)
 
 
 # ====================================================================== báo cáo

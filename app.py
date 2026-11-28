@@ -242,6 +242,8 @@ class BotRunner:
             return False, f"Chế độ không hợp lệ: {mode}"
         if self.busy_close:
             return False, "Đang đóng, vui lòng chờ."
+        if mode == "live" and ((cfg_now().get("bot") or {}).get("mode") != "live" or not live_unlocked()):
+            return False, "Tiền thật đang khoá: cần config.yaml ghi bot: mode: live và đã mở khoá bằng câu xác nhận."
         open(botmod.STOP_FILE, "w").close()
 
         def work():

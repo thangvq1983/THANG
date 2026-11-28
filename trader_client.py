@@ -279,6 +279,15 @@ class FuturesTrader:
     def query_algo(self, client_algo_id):
         return self._query_algo(client_algo_id)
 
+    def cancel_order(self, symbol, client_id):
+        """Huỷ một lệnh thường (vd lệnh vào chưa khớp khi không chắc trạng thái)."""
+        try:
+            return self.call("DELETE", "/fapi/v1/order", {"symbol": symbol, "origClientOrderId": client_id}, idempotent=True)
+        except ApiError as e:
+            if e.code in (-2011, -2013):  # không còn lệnh để huỷ
+                return None
+            raise
+
     def cancel_all(self, symbol):
         """Huỷ mọi lệnh chờ (thường + điều kiện) của một cặp."""
         out = []

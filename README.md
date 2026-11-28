@@ -642,7 +642,7 @@ Chạy bằng dòng lệnh vẫn được: `python bot.py chay --xac-nhan-tien-t
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 148 test (gồm ~80 test bot, test đa khung/Wyckoff, ~30 test mô hình nến, test sổ lệnh & dòng tiền):
+Bộ test có 153 test (gồm ~85 test bot, test đa khung/Wyckoff, ~30 test mô hình nến, test sổ lệnh & dòng tiền):
 - **Test đơn vị:** làm tròn giá/khối lượng; tính khối lượng theo rủi ro (không bao giờ vượt mức rủi ro); SL/TP;
   điều kiện vào lệnh; giới hạn và lỗ ngày; chế độ live bị chặn khi thiếu xác nhận; danh sách trắng endpoint;
   chữ ký HMAC (đối chiếu ví dụ trong tài liệu Binance); không lộ khoá.
@@ -662,6 +662,9 @@ Bộ test có 148 test (gồm ~80 test bot, test đa khung/Wyckoff, ~30 test mô
   - **lệnh tay trên ứng dụng:** xem trước, chặn rủi ro vượt mức, chặn khi đã có vị thế, dời SL hòa vốn, đóng lệnh,
     bị chặn khi chạm lỗ tối đa ngày, đóng vị thế ngoài phần mềm chỉ khi bạn yêu cầu;
   - mô phỏng dry_run nhiều bước: TP1 → hòa vốn → chạm SL hòa vốn.
+  - **tình huống lỗi:** mất phản hồi khi vào lệnh (vẫn nhận ra vị thế, đặt SL, không vào trùng); tắt máy giữa lúc vào
+    lệnh (lần sau nhận lại vị thế và đặt SL/TP); đóng khẩn cấp thất bại (lệnh vẫn được theo dõi và thử lại); đóng tất
+    cả thất bại ở một coin (SL của coin đó được giữ nguyên); bot không vào trùng coin bạn vừa vào lệnh tay.
 
 **Chưa kiểm thử được với testnet/sàn thật của Binance.** Hãy chạy testnet và theo dõi kỹ những lệnh đầu tiên.
 
