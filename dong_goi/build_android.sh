@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Dựng gói cho Android (Termux): dong_goi/dist/BinanceScanner_Android_<VERSION>.zip + cai_dat_android.sh
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SRC="$(dirname "$HERE")"
+VERSION="${VERSION:-1.9.0}"
+OUT="$HERE/dist"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+mkdir -p "$OUT" "$STAGE/android"
+cp "$SRC"/*.py "$SRC/config_default.yaml" "$SRC/README.md" "$SRC/requirements.txt" "$SRC/.env.example" \
+   "$SRC/icon.png" "$STAGE/"
+cp "$SRC"/android/*.sh "$STAGE/android/"
+cp "$SRC/lich_mo_khoa.csv" "$STAGE/android/lich_mo_khoa.mau.csv"
+rm -f "$OUT/BinanceScanner_Android_$VERSION.zip"
+(cd "$STAGE" && zip -q -r -X "$OUT/BinanceScanner_Android_$VERSION.zip" .)
+sed "s/^VER=\"\${BS_VER:-[0-9.]*}\"/VER=\"\${BS_VER:-$VERSION}\"/" "$SRC/android/cai_dat_android.sh" > "$OUT/cai_dat_android.sh"
+echo "Đã tạo $OUT/BinanceScanner_Android_$VERSION.zip và $OUT/cai_dat_android.sh"

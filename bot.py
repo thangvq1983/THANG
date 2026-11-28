@@ -1161,8 +1161,8 @@ def build(cfg, mode, store):
         if not key or not secret:
             names = "BINANCE_TESTNET_API_KEY / BINANCE_TESTNET_API_SECRET" if mode == "testnet" \
                 else "BINANCE_API_KEY / BINANCE_API_SECRET"
-            raise Refused(f"Thiếu khoá API cho chế độ {mode}: hãy điền {names} vào file .env "
-                          f"(mẫu: .env.example). Hiện tại: key {mask(key)}, secret {mask(secret)}.")
+            raise Refused(f"Thiếu khoá API cho chế độ {mode}: bấm nút \"Khoá API\" trên ứng dụng (hoặc điền {names} "
+                          f"vào file .env). Hiện tại: key {mask(key)}, secret {mask(secret)}.")
         b = cfg["bot"]
         trader = FuturesTrader(b["testnet_base_url"] if mode == "testnet" else b["live_base_url"], key, secret,
                                recv_window=b["recv_window_ms"],

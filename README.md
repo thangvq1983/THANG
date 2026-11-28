@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.8.0)
+### Tóm tắt tính năng (phiên bản 1.9.0)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -27,7 +27,8 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 
 Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh & dòng tiền lớn · 1.7 giao diện mới (bảng điểm kết
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
-TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng.
+TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
+sửa cấu hình và điền khoá API ngay trên trang.
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -61,6 +62,45 @@ sẽ hỏi bạn muốn xóa hay giữ dữ liệu.
 
 > **Lưu ý về khu vực:** Binance chặn truy cập từ một số quốc gia (Mỹ…). Nếu thấy thông báo "HTTP 451",
 > mạng bạn đang dùng (hoặc VPN) bị Binance chặn.
+
+## 1b. Cài trên điện thoại Android (Redmi, Xiaomi, Samsung…)
+
+Phần mềm chạy ngay trên điện thoại bằng ứng dụng **Termux** (môi trường Linux cho Android), giao diện mở trong
+trình duyệt của máy. Mọi tính năng đều có: quét, phân tích, kiểm chứng, bot và vào lệnh trực tiếp.
+
+**Cài lần đầu (khoảng 5–10 phút, cần mạng):**
+1. Cài **Termux** từ **F-Droid** (https://f-droid.org/packages/com.termux/). **Không** dùng bản trên CH Play vì bản đó
+   đã cũ và lỗi. Nên cài thêm **Termux:Widget** (cũng trên F-Droid) để có biểu tượng mở 1 chạm.
+2. Mở Termux, gõ đúng lệnh sau rồi bấm Enter:
+   ```
+   curl -L -o cai.sh https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/cai_dat_android.sh && bash cai.sh
+   ```
+   Script tự cài Python và thư viện, tải phần mềm vào `~/BinanceScanner`, tạo lối tắt, rồi mở trình duyệt tới
+   `http://127.0.0.1:8686`.
+3. Trong trình duyệt (Chrome): menu ⋮ → **Thêm vào màn hình chính**. Từ lần sau, phần mềm mở như một ứng dụng.
+
+**Mở / tắt hằng ngày:**
+- Chạm widget **Binance Scanner** (Termux:Widget), hoặc mở Termux gõ `bs`.
+- Tắt: widget **Tat Binance Scanner**, gõ `bs-tat`, hoặc nút **Thoát** trên trang.
+- Biểu tượng "Thêm vào màn hình chính" chỉ mở trang. Nếu phần mềm chưa chạy, hãy chạm widget / gõ `bs` trước.
+
+**Cài đặt riêng cho Redmi / Xiaomi (MIUI, HyperOS), để phần mềm không bị tắt khi chạy nền:**
+- Cài đặt → Ứng dụng → **Termux** → **Tiết kiệm pin: Không hạn chế**; bật **Tự khởi chạy (Autostart)**.
+- Mở màn hình đa nhiệm, giữ thẻ Termux → bấm biểu tượng **khoá** để MIUI không dọn.
+- Phần mềm tự giữ CPU chạy khi tắt màn hình (`termux-wake-lock`); trên thanh thông báo sẽ có thông báo của Termux.
+
+**Cập nhật bản mới:** chạy lại lệnh ở bước 2. Cấu hình, khoá API và lịch sử được giữ nguyên.
+
+**Cấu hình và khoá API trên điện thoại** (cũng dùng được trên máy tính):
+- Nút **Cấu hình** mở trang sửa `config.yaml`; phần mềm kiểm tra lỗi cú pháp trước khi lưu.
+- Nút **Khoá API** (khung Bot) mở trang dán khoá. Khoá chỉ lưu trong `.env` trên máy và **không bao giờ hiện lại**.
+
+**Lưu ý khi giao dịch trên điện thoại:**
+- Nếu khoá API giới hạn IP: IP **mạng di động thay đổi liên tục**, nên khoá sẽ bị từ chối. Hãy dùng Wi-Fi có IP cố
+  định, hoặc chạy bot trên máy tính để bàn.
+- Điện thoại có thể tắt Termux khi hết pin hoặc khởi động lại. SL/TP luôn nằm trên sàn, nhưng việc dời SL hòa vốn /
+  bám giá chỉ chạy khi phần mềm đang chạy.
+- Trang chỉ mở được trên chính điện thoại đó (`127.0.0.1`); máy khác trong mạng không truy cập được.
 
 ## 2. Sử dụng
 
@@ -642,7 +682,7 @@ Chạy bằng dòng lệnh vẫn được: `python bot.py chay --xac-nhan-tien-t
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 153 test (gồm ~85 test bot, test đa khung/Wyckoff, ~30 test mô hình nến, test sổ lệnh & dòng tiền):
+Bộ test có 156 test (gồm ~85 test bot, 3 test trang khoá API, test đa khung/Wyckoff, ~30 test mô hình nến, test sổ lệnh & dòng tiền):
 - **Test đơn vị:** làm tròn giá/khối lượng; tính khối lượng theo rủi ro (không bao giờ vượt mức rủi ro); SL/TP;
   điều kiện vào lệnh; giới hạn và lỗ ngày; chế độ live bị chặn khi thiếu xác nhận; danh sách trắng endpoint;
   chữ ký HMAC (đối chiếu ví dụ trong tài liệu Binance); không lộ khoá.
@@ -726,4 +766,5 @@ chung một khoá thao tác, nên không bao giờ cùng lúc sửa một vị t
 | `storage.py` | Lưu SQLite |
 | `app.py` | Ứng dụng: máy chủ nội bộ + bảng điều khiển trong trình duyệt |
 | `report_html.py` | Giao diện trang kết quả và trang kiểm chứng |
+| `android/` | Script cài / mở / tắt trên Android (Termux); gói dựng bằng `bash dong_goi/build_android.sh` |
 | `dong_goi/` | Script dựng bộ cài: `bash dong_goi/build.sh` (Linux/WSL, cần `nsis`, `zip`, Pillow) tạo `dong_goi/dist/BinanceScanner_Setup_*.exe` và bản portable |

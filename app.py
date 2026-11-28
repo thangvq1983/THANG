@@ -39,6 +39,11 @@ from storage import Store  # noqa: E402
 
 log = logging.getLogger("scanner")
 CONFIG = os.path.join(BASE_DIR, "config.yaml")
+ENV_FILE = os.path.join(BASE_DIR, ".env")
+# Android (Termux): không có Notepad / trình quản lý file -> sửa cấu hình và khoá API ngay trên trang
+IS_ANDROID = "com.termux" in os.environ.get("PREFIX", "") or bool(os.environ.get("TERMUX_VERSION"))
+ENV_KEYS = ["BINANCE_TESTNET_API_KEY", "BINANCE_TESTNET_API_SECRET", "BINANCE_API_KEY", "BINANCE_API_SECRET",
+            "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]
 
 
 class State:
@@ -61,7 +66,8 @@ class State:
             if self.auto and not self.busy and self.next_at:
                 msg += f" · lượt tự động tiếp theo lúc {datetime.fromtimestamp(self.next_at):%H:%M}"
             return {"busy": self.busy, "message": msg, "auto": self.auto, "interval_min": self.interval_min,
-                    "last_ts": self.last_ts, "review_ready": self.review_ready, "alerts": list(self.alerts)}
+                    "last_ts": self.last_ts, "review_ready": self.review_ready, "alerts": list(self.alerts),
+                    "mobile": IS_ANDROID}
 
 
 S = State()
@@ -418,6 +424,113 @@ def placeholder_html(cfg):
     return path
 
 
+# ---------------------------------------------------------------- sửa cấu hình / khoá API trên trang (dùng được cả PC)
+EDIT_CSS = """:root{--bg:#f4f5f7;--card:#fff;--fg:#17191c;--muted:#6a7079;--line:#e3e6ea;--acc:#2563eb;--up:#16a34a;--down:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#111316;--card:#1a1d21;--fg:#e9ebee;--muted:#959ba5;--line:#2c3036;--acc:#7fb0ff;--up:#3ccf86;--down:#ff6b61}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:16px}h1{font-size:20px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:10px 0 4px}input[type=text],input[type=password],textarea{width:100%;box-sizing:border-box;
+border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:9px 10px;font:inherit}
+textarea{font:13px/1.45 ui-monospace,Consolas,monospace;min-height:60vh}.muted{color:var(--muted);font-size:13px}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:9px 16px;
+font:inherit;font-weight:600;text-decoration:none;cursor:pointer}.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.ok{color:var(--up)}.bad{color:var(--down)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}"""
+
+
+def env_values():
+    """Giá trị trong .env (chỉ dùng nội bộ để ghi lại file – KHÔNG bao giờ gửi về trình duyệt)."""
+    vals = {}
+    if os.path.exists(ENV_FILE):
+        with open(ENV_FILE, encoding="utf-8-sig") as f:
+            for ln in f:
+                ln = ln.strip()
+                if ln and not ln.startswith("#") and "=" in ln:
+                    k, v = ln.split("=", 1)
+                    vals[k.strip()] = v.strip().strip("\"'")
+    return vals
+
+
+def save_env(changes):
+    """Ghi .env: changes = {KEY: giá_trị_mới | "" (xoá)}; khoá không có trong changes giữ nguyên."""
+    vals = env_values()
+    for k, v in changes.items():
+        if k in ENV_KEYS:
+            v = "".join(str(v).split())   # khoá API không có dấu cách / xuống dòng: bỏ ký tự thừa khi dán
+            vals[k] = v
+            if v:
+                os.environ[k] = v
+            else:
+                os.environ.pop(k, None)
+    tpl = os.path.join(BASE_DIR, ".env.example")
+    lines = open(tpl, encoding="utf-8").read().splitlines() if os.path.exists(tpl) else [f"{k}=" for k in ENV_KEYS]
+    out, seen = [], set()
+    for ln in lines:
+        k = ln.split("=", 1)[0].strip() if "=" in ln and not ln.lstrip().startswith("#") else None
+        if k:
+            out.append(f"{k}={vals.get(k, '')}")
+            seen.add(k)
+        else:
+            out.append(ln)
+    out += [f"{k}={v}" for k, v in vals.items() if k not in seen]
+    tmp = ENV_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+    os.replace(tmp, ENV_FILE)
+    try:
+        os.chmod(ENV_FILE, 0o600)
+    except OSError:
+        pass
+    with ENG_LOCK:
+        ENGINES.clear()        # khoá mới -> tạo lại bộ máy giao dịch
+
+
+def config_page():
+    import html
+    txt = open(CONFIG, encoding="utf-8").read() if os.path.exists(CONFIG) else ""
+    return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cấu hình</title><style>{EDIT_CSS}</style></head><body><main><h1>Cấu hình (config.yaml)</h1>
+<div class="card"><div class="muted">Chỉ ghi các mục muốn đổi; mục không ghi dùng giá trị mặc định trong <code>config_default.yaml</code>.
+Ví dụ bật tiền thật: thêm 2 dòng <code>bot:</code> và <code>  mode: live</code> (thụt 2 dấu cách). Phần mềm kiểm tra cú pháp trước khi lưu.</div>
+<textarea id="t" spellcheck="false">{html.escape(txt)}</textarea>
+<div class="row"><button class="btn pri" id="s">Lưu</button><a class="btn" href="/">Quay lại</a><span id="m"></span></div></div></main>
+<script>document.getElementById('s').onclick=async()=>{{const m=document.getElementById('m');m.textContent='Đang lưu…';
+const r=await fetch('/api/config/save',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{text:document.getElementById('t').value}})}}).then(r=>r.json()).catch(()=>null);
+m.className=r&&r.ok?'ok':'bad';m.textContent=r?r.msg:'Lỗi kết nối';}};</script></body></html>"""
+
+
+def env_page():
+    vals = env_values()
+    names = {"BINANCE_TESTNET_API_KEY": "API Key testnet (tiền ảo)", "BINANCE_TESTNET_API_SECRET": "Secret Key testnet",
+             "BINANCE_API_KEY": "API Key THẬT", "BINANCE_API_SECRET": "Secret Key THẬT",
+             "TELEGRAM_BOT_TOKEN": "Telegram bot token (không bắt buộc)", "TELEGRAM_CHAT_ID": "Telegram chat ID (không bắt buộc)"}
+    rows = "".join(
+        f'<label for="{k}">{names[k]} <span class="{"ok" if vals.get(k) else "muted"}">'
+        f'{"✓ đã điền" if vals.get(k) else "chưa điền"}</span></label>'
+        f'<input type="password" id="{k}" autocomplete="off" autocapitalize="off" spellcheck="false" '
+        f'placeholder="{"để trống = giữ nguyên khoá đã điền" if vals.get(k) else "dán vào đây"}">'
+        + (f'<label class="muted" style="font-weight:400"><input type="checkbox" data-clear="{k}"> xoá khoá này</label>' if vals.get(k) else "")
+        for k in ENV_KEYS)
+    return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khoá API</title><style>{EDIT_CSS}</style></head><body><main><h1>Khoá API Binance</h1>
+<div class="card muted">Khoá chỉ được lưu trong file <code>.env</code> trên máy này và <b>không bao giờ hiện lại</b> trên trang.
+Khi tạo khoá trên Binance: chỉ bật <b>Enable Futures</b> (và Reading), <b>KHÔNG</b> bật <b>Enable Withdrawals</b>.
+Trên điện thoại, IP mạng di động thay đổi liên tục: nếu khoá giới hạn IP, hãy dùng Wi-Fi có IP cố định.</div>
+<div class="card">{rows}<div class="row"><button class="btn pri" id="s">Lưu khoá</button><a class="btn" href="/">Quay lại</a><span id="m"></span></div></div>
+<div class="card muted">Sau khi lưu: về trang chính → khung Bot → chọn chế độ → <b>Kiểm tra tài khoản</b>.</div></main>
+<script>document.getElementById('s').onclick=async()=>{{const ch={{}};
+document.querySelectorAll('input[type=password]').forEach(i=>{{if(i.value.trim()) ch[i.id]=i.value;}});
+document.querySelectorAll('input[data-clear]').forEach(c=>{{if(c.checked) ch[c.dataset.clear]='';}});
+const m=document.getElementById('m');if(!Object.keys(ch).length){{m.className='bad';m.textContent='Chưa nhập gì.';return;}}
+const r=await fetch('/api/env/save',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{changes:ch}})}}).then(r=>r.json()).catch(()=>null);
+if(r&&r.ok){{location.reload();}}else{{m.className='bad';m.textContent=r?r.msg:'Lỗi kết nối';}}}};</script></body></html>"""
+
+
+MANIFEST = {"name": "Binance Futures Scanner", "short_name": "BN Scanner", "start_url": "/", "display": "standalone",
+            "background_color": "#111316", "theme_color": "#16a34a",
+            "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "BinanceScanner"
 
@@ -449,6 +562,18 @@ class Handler(BaseHTTPRequestHandler):
         if not self._ok_origin():
             return self._send(403, '{"error":"forbidden"}')
         p = self.path.split("?")[0]
+        if p == "/manifest.webmanifest":
+            return self._send(200, json.dumps(MANIFEST, ensure_ascii=False), "application/manifest+json")
+        if p == "/icon.png":
+            ip = os.path.join(BASE_DIR, "icon.png")
+            if os.path.exists(ip):
+                with open(ip, "rb") as f:
+                    return self._send(200, f.read(), "image/png")
+            return self._send(404, '{"error":"not found"}')
+        if p == "/cau-hinh":
+            return self._send(200, config_page(), "text/html; charset=utf-8")
+        if p == "/khoa-api":
+            return self._send(200, env_page(), "text/html; charset=utf-8")
         if p == "/api/status":
             return self._send(200, json.dumps(S.snapshot(), ensure_ascii=False))
         if p == "/api/bot":
@@ -517,6 +642,29 @@ class Handler(BaseHTTPRequestHandler):
             if target:
                 open_path(target, editor=(what == "config"))
             return self._send(200, '{"ok":true}')
+        if p == "/api/config/save":
+            text = str(body.get("text", ""))
+            tmp = CONFIG + ".kiemtra"
+            try:
+                with open(tmp, "w", encoding="utf-8") as f:
+                    f.write(text)
+                try:
+                    sc.load_config(tmp)            # kiểm tra cú pháp + kiểu dữ liệu trước khi thay file thật
+                except SystemExit as e:
+                    msg = str(e).replace(tmp, "config.yaml")
+                    return self._send(200, json.dumps({"ok": False, "msg": f"Chưa lưu – cấu hình lỗi: {msg}"}, ensure_ascii=False))
+                os.replace(tmp, CONFIG)
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+            return self._send(200, json.dumps({"ok": True, "msg": "Đã lưu. Lượt quét / bot sau sẽ dùng cấu hình mới."},
+                                              ensure_ascii=False))
+        if p == "/api/env/save":
+            ch = body.get("changes") or {}
+            if not isinstance(ch, dict) or any(k not in ENV_KEYS for k in ch):
+                return self._send(200, json.dumps({"ok": False, "msg": "Dữ liệu không hợp lệ"}, ensure_ascii=False))
+            save_env(ch)
+            return self._send(200, json.dumps({"ok": True}, ensure_ascii=False))
         if p.startswith("/api/trade/"):
             try:
                 res = trade_api(p, body)
@@ -577,7 +725,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
-    allow_reuse_address = False  # Windows: SO_REUSEADDR cho phép 2 tiến trình cùng mở 1 cổng -> tắt đi
+    # Windows: SO_REUSEADDR cho phép 2 tiến trình cùng mở 1 cổng -> tắt (dùng SO_EXCLUSIVEADDRUSE).
+    # Linux/Android: SO_REUSEADDR KHÔNG cho 2 tiến trình cùng nghe, chỉ cho mở lại ngay sau khi tắt (cổng còn TIME_WAIT)
+    allow_reuse_address = not sys.platform.startswith("win")
     daemon_threads = True
 
     def server_bind(self):

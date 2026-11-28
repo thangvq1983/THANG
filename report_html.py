@@ -191,7 +191,7 @@ border-radius:10px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);displ
 .bmsg{padding:0 14px 10px;font-size:13px}.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .kpi{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:12.5px}.kpi b{font-size:14px}
 @media (max-width:700px){.botgrid{grid-template-columns:1fr}}
-@media (max-width:700px){.ctl{width:100%}.status{flex:1 1 100%;width:100%;display:block}.btn{padding:6px 9px}.plan{grid-template-columns:repeat(3,1fr)}.dgrid,.kl2{grid-template-columns:1fr}.pbar{width:56px}.picks{grid-template-columns:1fr}}
+@media (max-width:700px){header.top{position:static}.ctl{width:100%}.status{flex:1 1 100%;width:100%;display:block}.btn{padding:6px 9px}.plan{grid-template-columns:repeat(3,1fr)}.dgrid,.kl2{grid-template-columns:1fr}.pbar{width:56px}.picks{grid-template-columns:1fr}}
 """
 
 JS = r"""
@@ -436,7 +436,7 @@ if(isApp){
   $('#bScan').onclick=()=>post('/api/scan').then(poll);
   $('#bAuto').onclick=()=>post('/api/auto',{on:!$('#bAuto').classList.contains('on')}).then(poll);
   $('#bReview').onclick=()=>{post('/api/review').then(poll);};
-  $('#bCfg').onclick=()=>post('/api/open',{what:'config'});
+  $('#bCfg').onclick=()=>{saveState();location.href='/cau-hinh';};
   $('#bDir').onclick=()=>post('/api/open',{what:'folder'});
   $('#bUnl').onclick=()=>post('/api/open',{what:'unlocks'});
   $('#bQuit').onclick=()=>{if(confirm(window.__botRunning?'BOT ĐANG CHẠY! Tắt ứng dụng sẽ tắt cả bot (lệnh SL/TP đã đặt vẫn nằm trên sàn, nhưng bot không vào lệnh mới và không đặt lại SL/TP nữa). Vẫn tắt?':'Tắt ứng dụng Binance Scanner? (Tự động quét cũng sẽ dừng)')){post('/api/quit');
@@ -453,6 +453,7 @@ if(isApp){
     $('#bAuto').classList.toggle('on',!!s.auto); $('#bAuto').textContent=s.auto?`Tự động: BẬT (${s.interval_min}′)`:'Tự động: TẮT';
     // mỗi cảnh báo chỉ báo 1 lần (nhớ trong trình duyệt, dùng chung cho mọi tab và qua các lần tải lại)
     seenAlert=Math.max(seenAlert,ls.get('bs_alert_ts'));
+    if(s.mobile && !window.__mob){ window.__mob=true; ['#bDir','#bUnl'].forEach(q=>{const e=$(q); if(e) e.style.display='none';}); }
     let beeped=false;
     for(const a of (s.alerts||[])){ if(a.ts<=seenAlert) continue;
       toast(`<b>${esc(a.title)}</b><br>${esc(a.body)}`); if(!beeped){beep();beeped=true;}
@@ -488,7 +489,7 @@ if(isApp){
     note(r&&!r.ok?r.msg:'Đang khởi động bot (đang kiểm tra tài khoản)…',r&&!r.ok); if(r&&r.ok)$('#bPhrase').value=''; botPoll();};
   $('#bStopBot').onclick=async()=>{await post('/api/bot/stop'); note('Đã gửi lệnh tắt bot (dừng sau bước hiện tại). Lệnh SL/TP trên sàn vẫn giữ nguyên.'); botPoll();};
   $('#bStopFile').onclick=async()=>{const on=!$('#bStopFile').classList.contains('on'); await post('/api/bot/stopfile',{on}); botPoll();};
-  $('#bEnv').onclick=()=>post('/api/open',{what:'env'});
+  $('#bEnv').onclick=()=>{saveState();location.href='/khoa-api';};
   $('#bCloseAll').onclick=async()=>{const r=await post('/api/bot/close_all',{mode:window.__bshow||'dry_run',confirm:$('#bConfirm').value});
     if(r&&r.ok){$('#bConfirm').value='';note('Đang đóng tất cả vị thế và huỷ lệnh chờ (đã bật STOP để bot không vào lại)…');}
     else note(r?r.msg:'Lỗi kết nối',true); botPoll();};
@@ -604,13 +605,15 @@ if(isApp){
 
 PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">{refresh}
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#16a34a"><link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png"><meta name="mobile-web-app-capable" content="yes">
 <title>Binance Scanner – {ts}</title><style>{css}</style></head><body>
 <header class="top"><div class="topin">
  <div class="brand"><span class="logo">⇅</span>Binance Futures Scanner</div>
  <span class="stamp" id="stamp"></span><span class="grow"></span>
  <div class="ctl"><span class="status"><span class="dot" id="dot"></span><span id="st">Đang kết nối…</span></span>
   <button class="btn pri" id="bScan">Quét ngay</button><button class="btn" id="bAuto">Tự động</button>
-  <button class="btn" id="bReview">Kiểm chứng</button><button class="btn" id="bCfg" title="Mở config.yaml">Cấu hình</button>
+  <button class="btn" id="bReview">Kiểm chứng</button><button class="btn" id="bCfg" title="Sửa config.yaml (có kiểm tra lỗi trước khi lưu)">Cấu hình</button>
   <button class="btn" id="bUnl" title="Mở lich_mo_khoa.csv">Lịch mở khóa</button>
   <button class="btn" id="bDir">Thư mục kết quả</button><button class="btn" id="bQuit" title="Tắt ứng dụng">Thoát</button></div>
 </div></header>
@@ -642,7 +645,7 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
    <label class="muted" title="Bot không tự mở lệnh mới, chỉ canh SL/TP, dời SL hòa vốn, SL bám giá cho các lệnh đang mở"><input type="checkbox" id="bManage"> Chỉ quản lý lệnh</label>
    <button class="btn pri" id="bStart">Bật bot</button><button class="btn" id="bStopBot">Tắt bot</button>
    <button class="btn" id="bStopFile" title="Tạo/xoá file STOP">Dừng vào lệnh mới</button>
-   <button class="btn" id="bEnv" title="Mở file .env để điền khoá API / Telegram">Khoá API (.env)</button>
+   <button class="btn" id="bEnv" title="Điền khoá API / Telegram (lưu trong file .env, không hiện lại)">Khoá API</button>
    <button class="btn" id="bCheck" title="Kiểm tra khoá API và cài đặt tài khoản cho chế độ đang chọn">Kiểm tra tài khoản</button>
    <button class="btn" id="bTg">Thử Telegram</button>
    <span class="grow"></span>
