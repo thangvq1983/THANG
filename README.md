@@ -198,9 +198,9 @@ nhóm điểm cao có tỷ lệ giảm giá cao hơn rõ rệt và mức thay đ
 mẫu (nên ≥ 30 mẫu mỗi nhóm – tức là chạy `--watch` ít nhất vài tuần). Khi `--watch`, một coin chỉ được tính
 1 lần trong mỗi 12 giờ (`dedupe_hours`) để không đếm trùng.
 
-## 4b. Phân tích đa khung + nhiều chỉ số + Wyckoff + mô hình nến → KẾT LUẬN (mục `phan_tich:` trong config)
+## 4b. Phân tích đa khung + nhiều chỉ số + Wyckoff + mô hình nến + sổ lệnh & dòng tiền lớn → KẾT LUẬN (mục `phan_tich:` trong config)
 
-Sau khi bộ quét chấm điểm, mỗi coin trong hai danh sách được phân tích thêm theo 4 lớp.
+Sau khi bộ quét chấm điểm, mỗi coin trong hai danh sách được phân tích thêm theo 5 lớp.
 
 **1. Bốn khung giờ:** 15 phút, 1 giờ, 4 giờ, 1 ngày (mỗi khung 210 nến). Trên mỗi khung, phần mềm đọc các tín hiệu
 sau; mỗi tín hiệu có hướng (▲ tăng / ▼ giảm) và độ mạnh:
@@ -250,17 +250,36 @@ khung lớn nặng hơn: 15m = 0.5, 1h = 1, 4h = 1.5, 1d = 2.
 - Doji, con xoay là nến **lưỡng lự** (không cộng điểm hướng nào).
 - **Điểm mô hình nến** (−100…+100) = trung bình có trọng số các khung (cùng trọng số với đồng thuận đa khung).
 
-**4. Hướng kỹ thuật (LONG hay SHORT):**
-- **Hướng** = 50% đồng thuận đa khung + 25% Wyckoff + 25% mô hình nến (−100…+100, dương là LONG, âm là SHORT).
+**4. Sổ lệnh & dòng tiền lớn** (mục `so_lenh_dong_tien:`; ảnh chụp tại lúc quét):
+
+| Thành phần | Dữ liệu | Đọc thế nào |
+|---|---|---|
+| **Sổ lệnh** | 500 mức giá mỗi bên (`/fapi/v1/depth`) | Tỉ lệ tiền đặt mua/bán trong **±0.5%, ±1%, ±2%** quanh giá (dải gần giá nặng hơn). **Tường lệnh**: mức giá có giá trị ≥ 5 lần trung vị và ≥ 30K USDT. Tường BÁN gần giá = kháng cự (bất lợi cho long); tường MUA gần giá = hỗ trợ. Dải có dấu * là sổ lệnh lấy về không phủ hết dải. |
+| **Lệnh lớn** | 1000 giao dịch khớp gần nhất (`/fapi/v1/aggTrades`) | Lệnh ≥ max(20K USDT, 10 lần trung vị) là "lệnh lớn". So **mua chủ động** với **bán chủ động** của các lệnh lớn, có tính tỉ trọng lệnh lớn trong tổng khối lượng. |
+| **CVD** | nến 15 phút (thiếu thì nến 1 giờ) | Chênh lệch mua − bán chủ động / tổng khối lượng trong **4 giờ** và **24 giờ**. Giá tăng ≥ 2% mà CVD âm = **dòng tiền rút ra** (dễ phân phối); giá giảm mà CVD dương = **có lực hấp thụ**. |
+| **Top trader** | tỉ lệ long/short vị thế của nhóm tài khoản lớn | Tăng = cá voi thêm long, giảm = cá voi giảm long/thêm short (8 giờ). |
+
+- **Điểm dòng tiền** (−100…+100, dương = nghiêng MUA) = 35% sổ lệnh + 65% dòng tiền khớp thật (lệnh lớn 40%, CVD 35%,
+  top trader 25%). Sổ lệnh nhẹ hơn vì **tường lệnh có thể là lệnh giả, bị rút ngay** (spoofing).
+- Nhãn: **Dòng tiền nghiêng (mạnh) MUA / BÁN** hoặc **trung lập** (ngưỡng 15 và 40 như hướng kỹ thuật).
+- Mỗi coin tốn thêm khoảng 30 weight API (sổ lệnh 10 + giao dịch 20). Lượt quét chậm hơn một chút nhưng vẫn nằm
+  trong giới hạn của Binance. Muốn tắt: `so_lenh_dong_tien: bat: false`.
+
+**5. Hướng kỹ thuật (LONG hay SHORT):**
+- **Hướng** = 40% đồng thuận đa khung + 20% Wyckoff + 20% mô hình nến + 20% sổ lệnh & dòng tiền (−100…+100, dương là
+  LONG, âm là SHORT). Không lấy được sổ lệnh thì chia lại theo tỉ lệ 50/25/25. Trọng số ở `trong_so_huong`.
 - Nhãn: **Nghiêng mạnh LONG/SHORT** (|hướng| ≥ 40), **Nghiêng LONG/SHORT** (≥ 15), **Trung lập**. Ngưỡng chỉnh ở
   `nguong_huong`, `nguong_huong_manh`.
 - Hướng này hiện ở cột **Kết luận** (dòng dưới nhãn) và trong phần chi tiết.
 
-**5. Kết luận cuối cùng:**
-- **Điểm tổng hợp** = 45% điểm bộ quét + 25% đồng thuận đa khung (theo hướng lệnh) + 15% Wyckoff + 15% mô hình nến.
+**6. Kết luận cuối cùng:**
+- **Điểm tổng hợp** = 40% điểm bộ quét + 20% đồng thuận đa khung (theo hướng lệnh) + 15% Wyckoff + 10% mô hình nến
+  + 15% sổ lệnh & dòng tiền.
   Trọng số chỉnh được trong `trong_so_ket_luan`.
 - Nếu **hướng kỹ thuật nghiêng mạnh về phía ngược lại** (ví dụ danh sách short nhưng hướng "Nghiêng mạnh LONG"),
   nhãn bị hạ xuống tối đa **CHỜ XÁC NHẬN** – bot sẽ không vào lệnh.
+- Nếu **dòng tiền nghiêng mạnh ngược chiều** (ví dụ SHORT MẠNH nhưng "Dòng tiền nghiêng mạnh MUA"), nhãn MẠNH bị hạ
+  xuống **CÂN NHẮC**.
 - **Nhãn:**
   - **SHORT MẠNH / LONG MẠNH**: điểm ≥ 70 và ≥ 2 khung đồng thuận;
   - **CÂN NHẮC**: điểm ≥ 55;
@@ -275,7 +294,8 @@ khung lớn nặng hơn: 15m = 0.5, 1h = 1, 4h = 1.5, 1d = 2.
 - Cột **Kết luận** có nhãn màu, kèm pha Wyckoff nếu có.
 - **Bấm vào một dòng** để xem: dòng kết luận với các lý do; hàng ô số (Hướng kỹ thuật, Đồng thuận, Mô hình nến, Điểm
   quét, Điểm tổng hợp); bảng **từng khung** (xu hướng, điểm khung, RSI, MACD, Stoch RSI, ADX, %B, 3 tín hiệu chính,
-  **các mô hình nến** ▲/▼ kèm nến nào); và khung **Wyckoff** (pha, các sự kiện với giá và số nến trước,
+  **các mô hình nến** ▲/▼ kèm nến nào); khung **Sổ lệnh & dòng tiền lớn** (bảng mua/bán theo dải, tường lệnh, lệnh lớn,
+  CVD, top trader); và khung **Wyckoff** (pha, các sự kiện với giá và số nến trước,
   vùng hỗ trợ – kháng cự).
 
 Muốn tắt phần này: đặt `phan_tich: bat: false` (quay về chấm điểm như cũ).
@@ -566,7 +586,7 @@ Chạy bằng dòng lệnh vẫn được: `python bot.py chay --xac-nhan-tien-t
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 102 test (gồm test bot, test đa khung/Wyckoff và ~30 test nhận diện mô hình nến):
+Bộ test có 118 test (gồm test bot, test đa khung/Wyckoff, ~30 test mô hình nến và 16 test sổ lệnh & dòng tiền):
 - **Test đơn vị:** làm tròn giá/khối lượng; tính khối lượng theo rủi ro (không bao giờ vượt mức rủi ro); SL/TP;
   điều kiện vào lệnh; giới hạn và lỗ ngày; chế độ live bị chặn khi thiếu xác nhận; danh sách trắng endpoint;
   chữ ký HMAC (đối chiếu ví dụ trong tài liệu Binance); không lộ khoá.
@@ -595,6 +615,7 @@ Bộ test có 102 test (gồm test bot, test đa khung/Wyckoff và ~30 test nh�
 | `trade_plan.py` | Kế hoạch vào lệnh (vùng vào, SL, TP) và mô phỏng kiểm chứng |
 | `mtf_analysis.py` | Phân tích đa khung, nhiều chỉ số, Wyckoff và kết luận cuối cùng |
 | `candles.py` | Nhận diện mô hình nến (1–5 nến), bối cảnh xu hướng, điểm mô hình nến |
+| `orderflow.py` | Soi sổ lệnh (dải giá, tường lệnh), lệnh lớn, CVD, top trader → điểm dòng tiền |
 | `bot.py` | Bot đặt lệnh SHORT: chạy, đồng bộ, đóng tất cả, báo cáo |
 | `bot_core.py` | Tính toán của bot: làm tròn, khối lượng, SL/TP, điều kiện vào lệnh, giới hạn rủi ro |
 | `trader_client.py` | Client có ký cho đặt lệnh (danh sách trắng endpoint, đồng bộ giờ) |

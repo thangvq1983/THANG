@@ -10,6 +10,8 @@ Endpoint và giới hạn (đối chiếu tài liệu chính thức / binance-co
   GET /fapi/v1/fundingRate (limit<=200)    chung hạn mức 500 lần/5 phút/IP
   GET /fapi/v1/openInterest                weight 1
   GET /fapi/v1/klines                      weight 1 (<100 nến), 2 (100-499), 5 (500-1000), 10 (>1000)
+  GET /fapi/v1/depth                       weight 2 (<=50), 5 (100), 10 (500), 20 (1000)
+  GET /fapi/v1/aggTrades                   weight 20 (tối đa 1000 giao dịch gần nhất)
   GET /futures/data/openInterestHist           \
   GET /futures/data/globalLongShortAccountRatio  |  weight 0, giới hạn 1000 lần/5 phút/IP,
   GET /futures/data/topLongShortPositionRatio    |  chỉ có dữ liệu 30 ngày gần nhất
@@ -236,6 +238,10 @@ class BinanceFutures:
     def depth(self, symbol, limit=100):
         w = {5: 2, 10: 2, 20: 2, 50: 2, 100: 5, 500: 10, 1000: 20}.get(limit, 20)
         return self.get("/fapi/v1/depth", {"symbol": symbol, "limit": limit}, weight=w)
+
+    # ---- giao dịch khớp gần nhất (gộp theo 100ms, cùng giá, cùng phía chủ động): weight 20, tối đa 1000
+    def agg_trades(self, symbol, limit=1000):
+        return self.get("/fapi/v1/aggTrades", {"symbol": symbol, "limit": min(int(limit), 1000)}, weight=20)
 
     # ---- spot (dùng với base_url spot, vd https://data-api.binance.vision)
     def spot_ticker_24h(self):

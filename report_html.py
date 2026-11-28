@@ -16,7 +16,8 @@ ROW_KEYS = ["rank", "symbol", "score", "danger", "price", "change_24h", "price_c
             "oi_chg_24h", "ls_global", "long_pct_global", "ls_top", "rsi_1h", "rsi_4h", "dist_from_high_pct",
             "quote_volume_24h", "vol_vs_avg20_1h", "days_listed", "basis_pct", "oi_mcap_pct", "spot_vs_fut_vol",
             "ob_imbalance", "liq_long_usd", "liq_short_usd", "liq_window_min", "taker_last", "explanation",
-            "score_goc", "ket_luan", "mtf_dong_thuan", "wyckoff", "huong", "huong_diem", "nen_diem", "mo_hinh_nen"]
+            "score_goc", "ket_luan", "mtf_dong_thuan", "wyckoff", "huong", "huong_diem", "nen_diem", "mo_hinh_nen",
+            "dong_tien", "dong_tien_diem"]
 PLAN_KEYS = ["side", "entry_lo", "entry_hi", "entry", "sl", "tp1", "tp2", "rr1", "rr2", "sl_pct", "in_zone",
              "good_rr", "basis"]
 
@@ -54,6 +55,7 @@ def row_payload(r, cfg):
     d["ly_do"] = list(r.get("ket_luan_ly_do") or [])
     d["mtf"] = r.get("_mtf") or []
     d["wy"] = r.get("_wyckoff")
+    d["of"] = r.get("_of")
     return d
 
 
@@ -240,7 +242,7 @@ function renderPicks(){
         <span class="score ${r.level}">${Math.round(r.score)}</span>${klBadge(r.ket_luan)}<span class="num">${fp(r.price)}</span>
         <span class="muted">24h</span> ${pc(r.change_24h)} <span class="muted">4h</span> ${pc(r.price_chg_4h)}</div>
       ${planGrid(r.plan)}
-      ${r.huong?`<div class="hint">Hướng kỹ thuật: <b class="${(r.huong_diem||0)>0?'up':'down'}">${esc(r.huong)}</b>${r.mo_hinh_nen?` · <span class="muted">${esc(r.mo_hinh_nen)}</span>`:''}</div>`:''}
+      ${r.huong?`<div class="hint">Hướng kỹ thuật: <b class="${(r.huong_diem||0)>0?'up':'down'}">${esc(r.huong)}</b>${r.dong_tien?` · <b class="${(r.dong_tien_diem||0)>0?'up':(r.dong_tien_diem||0)<0?'down':''}">${esc(r.dong_tien)}</b>`:''}${r.mo_hinh_nen?` · <span class="muted">${esc(r.mo_hinh_nen)}</span>`:''}</div>`:''}
       <ul class="why">${(r.ly_do.length?r.ly_do.slice(0,2):[]).concat(r.plus.slice(0,3).map(x=>x[1])).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
     out.push(`<div class="pcol ${cls}"><h3>${label}<span style="font-size:12px;font-weight:600">${rows.length} coin</span></h3>
       ${items||'<div class="empty">Không có coin nào đủ điều kiện ở lượt quét này.</div>'}</div>`);
@@ -283,9 +285,30 @@ function mtfBlock(r){
      '<div class="muted" style="margin-top:6px;font-size:12.5px">Wyckoff: chưa thấy cấu trúc tích lũy/phân phối rõ ràng.</div>';
   return `<div style="margin-top:10px"><div class="ptext" style="margin-bottom:6px">Kết luận: ${esc(r.ket_luan||'')} – ${esc(r.ly_do.join(' · '))}</div>
     <div class="kpis" style="margin:4px 0 8px"><span class="kpi">Hướng kỹ thuật <b class="${(r.huong_diem||0)>0?'up':(r.huong_diem||0)<0?'down':''}">${esc(r.huong||'–')} ${r.huong_diem!=null?(r.huong_diem>0?'+':'')+Math.round(r.huong_diem):''}</b></span>
-      <span class="kpi">Đồng thuận đa khung <b>${r.mtf_dong_thuan>0?'+':''}${r.mtf_dong_thuan??'–'}</b></span><span class="kpi">Mô hình nến <b>${r.nen_diem>0?'+':''}${r.nen_diem??'–'}</b></span>
+      <span class="kpi">Đồng thuận đa khung <b>${r.mtf_dong_thuan>0?'+':''}${r.mtf_dong_thuan??'–'}</b></span><span class="kpi">Mô hình nến <b>${r.nen_diem>0?'+':''}${r.nen_diem??'–'}</b></span><span class="kpi">Sổ lệnh & dòng tiền <b class="${(r.dong_tien_diem||0)>0?'up':(r.dong_tien_diem||0)<0?'down':''}">${r.dong_tien_diem==null?'–':(r.dong_tien_diem>0?'+':'')+Math.round(r.dong_tien_diem)}</b></span>
       <span class="kpi">Điểm quét <b>${r.score_goc!=null?Math.round(r.score_goc):'–'}</b></span><span class="kpi">Điểm tổng hợp <b>${Math.round(r.score)}</b></span></div>
-    <div class="wrap"><table><thead><tr><th class="l">Khung</th><th class="l">Xu hướng</th><th>Điểm khung</th><th>RSI</th><th>MACD</th><th>Stoch RSI</th><th>ADX</th><th>%B</th><th class="l">Tín hiệu chính</th><th class="l">Mô hình nến</th></tr></thead><tbody>${rows}</tbody></table></div>${wy}</div>`;
+    <div class="wrap"><table><thead><tr><th class="l">Khung</th><th class="l">Xu hướng</th><th>Điểm khung</th><th>RSI</th><th>MACD</th><th>Stoch RSI</th><th>ADX</th><th>%B</th><th class="l">Tín hiệu chính</th><th class="l">Mô hình nến</th></tr></thead><tbody>${rows}</tbody></table></div>${wy}${ofBlock(r)}</div>`;
+}
+function ofBlock(r){
+  const o=r.of; if(!o) return '<div class="muted" style="margin-top:6px;font-size:12.5px">Sổ lệnh & dòng tiền lớn: chưa có dữ liệu.</div>';
+  const cl=v=>v>0.0001?'up':v<-0.0001?'down':'';
+  const ob=o.ob, b=o.big, c=o.cvd, t=o.top; const parts=[];
+  if(ob){
+    const bands=ob.bands.map(x=>`<tr><td class="l">±${x[0]}%${x[4]?'':'*'}</td><td class="up">${usd(x[1])}</td><td class="down">${usd(x[2])}</td>
+      <td class="${cl(x[3])}"><b>${Math.round((1+x[3])/2*100)}% mua</b></td></tr>`).join('');
+    const walls=(a,cls,name)=>a.length?a.map(w=>`<li><span class="${cls}">${name}</span> ${usd(w[1])} ở ${fp(w[0])} <span class="muted">(${w[2]>0?'+':''}${w[2].toFixed(2)}%)</span></li>`).join(''):`<li class="muted">Không có ${name.toLowerCase()} lớn</li>`;
+    parts.push(`<div><b>Sổ lệnh</b> <span class="muted">(chênh giá ${n(ob.spread_bps,1)} bps; lấy về phủ ±${n(ob.cover_pct,1)}%)</span>
+      <table style="margin-top:4px"><thead><tr><th class="l">Dải</th><th>Lệnh mua</th><th>Lệnh bán</th><th>Tỉ lệ</th></tr></thead><tbody>${bands}</tbody></table>
+      <ul style="margin:6px 0 0;padding-left:18px">${walls(ob.ask_walls,'down','Tường BÁN')}${walls(ob.bid_walls,'up','Tường MUA')}</ul></div>`);}
+  const fl=[];
+  if(b) fl.push(`<li>Lệnh lớn (≥ ${usd(b.thr)}) trong ${Math.round(b.minutes)} phút: <span class="up">mua ${usd(b.big_buy)} (${b.n_big_buy} lệnh)</span> / <span class="down">bán ${usd(b.big_sell)} (${b.n_big_sell} lệnh)</span>; chiếm ${Math.round(b.share*100)}% khối lượng</li>
+     <li>Toàn bộ ${b.n} giao dịch: mua chủ động ${Math.round((1+b.net_all)/2*100)}%</li>`);
+  if(c){ for(const [k,nm] of [['h4','4 giờ'],['h24','24 giờ']]) if(c[k]) fl.push(`<li>CVD ${nm}: <b class="${cl(c[k].ratio)}">${c[k].ratio>0?'+':''}${(c[k].ratio*100).toFixed(1)}%</b> khối lượng <span class="muted">(giá ${c[k].price_chg>0?'+':''}${c[k].price_chg.toFixed(1)}%)</span></li>`); }
+  if(t) fl.push(`<li>Top trader long/short: ${t.from.toFixed(2)} → <b class="${cl(t.chg)}">${t.to.toFixed(2)}</b> <span class="muted">(${t.hours} giờ)</span></li>`);
+  if(fl.length) parts.push(`<div><b>Dòng tiền lớn</b><ul style="margin:4px 0 0;padding-left:18px">${fl.join('')}</ul></div>`);
+  return `<div class="ptext" style="background:var(--soft);color:var(--fg);margin-top:8px"><b>Sổ lệnh & dòng tiền lớn: <span class="${cl(o.bias)}">${esc(o.label)} ${o.bias>0?'+':''}${Math.round(o.bias)}</span></b>
+    <span class="muted" style="font-weight:400">(sổ lệnh ${o.ob_score==null?'–':(o.ob_score>0?'+':'')+Math.round(o.ob_score*100)} · dòng tiền khớp ${o.flow_score==null?'–':(o.flow_score>0?'+':'')+Math.round(o.flow_score*100)}; ảnh chụp lúc quét, tường lệnh có thể bị rút)</span>
+    <div class="dgrid" style="margin-top:6px;font-weight:400">${parts.join('')}</div></div>`;
 }
 function rsi(v){ if(v==null) return '–'; const c=v>=75?'down':v<=30?'up':''; return `<span class="${c}">${Math.round(v)}</span>`; }
 function planCell(p){ if(!p) return '<span class="muted">–</span>';

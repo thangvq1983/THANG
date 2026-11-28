@@ -31,6 +31,7 @@ import extra_sources as xs  # noqa: E402
 import report  # noqa: E402
 import report_html  # noqa: E402
 import mtf_analysis as mtf  # noqa: E402
+import orderflow  # noqa: E402
 import scoring  # noqa: E402
 import trade_plan  # noqa: E402
 from binance_client import BinanceError, BinanceFutures, GeoBlockedError  # noqa: E402
@@ -211,16 +212,27 @@ def pump_candidates(client, tickers, meta, cfg):
 
 
 # ------------------------------------------------------------------ BƯỚC 2: dữ liệu chi tiết
-def fetch_symbol(client, sym, ticker, premium, interval_h, onboard_ms, shared=None, info=None, n_kl=100, extra_tfs=()):
+def fetch_symbol(client, sym, ticker, premium, interval_h, onboard_ms, shared=None, info=None, n_kl=100, extra_tfs=(),
+                 of_cfg=None):
     raw = fetch_core(client, sym, ticker, premium, interval_h, onboard_ms, n_kl, extra_tfs)
+    if of_cfg:  # sổ lệnh sâu + giao dịch khớp gần nhất cho phần "Sổ lệnh & dòng tiền lớn"
+        try:
+            raw["depth"] = client.depth(sym, int(of_cfg["do_sau"]))
+        except BinanceError as e:
+            log.warning("Không lấy được sổ lệnh %s: %s", sym, e)
+        try:
+            raw["agg_trades"] = client.agg_trades(sym, int(of_cfg["so_giao_dich"]))
+        except BinanceError as e:
+            log.warning("Không lấy được giao dịch gần nhất %s: %s", sym, e)
     if shared is None:
         return raw
     raw.update(base=info["base"], norm_base=info["norm_base"])
     X = shared["cfg"]["extras"]
-    try:
-        raw["depth"] = client.depth(sym, 100) if X.get("orderbook", True) else None
-    except BinanceError as e:
-        log.warning("Không lấy được sổ lệnh %s: %s", sym, e)
+    if "depth" not in raw and X.get("orderbook", True):
+        try:
+            raw["depth"] = client.depth(sym, 100)
+        except BinanceError as e:
+            log.warning("Không lấy được sổ lệnh %s: %s", sym, e)
     st = shared.get("spot_tickers") or {}
     for cand in (info["norm_base"] + "USDT", info["base"] + "USDT"):
         if cand in st:
@@ -256,6 +268,13 @@ def fetch_core(client, sym, ticker, premium, interval_h, onboard_ms, n_kl=100, e
     return raw
 
 
+def orderflow_cfg(cfg):
+    """Cấu hình soi sổ lệnh & dòng tiền lớn (phan_tich.so_lenh_dong_tien) hoặc None nếu tắt."""
+    P = analysis_cfg(cfg)
+    OF = (P or {}).get("so_lenh_dong_tien") or {}
+    return OF if P and OF.get("bat", True) else None
+
+
 def analysis_cfg(cfg):
     P = cfg.get("phan_tich") or {}
     return P if P.get("bat", True) and P.get("khung") else None
@@ -269,7 +288,17 @@ def apply_analysis(m, raw, mode, P):
         kl = raw.get(f"k{tf}")
         if kl:
             kbt[tf] = [k for k in scoring.parse_klines(kl) if k["T"] < now]
-    res = mtf.analyze(mode, kbt, m["score"], m["danger"], P)
+    of = None
+    OF = P.get("so_lenh_dong_tien") or {}
+    if OF.get("bat", True) and (raw.get("depth") or raw.get("agg_trades")):
+        k15 = kbt.get("15m") or [k for k in scoring.parse_klines(raw.get("k15m") or []) if k["T"] < now]
+        k1 = kbt.get("1h") or [k for k in scoring.parse_klines(raw.get("k1h") or []) if k["T"] < now]
+        try:
+            of = orderflow.analyze(raw.get("depth"), raw.get("agg_trades"), k15, k1, raw.get("top_ls"), OF,
+                                   P.get("nguong_huong", 15), P.get("nguong_huong_manh", 40))
+        except Exception as e:  # thiếu/lỗi dữ liệu sổ lệnh không làm hỏng phần phân tích còn lại
+            log.warning("Không phân tích được sổ lệnh/dòng tiền %s: %s", m.get("symbol"), e)
+    res = mtf.analyze(mode, kbt, m["score"], m["danger"], P, of)
     m["score_goc"] = m["score"]
     m["score"] = res["score"]
     m["ket_luan"] = res["label"]
@@ -286,6 +315,9 @@ def apply_analysis(m, raw, mode, P):
                   "patterns": [[p["dir"], p["vi"], p["en"], p["ago"], p["strength"], p["context"]]
                                for p in r.get("patterns", [])]}
                  for r in res["per_tf"]]
+    m["dong_tien_diem"] = None if of is None else round(of["bias"], 1)
+    m["dong_tien"] = None if of is None else of["label"]
+    m["_of"] = None if of is None else _of_view(of)
     wy = res["wyckoff"]
     m["wyckoff"] = wy["text"] if wy else None
     m["_wyckoff"] = None if not wy else {
@@ -293,6 +325,27 @@ def apply_analysis(m, raw, mode, P):
         "support": wy["support"], "resistance": wy["resistance"],
         "events": [[n, p, t, int(P["wy_vung"]) - 1 - i] for n, i, p, t in wy["events"]]}  # i: vị trí trong vùng -> số nến trước
     return m
+
+
+def _of_view(of):
+    """Dữ liệu sổ lệnh/dòng tiền gọn cho giao diện."""
+    ob, bt, cv, tt = of["ob"], of["big"], of["cvd"], of["top"]
+    r = lambda x, d=4: None if x is None else round(x, d)  # noqa: E731
+    return {
+        "bias": r(of["bias"], 1), "label": of["label"], "reasons": of["reasons"],
+        "ob_score": r(of["ob_score"], 3), "flow_score": r(of["flow_score"], 3),
+        "ob": None if not ob else {
+            "spread_bps": r(ob["spread_bps"], 2), "cover_pct": r(ob["cover_pct"], 2),
+            "bands": [[b["pct"], round(b["bid"]), round(b["ask"]), round(b["imb"], 3), b["du"]] for b in ob["bands"]],
+            "bid_walls": [[w["price"], round(w["usd"]), round(w["dist"], 2)] for w in ob["bid_walls"]],
+            "ask_walls": [[w["price"], round(w["usd"]), round(w["dist"], 2)] for w in ob["ask_walls"]]},
+        "big": None if not bt else {k: (round(v, 4) if isinstance(v, float) else v) for k, v in bt.items()},
+        "cvd": None if not cv else {k: (None if not cv[k] else {"ratio": round(cv[k]["ratio"], 4),
+                                                                 "price_chg": round(cv[k]["price_chg"], 2)})
+                                     for k in ("h4", "h24")},
+        "top": None if not tt else {"from": round(tt["from"], 3), "to": round(tt["to"], 3), "hours": tt["hours"],
+                                    "chg": round(tt["chg"], 4)},
+    }
 
 
 def score_list(client, cfg, cands, mode, meta, premium, finfo, shared=None):
@@ -304,7 +357,7 @@ def score_list(client, cfg, cands, mode, meta, premium, finfo, shared=None):
         extra = tuple(tf for tf in (set(P["khung"]) | set(P["wyckoff_khung"])) if tf not in ("1h", "4h")) if P else ()
         futs = {ex.submit(fetch_symbol, client, t["symbol"], t, premium.get(t["symbol"], {}),
                           finfo.get(t["symbol"], 8), meta[t["symbol"]]["onboard_ms"], shared,
-                          meta[t["symbol"]], n_kl, extra): t["symbol"] for t in cands}
+                          meta[t["symbol"]], n_kl, extra, orderflow_cfg(cfg)): t["symbol"] for t in cands}
         for fu in as_completed(futs):
             sym = futs[fu]
             try:
