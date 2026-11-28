@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.12.0
+# Bộ cài Binance Futures Scanner 1.13.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.12.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.12.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.13.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.13.0.zip**: bản không cần cài.
 
 ## Điện thoại Android (Redmi, Xiaomi, Samsung…)
 1. Cài **Termux** (và **Termux:Widget**, **Termux:API**) từ F-Droid: https://f-droid.org/packages/com.termux/ – không dùng bản CH Play.
