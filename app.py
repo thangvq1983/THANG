@@ -175,7 +175,7 @@ def _run_job(kind):
             S.confirmed = [widget_item(r, sd, dd.seen.get(f"{r['symbol']}|{sd}"), (r["symbol"], sd) in fresh_keys)
                            for r, sd in sorted(confirmed, key=lambda x: -x[0]["score"])]
             if fresh and (cfg.get("app") or {}).get("bang_tin_hieu", True):
-                ensure_widget(cfg)   # có tín hiệu mới mà bảng tín hiệu đang đóng -> tự mở lên màn hình
+                ensure_widget(cfg, show=True)   # có tín hiệu mới: bảng trượt ra từ mép trái (đang đóng thì mở lại)
             if fresh:
                 load_env(ENV_FILE)
                 tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
@@ -230,15 +230,33 @@ def widget_url():
     return f"http://127.0.0.1:{S.port}/bang-tin-hieu"
 
 
-def ensure_widget(cfg, force=False):
-    """Mở bảng tín hiệu nếu nó đang đóng (không mở trùng khi cửa sổ vẫn còn)."""
+DOCK = None   # Windows: bảng tín hiệu tự ẩn ở mép trái
+
+
+def dock_for(cfg):
+    """Bộ điều khiển tự ẩn ở mép trái (chỉ Windows, khi app.tu_an_ben_trai bật)."""
+    global DOCK
+    A = cfg.get("app") or {}
+    if not desktop.IS_WIN or not A.get("tu_an_ben_trai", True):
+        return None
+    if DOCK is None:
+        DOCK = desktop.LeftDock(show_s=A.get("hien_tin_hieu_giay", 90))
+        DOCK.start()
+    return DOCK
+
+
+def ensure_widget(cfg, force=False, show=False):
+    """Mở bảng tín hiệu nếu nó đang đóng (không mở trùng khi cửa sổ vẫn còn). show=True: trượt ra cho người dùng thấy."""
+    dock = dock_for(cfg)
+    if show and dock:
+        dock.alert()
     now = time.time()
     if not force and (now - S.widget_seen < 25 or now - S.widget_opened < 30):
         return False
     S.widget_opened = now
     out = sc.resolve(cfg["report"]["output_dir"])
-    desktop.open_widget(widget_url(), os.path.join(out, ".bang_tin_hieu"))
-    if (cfg.get("app") or {}).get("ghim_tren_cung", True):
+    desktop.open_widget(widget_url(), os.path.join(out, ".bang_tin_hieu"), left_hidden=dock is not None)
+    if dock is None and (cfg.get("app") or {}).get("ghim_tren_cung", True):
         desktop.pin_on_top_async()
     return True
 
@@ -388,7 +406,8 @@ MANIFEST = {"name": "Binance Futures Scanner", "short_name": "BN Scanner", "star
 WIDGET_HTML = """<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tín hiệu – Binance Scanner</title><link rel="icon" href="/icon.png"><style>
 :root{--bg:#0f1215;--card:#181c21;--fg:#e9ebee;--muted:#8d949e;--line:#2a3038;--up:#3ccf86;--down:#ff6b61;--acc:#7fb0ff;--warn:#f5b84b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 "Segoe UI",system-ui,sans-serif;user-select:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 "Segoe UI",system-ui,sans-serif;user-select:none;
+border-right:10px solid #3a4048;min-height:100vh}html{scrollbar-width:none}::-webkit-scrollbar{display:none}body.has{border-right-color:var(--up)}body.ring{animation:rg .6s 12}@keyframes rg{50%{border-right-color:var(--warn)}}
 header{position:sticky;top:0;background:var(--bg);padding:8px 10px;border-bottom:1px solid var(--line);z-index:2}
 .t{display:flex;align-items:center;gap:8px}.t b{font-size:14px}.dot{width:9px;height:9px;border-radius:50%;background:var(--up)}
 .dot.run{background:var(--warn);animation:p 1s infinite}.dot.off{background:var(--down)}@keyframes p{50%{opacity:.3}}
@@ -422,6 +441,7 @@ async function poll(){
  $('#st').textContent=(d.busy?'Đang quét… ':'')+(d.last_ts?'Quét lúc '+d.last_ts.slice(-8,-3):'Chưa quét lần nào')
    +(d.auto&&d.next_at?' · lượt sau '+tm(d.next_at):' · tự động quét đang TẮT');
  const items=d.items||[];$('#n').textContent=items.length?items.length+' coin':'';
+ document.body.classList.toggle('has',items.length>0);   // dải màu ở mép (thấy được cả khi bảng đang ẩn)
  const keys=new Set(items.map(x=>x.symbol+'|'+x.side));
  const fresh=known?items.filter(x=>!known.has(x.symbol+'|'+x.side)):items.filter(x=>x.new);  // mở lần đầu: báo các tín hiệu vừa mới của lượt quét này
  known=keys;
@@ -434,7 +454,7 @@ async function poll(){
    <div><div class="k">R:R · báo</div>${p.rr1!=null?p.rr1.toFixed(1):'–'} · ${tm(x.first_ts)}</div></div></div>`;}).join('')
   :'<div class="empty">Chưa có coin nào đủ điều kiện.<br>Phần mềm đang theo dõi và sẽ báo ngay khi có tín hiệu.</div>';
  document.querySelectorAll('.it').forEach(e=>e.onclick=()=>post('/api/open_main',{coin:e.dataset.c,side:e.dataset.s}));
- if(fresh.length){beep();flash(fresh.length);}
+ if(fresh.length){beep();flash(fresh.length);document.body.classList.remove('ring');void document.body.offsetWidth;document.body.classList.add('ring');}
 }
 $('#main').onclick=()=>post('/api/open_main',{});
 poll();setInterval(poll,10000);
@@ -580,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"ok": True}, ensure_ascii=False))
         if p == "/api/widget/open":
             try:
-                ensure_widget(cfg_now(), force=True)
+                ensure_widget(cfg_now(), force=S.widget_seen < time.time() - 25, show=True)
             except ConfigError as e:
                 return self._send(200, json.dumps({"ok": False, "msg": str(e)}, ensure_ascii=False))
             return self._send(200, '{"ok":true}')

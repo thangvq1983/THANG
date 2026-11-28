@@ -44,6 +44,30 @@ class Desktop(unittest.TestCase):
             self.assertFalse(desktop.open_widget("http://127.0.0.1:8686/bang-tin-hieu", "/tmp/x"))
         wo.assert_called_once()
 
+    def test_dock_left_autohide(self):
+        W, S_ = 400, 10
+        hidden = (-(W - S_), 80, S_, 720)                                   # đang ẩn: chỉ chừa dải 10px
+        shown = (0, 80, W, 720)
+        x, until = desktop.dock_target(100, 0, (500, 300), hidden, W, S_)
+        self.assertEqual(x, -(W - S_))                                      # không có gì: vẫn ẩn
+        x, until = desktop.dock_target(100, 0, (3, 300), hidden, W, S_)
+        self.assertEqual(x, 0)                                              # chuột chạm mép trái: trượt ra
+        x, until = desktop.dock_target(101, until, (200, 300), shown, W, S_)
+        self.assertEqual(x, 0)                                              # chuột đang trong bảng: giữ hiện
+        x, _ = desktop.dock_target(110, until, (900, 300), shown, W, S_)
+        self.assertEqual(x, -(W - S_))                                      # rời chuột: ẩn lại
+        x, _ = desktop.dock_target(100, 190, (900, 300), hidden, W, S_)
+        self.assertEqual(x, 0)                                              # có tín hiệu mới (alert): hiện
+        x, _ = desktop.dock_target(100, 0, (3, 900), hidden, W, S_)
+        self.assertEqual(x, -(W - S_))                                      # mép trái nhưng ngoài chiều cao bảng
+        x, _ = desktop.dock_target(100, 0, (500, 300), hidden, W, S_, right_pad=7)
+        self.assertEqual(x, -(W - S_ - 7))                                  # trừ viền vô hình của Windows
+
+    def test_alert_window(self):
+        d = desktop.LeftDock(show_s=90)
+        d.alert()
+        self.assertGreater(d.show_until, time.time() + 80)
+
     def test_widget_page_title_matches_pin(self):
         self.assertIn(f"<title>{desktop.WIDGET_TITLE}</title>", app.WIDGET_HTML)
 

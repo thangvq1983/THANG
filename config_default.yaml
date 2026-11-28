@@ -14,6 +14,8 @@ app:
   auto_scan: true          # bật sẵn chế độ tự động quét (chu kỳ = watch.interval_min)
   bang_tin_hieu: true      # cửa sổ nhỏ "Tín hiệu đã xác nhận" ở góc màn hình (tự mở khi có tín hiệu mới)
   ghim_tren_cung: true     # ghim bảng tín hiệu luôn nằm trên các cửa sổ khác (Windows)
+  tu_an_ben_trai: true     # bảng tín hiệu tự ẩn ở mép TRÁI màn hình, chỉ trượt ra khi có tín hiệu mới / khi chuột chạm mép trái
+  hien_tin_hieu_giay: 90   # có tín hiệu mới: hiện bảng trong 90 giây rồi tự ẩn lại
 
 api:
   base_url: https://fapi.binance.com   # API công khai, không cần key

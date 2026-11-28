@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 Tích hợp với màn hình máy tính:
-  - Bảng tín hiệu: cửa sổ nhỏ (Edge/Chrome ở chế độ ứng dụng, không thanh địa chỉ) đặt ở góc phải màn hình, ghim trên
-    cùng, liệt kê các coin có tín hiệu đã xác nhận và tự cập nhật.
+  - Bảng tín hiệu: cửa sổ nhỏ (Edge/Chrome ở chế độ ứng dụng, không thanh địa chỉ), ghim trên cùng, liệt kê các coin
+    có tín hiệu đã xác nhận và tự cập nhật. Mặc định TỰ ẨN ở mép trái màn hình (chỉ chừa một dải màu mỏng):
+    tự trượt ra khi có tín hiệu mới, hoặc khi bạn đưa chuột chạm mép trái màn hình.
   - Khởi động cùng Windows: lối tắt trong thư mục Startup chạy phần mềm ở chế độ nền (--khoi-dong).
 Mọi thao tác đều "cố gắng hết sức": lỗi ở đây không được làm hỏng phần quét.
 """
@@ -51,14 +52,14 @@ def screen_size():
     return 1920, 1080
 
 
-def open_widget(url, profile_dir, width=400, height=640):
-    """Mở bảng tín hiệu ở góc phải màn hình. Không có Edge/Chrome thì mở bằng trình duyệt mặc định."""
+def open_widget(url, profile_dir, width=400, height=640, left_hidden=False, strip=10, top=80):
+    """Mở bảng tín hiệu (góc phải, hoặc ẩn ở mép trái). Không có Edge/Chrome thì mở bằng trình duyệt mặc định."""
     exe = find_app_browser()
     if not exe:
         webbrowser.open(url)
         return False
     sw, sh = screen_size()
-    x, y = max(0, sw - width - 16), 40
+    x, y = (-(width - strip), top) if left_hidden else (max(0, sw - width - 16), 40)
     os.makedirs(profile_dir, exist_ok=True)
     args = [exe, f"--app={url}", f"--window-size={width},{height}", f"--window-position={x},{y}",
             f"--user-data-dir={profile_dir}", "--autoplay-policy=no-user-gesture-required",
@@ -107,6 +108,119 @@ def _pin(title, wait_s):
             time.sleep(0.7)
     except Exception as e:
         log.warning("Không ghim được bảng tín hiệu trên cùng: %s", e)
+
+
+# ---------------------------------------------------------------- tự ẩn ở mép trái
+def dock_target(now, show_until, cursor, rect, width, strip, right_pad=0):
+    """Quyết định vị trí x của bảng tín hiệu (hàm thuần, để kiểm thử).
+    rect = (trái, trên, phải, dưới) hiện tại của cửa sổ; cursor = (x, y) của chuột.
+    Chuột chạm dải mép trái (khi đang ẩn) hoặc nằm trong bảng (khi đang hiện) -> giữ hiện thêm 1.5 giây.
+    right_pad: viền trong suốt bên phải của cửa sổ (Windows 10/11 có viền co giãn vô hình ~7px).
+    Trả về (x_đích, show_until mới): 0 = hiện hẳn, -(width - strip - right_pad) = ẩn chỉ chừa dải `strip` px."""
+    left, top, right, bottom = rect
+    cx, cy = cursor
+    hidden_x = -(width - strip - right_pad)
+    shown = left > hidden_x + 2
+    in_y = top <= cy <= bottom
+    hover = in_y and ((left <= cx <= right) if shown else (0 <= cx <= max(strip, 2)))
+    if hover:
+        show_until = max(show_until, now + 1.5)
+    return (0 if now < show_until else hidden_x), show_until
+
+
+class LeftDock:
+    """Windows: giữ bảng tín hiệu ẩn ở mép trái; trượt ra khi có tín hiệu mới (alert) hoặc khi chuột chạm mép trái."""
+
+    def __init__(self, title=WIDGET_TITLE, strip=10, show_s=90):
+        self.title, self.strip, self.show_s = title, int(strip), float(show_s)
+        self.show_until = 0.0
+        self.hwnd = None
+        self.started = False
+
+    def alert(self, seconds=None):
+        self.show_until = max(self.show_until, time.time() + float(seconds or self.show_s))
+
+    def start(self):
+        if self.started or not IS_WIN:
+            return
+        self.started = True
+        threading.Thread(target=self._loop, daemon=True, name="left-dock").start()
+
+    def _loop(self):
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.windll.user32
+            try:
+                u.SetProcessDPIAware()
+            except Exception:
+                pass
+        except Exception as e:
+            log.warning("Không bật được chế độ tự ẩn bảng tín hiệu: %s", e)
+            return
+        last_search = 0.0
+        while True:
+            try:
+                if not self.hwnd or not u.IsWindow(self.hwnd):
+                    self.hwnd = None
+                    if time.time() - last_search > 2:
+                        last_search = time.time()
+                        found = _find_windows(self.title)
+                        self.hwnd = found[0] if found else None
+                    if not self.hwnd:
+                        time.sleep(0.5)
+                        continue
+                r = wintypes.RECT()
+                u.GetWindowRect(self.hwnd, ctypes.byref(r))
+                pt = wintypes.POINT()
+                u.GetCursorPos(ctypes.byref(pt))
+                w = r.right - r.left
+                pad = _right_pad(self.hwnd, r)
+                x, self.show_until = dock_target(time.time(), self.show_until, (pt.x, pt.y),
+                                                 (r.left, r.top, r.right, r.bottom), w, self.strip, pad)
+                if x != r.left:   # trượt từng bước cho mượt
+                    d = x - r.left
+                    step = d if abs(d) <= 40 else int(d / 3)
+                    u.SetWindowPos(self.hwnd, wintypes.HWND(-1), r.left + step, r.top, 0, 0, 0x0001 | 0x0010)
+                    time.sleep(0.02)
+                else:
+                    time.sleep(0.15)
+            except Exception as e:
+                log.warning("Tự ẩn bảng tín hiệu gặp lỗi: %s", e)
+                self.hwnd = None
+                time.sleep(2)
+
+
+def _right_pad(hwnd, r):
+    """Độ dày viền vô hình bên phải (DWM extended frame bounds). Lỗi thì 0."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        vis = wintypes.RECT()
+        if ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(vis), ctypes.sizeof(vis)) == 0:
+            return max(0, min(20, r.right - vis.right))
+    except Exception:
+        pass
+    return 0
+
+
+def _find_windows(title):
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    found = []
+    proto = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def cb(hwnd, _):
+        n = u.GetWindowTextLengthW(hwnd)
+        if n and u.IsWindowVisible(hwnd):
+            buf = ctypes.create_unicode_buffer(n + 1)
+            u.GetWindowTextW(hwnd, buf, n + 1)
+            if title in buf.value:
+                found.append(hwnd)
+        return True
+    u.EnumWindows(proto(cb), 0)
+    return found
 
 
 # ---------------------------------------------------------------- khởi động cùng Windows
