@@ -6,7 +6,7 @@
 #  Cập nhật bản mới: chạy lại đúng lệnh trên (giữ nguyên cấu hình, khoá API, lịch sử).
 # =====================================================================================
 set -e
-VER="${BS_VER:-1.10.0}"
+VER="${BS_VER:-1.11.0}"
 URL="${BS_URL:-https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/BinanceScanner_Android_${VER}.zip}"
 DEST="${BS_DEST:-$HOME/BinanceScanner}"
 TMP="${TMPDIR:-/tmp}"

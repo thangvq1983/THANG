@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.10.0
+# Bộ cài Binance Futures Scanner 1.11.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.10.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.10.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.11.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.11.0.zip**: bản không cần cài.
 
 ## Điện thoại Android (Redmi, Xiaomi, Samsung…)
 1. Cài **Termux** (và **Termux:Widget**, **Termux:API**) từ F-Droid: https://f-droid.org/packages/com.termux/ – không dùng bản CH Play.
@@ -15,7 +15,9 @@
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.10.0: **bỏ toàn bộ phần đặt lệnh** (bot, lệnh tay trên ứng dụng, khoá API Binance). Thay vào đó phần mềm
+Mới trong 1.11.0: **khởi động cùng Windows** (bật sẵn khi cài), **bảng tín hiệu** ghim ở góc phải màn hình liệt kê các coin đã xác nhận (kêu + nhấp nháy khi có tín hiệu mới, tự bật lại nếu lỡ đóng), **tự quét mỗi 5 phút**.
+
+1.10.0: **bỏ toàn bộ phần đặt lệnh** (bot, lệnh tay trên ứng dụng, khoá API Binance). Thay vào đó phần mềm
 **báo tín hiệu đã xác nhận** (điểm cao, kết luận MẠNH/CÂN NHẮC, giá trong vùng vào, R:R đạt, nến 1h xác nhận, không ngược BTC)
 bằng thông báo Windows (bấm vào mở đúng coin), âm thanh, thông báo trên trang và Telegram. Bạn tự vào lệnh trên Binance.
 Nếu trước đây đã tạo khoá API Binance cho phần mềm: hãy xoá khoá đó trong Binance → API Management.
