@@ -1,0 +1,48 @@
+
+====================================================================================================
+KIỂM TRA SÂU: FUNDING CARRY
+
+look=7, n_side=10
+  năm đầu: tổng  +78.7% = giá  +64.7% + funding  +20.9% − phí   7.0%
+  năm sau: tổng  +27.7% = giá  -13.1% + funding  +47.8% − phí   7.1%
+  năm sau theo chân: chân LONG +12.0%, chân SHORT +22.7%
+  2024-11-01 → 2025-05-01: lãi/năm  +79.5%  Sharpe +4.49  sụt giảm max   -5.5%  tháng dương  83%
+  2025-05-01 → 2025-11-01: lãi/năm  +78.3%  Sharpe +3.28  sụt giảm max  -10.3%  tháng dương  67%
+  2025-11-01 → 2026-05-01: lãi/năm  +27.7%  Sharpe +1.02  sụt giảm max   -8.9%  tháng dương  50%
+  2026-05-01 → 2026-11-02: lãi/năm  +27.5%  Sharpe +0.88  sụt giảm max  -15.5%  tháng dương  57%
+  5 coin đóng góp nhiều nhất năm sau: ACEUSDT +12.1%, RIFUSDT +8.9%, PROMUSDT +8.8%, WLDUSDT +5.6%, 1000PEPEUSDT +5.5%
+  bỏ 5 coin đó, năm sau: lãi/năm   -8.0%  Sharpe -0.29  sụt giảm max  -31.3%  tháng dương  46%
+  cân bằng mỗi 3 ngày, năm sau: lãi/năm   +4.6%  Sharpe +0.16  sụt giảm max  -25.1%  tháng dương  46%
+  cân bằng mỗi 7 ngày, năm sau: lãi/năm  +18.2%  Sharpe +0.65  sụt giảm max  -30.1%  tháng dương  62%
+  chi phí gấp đôi, năm sau: lãi/năm  +20.6%  Sharpe +0.70  sụt giảm max  -16.5%  tháng dương  54%
+  3 ngày tệ nhất năm sau: 2026-07-19 -4.6%, 2026-08-15 -4.4%, 2026-08-19 -4.2%
+
+look=7, n_side=5
+  năm đầu: tổng  +69.3% = giá  +43.3% + funding  +34.2% − phí   8.1%
+  năm sau: tổng  +27.4% = giá  -48.8% + funding  +83.5% − phí   7.3%
+  năm sau theo chân: chân LONG +9.7%, chân SHORT +25.0%
+  2024-11-01 → 2025-05-01: lãi/năm +107.8%  Sharpe +4.36  sụt giảm max   -7.2%  tháng dương  83%
+  2025-05-01 → 2025-11-01: lãi/năm  +32.0%  Sharpe +0.85  sụt giảm max  -22.7%  tháng dương  50%
+  2025-11-01 → 2026-05-01: lãi/năm  +36.7%  Sharpe +0.90  sụt giảm max  -14.9%  tháng dương  50%
+  2026-05-01 → 2026-11-02: lãi/năm  +18.1%  Sharpe +0.34  sụt giảm max  -36.4%  tháng dương  57%
+  5 coin đóng góp nhiều nhất năm sau: ACEUSDT +24.8%, PROMUSDT +15.2%, RIFUSDT +13.3%, XPLUSDT +10.3%, HEIUSDT +8.2%
+  bỏ 5 coin đó, năm sau: lãi/năm  -41.4%  Sharpe -0.98  sụt giảm max  -63.9%  tháng dương  31%
+  cân bằng mỗi 3 ngày, năm sau: lãi/năm  +20.9%  Sharpe +0.44  sụt giảm max  -51.0%  tháng dương  38%
+  cân bằng mỗi 7 ngày, năm sau: lãi/năm  +43.2%  Sharpe +0.93  sụt giảm max  -51.4%  tháng dương  62%
+  chi phí gấp đôi, năm sau: lãi/năm  +20.0%  Sharpe +0.42  sụt giảm max  -47.8%  tháng dương  54%
+  3 ngày tệ nhất năm sau: 2026-07-30 -8.3%, 2026-01-29 -7.9%, 2026-07-25 -7.1%
+
+look=3, n_side=10
+  năm đầu: tổng  +62.0% = giá  +52.1% + funding  +21.6% − phí  11.7%
+  năm sau: tổng  +10.6% = giá  -25.5% + funding  +47.9% − phí  11.8%
+  năm sau theo chân: chân LONG +13.7%, chân SHORT +8.7%
+  2024-11-01 → 2025-05-01: lãi/năm  +62.6%  Sharpe +3.96  sụt giảm max   -5.3%  tháng dương  67%
+  2025-05-01 → 2025-11-01: lãi/năm  +61.8%  Sharpe +2.52  sụt giảm max  -17.2%  tháng dương  67%
+  2025-11-01 → 2026-05-01: lãi/năm  +14.8%  Sharpe +0.51  sụt giảm max  -14.8%  tháng dương  50%
+  2026-05-01 → 2026-11-02: lãi/năm   +6.4%  Sharpe +0.21  sụt giảm max  -12.6%  tháng dương  57%
+  5 coin đóng góp nhiều nhất năm sau: ACEUSDT +13.0%, FILUSDT +9.4%, RIFUSDT +7.0%, WLDUSDT +5.7%, VIRTUALUSDT +5.1%
+  bỏ 5 coin đó, năm sau: lãi/năm  -12.0%  Sharpe -0.44  sụt giảm max  -37.6%  tháng dương  46%
+  cân bằng mỗi 3 ngày, năm sau: lãi/năm  +26.8%  Sharpe +0.89  sụt giảm max  -18.9%  tháng dương  54%
+  cân bằng mỗi 7 ngày, năm sau: lãi/năm  +14.3%  Sharpe +0.53  sụt giảm max  -19.0%  tháng dương  54%
+  chi phí gấp đôi, năm sau: lãi/năm   -1.2%  Sharpe -0.04  sụt giảm max  -29.1%  tháng dương  46%
+  3 ngày tệ nhất năm sau: 2026-08-21 -4.9%, 2026-07-19 -4.4%, 2026-08-15 -4.2%

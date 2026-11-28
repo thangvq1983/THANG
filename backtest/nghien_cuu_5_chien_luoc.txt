@@ -1,0 +1,164 @@
+120 coin, 730 ngày (2024-11-02 → 2026-11-01); coin đủ điều kiện TB/ngày: 57
+
+Mốc so sánh – giữ BTC:   năm đầu: lãi/năm  +55.3%  Sharpe +1.25  sụt giảm max  -28.1%  tháng dương  58%
+                         năm sau: lãi/năm  -24.9%  Sharpe -0.57  sụt giảm max  -47.0%  tháng dương  42%
+
+====================================================================================================
+Động lượng chéo
+  {'look': 7, 'skip': 0, 'n_side': 3}
+     năm đầu: lãi/năm  +52.0%  Sharpe +0.94  sụt giảm max  -31.0%  tháng dương  50%
+     năm sau: lãi/năm  +21.1%  Sharpe +0.25  sụt giảm max  -68.9%  tháng dương  46%   vòng quay TB/ngày 0.74
+  {'look': 7, 'skip': 0, 'n_side': 5}
+     năm đầu: lãi/năm  +29.7%  Sharpe +0.77  sụt giảm max  -28.4%  tháng dương  42%
+     năm sau: lãi/năm  +24.0%  Sharpe +0.42  sụt giảm max  -43.4%  tháng dương  54%   vòng quay TB/ngày 0.66
+  {'look': 7, 'skip': 0, 'n_side': 10}
+     năm đầu: lãi/năm  +13.6%  Sharpe +0.53  sụt giảm max  -23.7%  tháng dương  50%
+     năm sau: lãi/năm  +18.6%  Sharpe +0.57  sụt giảm max  -29.7%  tháng dương  54%   vòng quay TB/ngày 0.60
+  {'look': 7, 'skip': 1, 'n_side': 3}
+     năm đầu: lãi/năm  +81.2%  Sharpe +1.62  sụt giảm max  -29.3%  tháng dương  67%
+     năm sau: lãi/năm  +32.8%  Sharpe +0.41  sụt giảm max  -66.7%  tháng dương  46%   vòng quay TB/ngày 0.74
+  {'look': 7, 'skip': 1, 'n_side': 5}
+     năm đầu: lãi/năm  +35.3%  Sharpe +0.88  sụt giảm max  -22.6%  tháng dương  50%
+     năm sau: lãi/năm  +32.4%  Sharpe +0.60  sụt giảm max  -50.5%  tháng dương  54%   vòng quay TB/ngày 0.66
+  {'look': 7, 'skip': 1, 'n_side': 10}
+     năm đầu: lãi/năm  +22.0%  Sharpe +0.82  sụt giảm max  -20.6%  tháng dương  58%
+     năm sau: lãi/năm  +28.7%  Sharpe +0.92  sụt giảm max  -30.1%  tháng dương  54%   vòng quay TB/ngày 0.60
+  {'look': 14, 'skip': 0, 'n_side': 3}
+     năm đầu: lãi/năm +108.2%  Sharpe +1.91  sụt giảm max  -38.2%  tháng dương  58%
+     năm sau: lãi/năm  -82.3%  Sharpe -1.04  sụt giảm max  -84.0%  tháng dương  31%   vòng quay TB/ngày 0.59
+  {'look': 14, 'skip': 0, 'n_side': 5}
+     năm đầu: lãi/năm  +74.4%  Sharpe +1.88  sụt giảm max  -24.6%  tháng dương  50%
+     năm sau: lãi/năm   -9.6%  Sharpe -0.18  sụt giảm max  -56.3%  tháng dương  38%   vòng quay TB/ngày 0.50
+  {'look': 14, 'skip': 0, 'n_side': 10}
+     năm đầu: lãi/năm  +68.1%  Sharpe +2.62  sụt giảm max  -11.0%  tháng dương  83%
+     năm sau: lãi/năm   +2.7%  Sharpe +0.08  sụt giảm max  -37.6%  tháng dương  38%   vòng quay TB/ngày 0.42
+  {'look': 14, 'skip': 1, 'n_side': 3}
+     năm đầu: lãi/năm  +65.5%  Sharpe +1.20  sụt giảm max  -43.2%  tháng dương  67%
+     năm sau: lãi/năm  -41.0%  Sharpe -0.55  sụt giảm max  -70.1%  tháng dương  38%   vòng quay TB/ngày 0.58
+  {'look': 14, 'skip': 1, 'n_side': 5}
+     năm đầu: lãi/năm  +34.2%  Sharpe +0.88  sụt giảm max  -31.2%  tháng dương  58%
+     năm sau: lãi/năm  -14.5%  Sharpe -0.28  sụt giảm max  -51.4%  tháng dương  38%   vòng quay TB/ngày 0.49
+  {'look': 14, 'skip': 1, 'n_side': 10}
+     năm đầu: lãi/năm  +32.8%  Sharpe +1.23  sụt giảm max  -17.6%  tháng dương  58%
+     năm sau: lãi/năm  -20.7%  Sharpe -0.66  sụt giảm max  -41.4%  tháng dương  46%   vòng quay TB/ngày 0.42
+  {'look': 30, 'skip': 0, 'n_side': 3}
+     năm đầu: lãi/năm  +37.8%  Sharpe +0.71  sụt giảm max  -41.0%  tháng dương  58%
+     năm sau: lãi/năm  -39.0%  Sharpe -0.53  sụt giảm max  -65.1%  tháng dương  38%   vòng quay TB/ngày 0.42
+  {'look': 30, 'skip': 0, 'n_side': 5}
+     năm đầu: lãi/năm  +48.6%  Sharpe +1.29  sụt giảm max  -26.6%  tháng dương  67%
+     năm sau: lãi/năm  -13.9%  Sharpe -0.26  sụt giảm max  -43.7%  tháng dương  38%   vòng quay TB/ngày 0.34
+  {'look': 30, 'skip': 0, 'n_side': 10}
+     năm đầu: lãi/năm  +38.6%  Sharpe +1.48  sụt giảm max  -18.2%  tháng dương  50%
+     năm sau: lãi/năm  -35.7%  Sharpe -1.04  sụt giảm max  -42.8%  tháng dương  31%   vòng quay TB/ngày 0.31
+  {'look': 30, 'skip': 1, 'n_side': 3}
+     năm đầu: lãi/năm  +55.3%  Sharpe +1.12  sụt giảm max  -30.3%  tháng dương  58%
+     năm sau: lãi/năm  -62.8%  Sharpe -0.88  sụt giảm max  -72.8%  tháng dương  31%   vòng quay TB/ngày 0.42
+  {'look': 30, 'skip': 1, 'n_side': 5}
+     năm đầu: lãi/năm  +32.4%  Sharpe +0.90  sụt giảm max  -20.7%  tháng dương  58%
+     năm sau: lãi/năm  -19.5%  Sharpe -0.38  sụt giảm max  -53.7%  tháng dương  46%   vòng quay TB/ngày 0.34
+  {'look': 30, 'skip': 1, 'n_side': 10}
+     năm đầu: lãi/năm  +31.6%  Sharpe +1.21  sụt giảm max  -16.1%  tháng dương  67%
+     năm sau: lãi/năm  -34.2%  Sharpe -1.02  sụt giảm max  -39.9%  tháng dương  38%   vòng quay TB/ngày 0.31
+
+====================================================================================================
+Đảo chiều ngắn hạn
+  {'look': 1, 'n_side': 3}
+     năm đầu: lãi/năm  -68.4%  Sharpe -1.28  sụt giảm max  -67.0%  tháng dương  42%
+     năm sau: lãi/năm  -42.3%  Sharpe -0.54  sụt giảm max  -66.1%  tháng dương  38%   vòng quay TB/ngày 1.69
+  {'look': 1, 'n_side': 5}
+     năm đầu: lãi/năm  -64.3%  Sharpe -1.55  sụt giảm max  -60.3%  tháng dương  33%
+     năm sau: lãi/năm  -22.9%  Sharpe -0.43  sụt giảm max  -45.7%  tháng dương  38%   vòng quay TB/ngày 1.63
+  {'look': 1, 'n_side': 10}
+     năm đầu: lãi/năm  -43.8%  Sharpe -1.64  sụt giảm max  -43.1%  tháng dương  25%
+     năm sau: lãi/năm  -15.8%  Sharpe -0.50  sụt giảm max  -32.8%  tháng dương  38%   vòng quay TB/ngày 1.54
+  {'look': 3, 'n_side': 3}
+     năm đầu: lãi/năm  -90.0%  Sharpe -1.54  sụt giảm max  -69.4%  tháng dương  25%
+     năm sau: lãi/năm  -37.7%  Sharpe -0.46  sụt giảm max  -65.9%  tháng dương  31%   vòng quay TB/ngày 1.06
+  {'look': 3, 'n_side': 5}
+     năm đầu: lãi/năm  -55.0%  Sharpe -1.35  sụt giảm max  -52.5%  tháng dương  17%
+     năm sau: lãi/năm  -32.2%  Sharpe -0.56  sụt giảm max  -62.2%  tháng dương  46%   vòng quay TB/ngày 1.01
+  {'look': 3, 'n_side': 10}
+     năm đầu: lãi/năm  -40.1%  Sharpe -1.51  sụt giảm max  -37.7%  tháng dương  33%
+     năm sau: lãi/năm  -26.9%  Sharpe -0.79  sụt giảm max  -48.3%  tháng dương  31%   vòng quay TB/ngày 0.90
+
+====================================================================================================
+Funding carry
+  {'look': 1, 'n_side': 3}
+     năm đầu: lãi/năm  +38.5%  Sharpe +0.80  sụt giảm max  -30.1%  tháng dương  58%
+     năm sau: lãi/năm  +22.5%  Sharpe +0.34  sụt giảm max  -43.1%  tháng dương  38%   vòng quay TB/ngày 0.89
+  {'look': 1, 'n_side': 5}
+     năm đầu: lãi/năm  +40.6%  Sharpe +1.13  sụt giảm max  -23.0%  tháng dương  58%
+     năm sau: lãi/năm  +62.3%  Sharpe +1.31  sụt giảm max  -25.9%  tháng dương  54%   vòng quay TB/ngày 0.90
+  {'look': 1, 'n_side': 10}
+     năm đầu: lãi/năm  +38.6%  Sharpe +1.83  sụt giảm max  -12.8%  tháng dương  58%
+     năm sau: lãi/năm   +9.5%  Sharpe +0.33  sụt giảm max  -21.1%  tháng dương  46%   vòng quay TB/ngày 0.86
+  {'look': 3, 'n_side': 3}
+     năm đầu: lãi/năm  +60.3%  Sharpe +1.22  sụt giảm max  -34.7%  tháng dương  67%
+     năm sau: lãi/năm  +28.1%  Sharpe +0.41  sụt giảm max  -61.7%  tháng dương  46%   vòng quay TB/ngày 0.50
+  {'look': 3, 'n_side': 5}
+     năm đầu: lãi/năm  +56.3%  Sharpe +1.57  sụt giảm max  -27.2%  tháng dương  50%
+     năm sau: lãi/năm  +25.7%  Sharpe +0.52  sụt giảm max  -40.2%  tháng dương  62%   vòng quay TB/ngày 0.47
+  {'look': 3, 'n_side': 10}
+     năm đầu: lãi/năm  +62.2%  Sharpe +3.02  sụt giảm max  -17.2%  tháng dương  67%
+     năm sau: lãi/năm  +10.5%  Sharpe +0.36  sụt giảm max  -23.5%  tháng dương  54%   vòng quay TB/ngày 0.46
+  {'look': 7, 'n_side': 3}
+     năm đầu: lãi/năm  +50.6%  Sharpe +1.05  sụt giảm max  -34.3%  tháng dương  50%
+     năm sau: lãi/năm  +22.7%  Sharpe +0.33  sụt giảm max  -61.4%  tháng dương  54%   vòng quay TB/ngày 0.29
+  {'look': 7, 'n_side': 5}
+     năm đầu: lãi/năm  +69.5%  Sharpe +2.18  sụt giảm max  -22.7%  tháng dương  67%
+     năm sau: lãi/năm  +27.3%  Sharpe +0.57  sụt giảm max  -46.4%  tháng dương  54%   vòng quay TB/ngày 0.29
+  {'look': 7, 'n_side': 10}
+     năm đầu: lãi/năm  +78.9%  Sharpe +3.76  sụt giảm max  -10.3%  tháng dương  75%
+     năm sau: lãi/năm  +27.6%  Sharpe +0.94  sụt giảm max  -15.5%  tháng dương  54%   vòng quay TB/ngày 0.28
+
+====================================================================================================
+Theo xu hướng từng coin
+  {'look': 7, 'long_only': False, 'btc_filter': False}
+     năm đầu: lãi/năm  -48.8%  Sharpe -0.79  sụt giảm max  -61.2%  tháng dương  42%
+     năm sau: lãi/năm   +7.4%  Sharpe +0.16  sụt giảm max  -29.0%  tháng dương  31%   vòng quay TB/ngày 0.37
+  {'look': 14, 'long_only': False, 'btc_filter': False}
+     năm đầu: lãi/năm   -4.8%  Sharpe -0.08  sụt giảm max  -51.1%  tháng dương  42%
+     năm sau: lãi/năm   -3.6%  Sharpe -0.08  sụt giảm max  -46.4%  tháng dương  46%   vòng quay TB/ngày 0.27
+  {'look': 30, 'long_only': False, 'btc_filter': False}
+     năm đầu: lãi/năm  -13.4%  Sharpe -0.22  sụt giảm max  -39.1%  tháng dương  25%
+     năm sau: lãi/năm  -19.2%  Sharpe -0.42  sụt giảm max  -45.9%  tháng dương  54%   vòng quay TB/ngày 0.19
+
+====================================================================================================
+Xu hướng, chỉ long, lọc BTC
+  {'look': 7, 'long_only': True, 'btc_filter': True}
+     năm đầu: lãi/năm  -59.1%  Sharpe -1.01  sụt giảm max  -53.4%  tháng dương  25%
+     năm sau: lãi/năm  +46.6%  Sharpe +1.05  sụt giảm max  -22.3%  tháng dương  31%   vòng quay TB/ngày 0.34
+  {'look': 14, 'long_only': True, 'btc_filter': True}
+     năm đầu: lãi/năm  -28.3%  Sharpe -0.48  sụt giảm max  -47.0%  tháng dương  33%
+     năm sau: lãi/năm  +42.8%  Sharpe +0.97  sụt giảm max  -25.6%  tháng dương  31%   vòng quay TB/ngày 0.24
+  {'look': 30, 'long_only': True, 'btc_filter': True}
+     năm đầu: lãi/năm  -32.3%  Sharpe -0.59  sụt giảm max  -43.3%  tháng dương  25%
+     năm sau: lãi/năm  +38.0%  Sharpe +0.94  sụt giảm max  -24.3%  tháng dương  31%   vòng quay TB/ngày 0.18
+
+====================================================================================================
+TÓM TẮT: tham số tốt nhất chọn trên NĂM ĐẦU → kết quả NĂM SAU (ngoài mẫu)
+
+Động lượng chéo: {'look': 14, 'skip': 0, 'n_side': 10}
+   năm đầu: lãi/năm  +68.1%  Sharpe +2.62  sụt giảm max  -11.0%  tháng dương  83%
+   năm sau: lãi/năm   +2.7%  Sharpe +0.08  sụt giảm max  -37.6%  tháng dương  38%
+   mọi tham số, năm sau: Sharpe trung vị -0.27, 7/18 bộ tham số có lãi
+
+Đảo chiều ngắn hạn: {'look': 1, 'n_side': 3}
+   năm đầu: lãi/năm  -68.4%  Sharpe -1.28  sụt giảm max  -67.0%  tháng dương  42%
+   năm sau: lãi/năm  -42.3%  Sharpe -0.54  sụt giảm max  -66.1%  tháng dương  38%
+   mọi tham số, năm sau: Sharpe trung vị -0.52, 0/6 bộ tham số có lãi
+
+Funding carry: {'look': 7, 'n_side': 10}
+   năm đầu: lãi/năm  +78.9%  Sharpe +3.76  sụt giảm max  -10.3%  tháng dương  75%
+   năm sau: lãi/năm  +27.6%  Sharpe +0.94  sụt giảm max  -15.5%  tháng dương  54%
+   mọi tham số, năm sau: Sharpe trung vị +0.41, 9/9 bộ tham số có lãi
+
+Theo xu hướng từng coin: {'look': 14, 'long_only': False, 'btc_filter': False}
+   năm đầu: lãi/năm   -4.8%  Sharpe -0.08  sụt giảm max  -51.1%  tháng dương  42%
+   năm sau: lãi/năm   -3.6%  Sharpe -0.08  sụt giảm max  -46.4%  tháng dương  46%
+   mọi tham số, năm sau: Sharpe trung vị -0.08, 1/3 bộ tham số có lãi
+
+Xu hướng, chỉ long, lọc BTC: {'look': 14, 'long_only': True, 'btc_filter': True}
+   năm đầu: lãi/năm  -28.3%  Sharpe -0.48  sụt giảm max  -47.0%  tháng dương  33%
+   năm sau: lãi/năm  +42.8%  Sharpe +0.97  sụt giảm max  -25.6%  tháng dương  31%
+   mọi tham số, năm sau: Sharpe trung vị +0.97, 3/3 bộ tham số có lãi
