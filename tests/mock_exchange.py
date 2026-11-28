@@ -65,6 +65,20 @@ class Exchange:
             self.positions[sym] = p
         return qty
 
+    def move_price(self, sym, px):
+        """Giả lập giá chạy tới px: khớp các lệnh điều kiện (SL/TP) bị chạm, như sàn thật (theo giá đánh dấu)."""
+        with self.lock:
+            self.prices[sym] = px
+            for a in self.algos:
+                if a["symbol"] != sym or a["algoStatus"] != "NEW":
+                    continue
+                trg, buy = float(a["triggerPrice"]), a["side"] == "BUY"
+                stop = a["orderType"] == "STOP_MARKET"
+                hit = (px >= trg if buy else px <= trg) if stop else (px <= trg if buy else px >= trg)
+                if hit:
+                    a["algoStatus"] = "FINISHED"
+                    self.fill(sym, a["side"], float(a["quantity"]), trg, True, self.nid())
+
     def trigger_stop(self, sym):
         """Giả lập giá chạm stop-loss của sym."""
         with self.lock:
@@ -102,7 +116,8 @@ def make_handler(ex):
             path = u.path
             now = int(time.time() * 1000) + ex.skew_ms
             ex.calls.append((method, path, q.get("symbol")))
-            public = path in ("/fapi/v1/time", "/fapi/v1/exchangeInfo", "/fapi/v1/premiumIndex", "/fapi/v1/klines")
+            public = path in ("/fapi/v1/time", "/fapi/v1/exchangeInfo", "/fapi/v1/premiumIndex", "/fapi/v1/klines",
+                              "/fapi/v1/depth")
             if not public:
                 if self.headers.get("X-MBX-APIKEY") != API_KEY:
                     return self.err(-2015, "Invalid API-key", 401)
@@ -136,6 +151,10 @@ def make_handler(ex):
                 step = 60000 if q.get("interval") == "1m" else 3600000
                 return self.send([[t0 + i * step, str(p), str(p * 1.01), str(p * 0.99), str(p), "100", t0 + (i + 1) * step - 1,
                                    "1000", 10, "50", "500", "0"] for i in range(lim)])
+            if path == "/fapi/v1/depth":
+                p = ex.prices[sym]
+                return self.send({"bids": [[str(round(p * (1 - 0.0005 * i), 6)), "500"] for i in range(1, 30)],
+                                  "asks": [[str(round(p * (1 + 0.0005 * i), 6)), "500"] for i in range(1, 30)]})
             if path == "/fapi/v1/multiAssetsMargin":
                 return self.send({"multiAssetsMargin": ex.multi_assets})
             if path == "/sapi/v1/account/apiRestrictions":
@@ -143,8 +162,9 @@ def make_handler(ex):
             if path == "/fapi/v1/positionSide/dual":
                 return self.send({"dualSidePosition": False})
             if path == "/fapi/v3/account":
-                un = sum((p["entry"] - ex.prices[s]) * -p["amt"] if p["amt"] < 0 else 0 for s, p in ex.positions.items())
-                return self.send({"totalWalletBalance": str(ex.wallet), "totalMarginBalance": str(ex.wallet + un)})
+                un = sum((ex.prices[s] - p["entry"]) * p["amt"] for s, p in ex.positions.items())
+                return self.send({"totalWalletBalance": str(ex.wallet), "totalMarginBalance": str(ex.wallet + un),
+                                  "totalUnrealizedProfit": str(un), "availableBalance": str(ex.wallet + un)})
             if path == "/fapi/v3/positionRisk":
                 return self.send([{"symbol": s, "positionAmt": str(p["amt"]), "entryPrice": str(p["entry"]),
                                    "markPrice": str(ex.prices[s]),

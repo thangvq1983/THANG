@@ -183,6 +183,7 @@ border-radius:10px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);displ
 .bothd h3{margin:0;font-size:16px}.botctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
 .botctl select,.botctl input[type=text]{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 9px;font:inherit}
 .botctl input[type=text]{width:90px}.btn.danger{border-color:var(--down);color:var(--down)}.btn.danger:hover{background:var(--downbg)}
+.tacc{padding:10px 14px;border-bottom:1px solid var(--line)}.tacchd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.tacchd h4{margin:0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.tacc input[type=text],.trade input[type=text]{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:5px 8px;font:inherit}.btn.sm{padding:3px 8px;font-size:12px}.pv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0}.pv div{background:var(--soft);border-radius:8px;padding:6px 8px}.pv .k{font-size:11px;color:var(--muted);text-transform:uppercase}.livebar{background:var(--downbg);color:var(--down);border-radius:8px;padding:6px 10px;font-weight:700}
 .botgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;padding:12px 14px}
 .botgrid h4{margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .evl{list-style:none;margin:0;padding:0;font-size:12.5px;max-height:260px;overflow:auto}.evl li{padding:4px 0;border-bottom:1px dashed var(--line)}
@@ -345,6 +346,21 @@ function ofBlock(r){
 function rsi(v){ if(v==null) return '–'; const c=v>=75?'down':v<=30?'up':''; return `<span class="${c}">${Math.round(v)}</span>`; }
 function planCell(p){ if(!p) return '<span class="muted">–</span>';
   return `${p.in_zone?'<span class="badge b-acc">ngay</span> ':''}${fp(p.entry)}<span class="sub"><span class="down">SL ${fp(p.sl)}</span> · <span class="up">TP ${fp(p.tp1)}</span> · R:R <b class="${p.good_rr?'up':'down'}">${n(p.rr1,1)}</b></span>`; }
+/* mục 6 trong chi tiết coin: vào lệnh trực tiếp (chỉ trong ứng dụng) */
+window.__pv=window.__pv||{};
+function tradeBox(r){
+  if(!isApp) return '';
+  const pref=r.mode==='short'?'SHORT':'LONG';
+  return `<div class="dsec trade" data-sym="${esc(r.symbol)}"><h4>6 · Vào lệnh trên Binance</h4>
+    <div class="mini" style="margin-top:0;align-items:center"><span>Chế độ <b class="tmode-lbl">${esc(window.__tmodeLbl||'–')}</b></span>
+     <label class="muted">Rủi ro <input type="text" class="trisk" value="${esc((window.__risk||{}).rui_ro_moi_lenh_pct??'')}" style="width:56px"> % vốn</label>
+     <button class="btn tprev ${pref==='SHORT'?'pri':''}" data-side="SHORT" data-sym="${esc(r.symbol)}">Xem trước SHORT</button>
+     <button class="btn tprev ${pref==='LONG'?'pri':''}" data-side="LONG" data-sym="${esc(r.symbol)}">Xem trước LONG</button></div>
+    <div class="tout">${window.__pv[r.symbol]||''}</div>
+    <div class="legend2">Xem trước không đặt lệnh. Khi xác nhận: vào lệnh thị trường, đặt SL ngay (đặt SL lỗi thì đóng vị thế),
+    chốt ${(window.__risk||{}).chot_loi_mot_phan_pct??50}% ở TP1 (${(window.__risk||{}).tp1_r??1}R), phần còn lại ở TP2 (${(window.__risk||{}).take_profit_r??2}R),
+    sau TP1 dời SL hòa vốn và bám giá. Giới hạn lỗ ngày, số vị thế, tổng ký quỹ vẫn áp dụng.</div></div>`;
+}
 function detail(r){
   const chips=[...r.flags.map(f=>`<span class="chip ${f.startsWith('Upbit lưu ý')||f.startsWith('OI bằng')?'i':'f'}">⚠ ${esc(f)}</span>`),
     ...r.plus.map(x=>`<span class="chip p"><b>+${Math.round(x[0])}</b> ${esc(x[1])}</span>`),
@@ -369,7 +385,7 @@ function detail(r){
     <div>${r.plan_text?`<div class="ptext">Kế hoạch ${esc(r.plan_text)}</div>`:''}<div class="chips">${chips||'<span class="muted">Chưa thấy dấu hiệu rõ ràng</span>'}</div></div>
     <div><dl class="kv">${kv.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <div style="margin-top:8px"><a href="${bnLink(r.symbol)}" target="_blank" rel="noopener">Mở ${esc(r.symbol)} trên Binance ↗</a></div></div>
-   </div></div></div></td></tr>`;
+   </div></div>${tradeBox(r)}</div></td></tr>`;
 }
 /* trạng thái xem (thẻ, sắp xếp, tìm kiếm, dòng đang mở, vị trí cuộn) được giữ qua các lần tải lại trang */
 const store={get:(k,d)=>{try{const v=sessionStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
@@ -452,7 +468,7 @@ if(isApp){
   poll(); setInterval(poll,3000);
 }
 
-/* ---------- khung Bot SHORT (chỉ trong ứng dụng) ---------- */
+/* ---------- khung Bot & giao dịch (chỉ trong ứng dụng) ---------- */
 if(isApp){
   const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json()).catch(()=>null);
   const MODE_VI={dry_run:'MÔ PHỎNG',testnet:'TESTNET',live:'TIỀN THẬT'};
@@ -468,7 +484,7 @@ if(isApp){
       +(r.checks.some(c=>c.ok===false)?'<div class="down"><b>Chưa đạt – bot sẽ từ chối chạy ở chế độ này.</b></div>':'<div class="up"><b>Đạt – có thể bật bot.</b></div>');};
   $('#bTg').onclick=async()=>{const r=await post('/api/bot/test_telegram'); note(r?r.msg:'Lỗi kết nối',!(r&&r.ok));};
   const note=(t,bad)=>{$('#bmsg').innerHTML=t?`<span class="${bad?'down':'up'}">${esc(t)}</span>`:'';};
-  $('#bStart').onclick=async()=>{const r=await post('/api/bot/start',{mode:$('#bsel').value,phrase:$('#bPhrase').value});
+  $('#bStart').onclick=async()=>{const r=await post('/api/bot/start',{mode:$('#bsel').value,phrase:$('#bPhrase').value,manage_only:$('#bManage').checked});
     note(r&&!r.ok?r.msg:'Đang khởi động bot (đang kiểm tra tài khoản)…',r&&!r.ok); if(r&&r.ok)$('#bPhrase').value=''; botPoll();};
   $('#bStopBot').onclick=async()=>{await post('/api/bot/stop'); note('Đã gửi lệnh tắt bot (dừng sau bước hiện tại). Lệnh SL/TP trên sàn vẫn giữ nguyên.'); botPoll();};
   $('#bStopFile').onclick=async()=>{const on=!$('#bStopFile').classList.contains('on'); await post('/api/bot/stopfile',{on}); botPoll();};
@@ -482,23 +498,21 @@ if(isApp){
     if(s.error && s.running===undefined){ note(s.error,true); return; }
     window.__bshow=s.show_mode;
     const st=$('#bstate');
-    if(s.running){st.className='badge '+(s.mode==='live'?'b-down':'b-up');st.textContent='ĐANG CHẠY · '+MODE_VI[s.mode];}
+    if(s.running){st.className='badge '+(s.mode==='live'?'b-down':'b-up');st.textContent='ĐANG CHẠY · '+MODE_VI[s.mode]+(s.manage_only?' · CHỈ QUẢN LÝ':'');}
     else{st.className='badge b-flat';st.textContent='ĐÃ TẮT';}
-    $('#bmode').innerHTML=`config.yaml: <b>${esc(s.config_mode)}</b> · rủi ro ${s.risk.rui_ro_moi_lenh_pct}%/lệnh · đòn bẩy ${s.risk.don_bay}x · tối đa ${s.risk.so_vi_the_toi_da} vị thế · lỗ ngày tối đa ${s.risk.lo_toi_da_ngay_pct}% · ngưỡng điểm ${s.risk.nguong_diem}`
+    window.__risk=s.risk; window.__liveUnlocked=s.live_unlocked;
+    $('#bmode').innerHTML=`config.yaml: <b>${esc(s.config_mode)}</b> · bot vào lệnh: <b>${esc((s.sides||[]).join(' + '))}</b> · rủi ro ${s.risk.rui_ro_moi_lenh_pct}%/lệnh (lệnh tay tối đa ${s.risk.rui_ro_lenh_tay_toi_da_pct}%) · TP1 ${s.risk.tp1_r}R chốt ${s.risk.chot_loi_mot_phan_pct}% · TP2 ${s.risk.take_profit_r}R · đòn bẩy ${s.risk.don_bay}x · tối đa ${s.risk.so_vi_the_toi_da} vị thế · lỗ ngày tối đa ${s.risk.lo_toi_da_ngay_pct}% · ngưỡng điểm ${s.risk.nguong_diem}`
       +` · khoá testnet: <b class="${s.testnet_keys?'up':'down'}">${s.testnet_keys?'đã điền':'CHƯA ĐIỀN'}</b>`
       +` · khoá thật: <b class="${s.live_keys?'up':'down'}">${s.live_keys?'đã điền':'CHƯA ĐIỀN'}</b> · Telegram: ${s.telegram?'bật':'tắt'}`;
     $('#bPhrase').placeholder='gõ: '+s.live_phrase; window.__botRunning=s.running;
     if(!bselTouched && !s.running && ['dry_run','testnet','live'].includes(s.config_mode)){ $('#bsel').value=s.config_mode; showPhrase(); }
-    $('#bsel').disabled=s.running; $('#bStart').disabled=s.running; $('#bStopBot').disabled=!s.running;
+    $('#bsel').disabled=s.running; $('#bStart').disabled=s.running; $('#bManage').disabled=s.running; $('#bStopBot').disabled=!s.running;
     $('#bStopFile').classList.toggle('on',s.stop_file);
     $('#bStopFile').textContent=s.stop_file?'STOP đang bật – bấm để cho vào lệnh lại':'Dừng vào lệnh mới';
     $('#bCloseAll').disabled=!!s.closing;
     const warn=[]; if(s.error) warn.push(s.error);
-    if(s.halted_until) warn.push('Bot đang tự dừng vào lệnh tới '+tm(s.halted_until*1000)+' do chạm lỗ tối đa trong ngày.');
+    if(s.halted_until) warn.push('Đang tạm dừng vào lệnh mới tới '+tm(s.halted_until*1000)+' (chạm lỗ tối đa trong ngày hoặc thua liên tiếp).');
     if(warn.length) $('#bmsg').innerHTML=warn.map(w=>`<div class="down">${esc(w)}</div>`).join('');
-    $('#bpos').innerHTML=s.trades.length?`<div class="wrap"><table><thead><tr><th class="l">Coin</th><th>Khối lượng</th><th>Giá vào</th><th>SL</th><th>TP</th><th>Rủi ro</th><th class="l">Mở lúc</th></tr></thead><tbody>`
-      +s.trades.map(t=>`<tr><td class="l"><b>${esc(t.symbol)}</b></td><td>${n(t.qty,4)}</td><td>${fp(t.entry_price)}</td><td class="down">${fp(t.sl)}</td><td class="up">${t.tp==null?'–':fp(t.tp)}</td><td>${t.risk_usdt==null?'–':t.risk_usdt.toFixed(2)}</td><td class="l">${tm(t.opened_ms)}</td></tr>`).join('')
-      +'</tbody></table></div>':`<div class="muted" style="font-size:13px">Không có vị thế nào (${MODE_VI[s.show_mode]||s.show_mode}).</div>`;
     const ks=Object.entries(s.stats||{});
     $('#bstats').innerHTML=ks.length?ks.map(([m,v])=>`<div class="kpis"><span class="kpi">${MODE_VI[m]||m}</span><span class="kpi">Lệnh <b>${v.so_lenh}</b></span>
       <span class="kpi">Thắng <b>${v.ty_le_thang.toFixed(0)}%</b></span><span class="kpi">Lãi lỗ ròng <b class="${v.lai_lo_rong>=0?'up':'down'}">${v.lai_lo_rong>=0?'+':''}${v.lai_lo_rong.toFixed(2)}</b> USDT</span>
@@ -508,6 +522,83 @@ if(isApp){
       :'<li class="muted">Chưa có hoạt động.</li>';
   }
   botPoll(); setInterval(botPoll,5000);
+
+  /* ---------- tài khoản, vị thế, lệnh tay ---------- */
+  const SRC={bot:'Bot',tay:'Lệnh tay',ngoai:'Ngoài phần mềm'};
+  const tmode=()=>$('#bsel').value;
+  const tmsg=(t,bad)=>{$('#tmsg').innerHTML=t?`<span class="${bad?'down':'up'}">${esc(t)}</span>`:'';};
+  function setModeLbl(){ const m=tmode(); window.__tmodeLbl=MODE_VI[m]||m;
+    $('#tmodelbl').innerHTML=`· <b class="${m==='live'?'down':''}">${esc(window.__tmodeLbl)}</b>`;
+    document.querySelectorAll('.tmode-lbl').forEach(e=>{e.textContent=window.__tmodeLbl;e.className='tmode-lbl '+(m==='live'?'down':'');}); }
+  async function acctPoll(){
+    setModeLbl();
+    const m=tmode();
+    if(m==='live'){
+      $('#tlive').innerHTML=window.__liveUnlocked?'<span class="livebar">TIỀN THẬT – đang mở khoá</span> <button class="btn sm" id="tLock">Khoá lại</button>'
+        :'<input type="text" id="tPhrase" placeholder="gõ câu xác nhận để mở khoá" style="width:230px"> <button class="btn danger sm" id="tUnlock">Mở khoá tiền thật</button>';
+    } else $('#tlive').innerHTML='';
+    if(m==='live' && !window.__liveUnlocked){ $('#tkpi').innerHTML=''; $('#tpos').innerHTML='<div class="muted">Tiền thật đang khoá. Cần config.yaml ghi <code>bot: mode: live</code> và gõ câu xác nhận để xem tài khoản / vào lệnh.</div>'; return; }
+    const a=await post('/api/trade/account',{mode:m});
+    if(!a){tmsg('Lỗi kết nối',true);return;}
+    if(!a.ok){ $('#tkpi').innerHTML=''; $('#tpos').innerHTML=`<div class="down">${esc(a.msg)}</div>`; return; }
+    const ac=a.account, cl=v=>v>0?'up':v<0?'down':'';
+    $('#tkpi').innerHTML=`<span class="kpi">Số dư ví <b>${ac.wallet.toFixed(2)}</b></span><span class="kpi">Số dư ký quỹ <b>${ac.margin_balance.toFixed(2)}</b></span>
+      <span class="kpi">Khả dụng <b>${ac.available.toFixed(2)}</b></span><span class="kpi">Lãi/lỗ chưa chốt <b class="${cl(ac.unrealized)}">${sgn(ac.unrealized,2)}</b></span>
+      <span class="kpi">Đã chốt hôm nay <b class="${cl(a.day_realized)}">${sgn(a.day_realized,2)}</b></span><span class="kpi muted">USDT</span>`
+      +(a.halted_until&&a.halted_until*1000>Date.now()?`<span class="kpi down">Tạm dừng vào lệnh mới tới ${tm(a.halted_until*1000)}</span>`:'');
+    const rows=a.positions.map(p=>`<tr><td class="l"><b>${esc(p.symbol)}</b></td><td class="${p.side==='LONG'?'up':'down'}"><b>${p.side}</b></td>
+      <td>${n(p.qty,4)}</td><td>${fp(p.entry)}</td><td>${fp(p.mark)}</td>
+      <td class="${cl(p.pnl)}"><b>${sgn(p.pnl,2)}</b>${p.roe!=null?`<span class="sub">${sgn(p.roe,1)}%${p.r_now!=null?' · '+sgn(p.r_now,2)+'R':''}</span>`:''}</td>
+      <td class="down">${p.sl==null?'–':fp(p.sl)}</td><td class="up">${p.tp1==null?'–':fp(p.tp1)+(p.tp1_done?' ✓':'')}</td><td class="up">${p.tp==null?'–':fp(p.tp)}</td>
+      <td class="l">${esc(SRC[p.source]||p.source||'')}</td>
+      <td class="l nw">${p.managed?`<button class="btn sm tbe" data-id="${p.trade_id}">Hòa vốn</button> <button class="btn sm danger tclose" data-id="${p.trade_id}" data-sym="${esc(p.symbol)}">Đóng</button>`
+        :`<button class="btn sm danger tcext" data-sym="${esc(p.symbol)}">Đóng…</button>`}</td></tr>`).join('');
+    $('#tpos').innerHTML=a.positions.length?`<div class="wrap"><table><thead><tr><th class="l">Coin</th><th>Chiều</th><th>Khối lượng</th><th>Giá vào</th><th>Giá hiện tại</th><th>Lãi/lỗ</th><th>SL</th><th>TP1</th><th>TP2</th><th class="l">Nguồn</th><th class="l"></th></tr></thead><tbody>${rows}</tbody></table></div>`
+      :'<div class="muted">Không có vị thế nào.</div>';
+  }
+  document.addEventListener('click',async ev=>{
+    const b=ev.target.closest('button'); if(!b) return;
+    if(b.id==='tRefresh') return acctPoll();
+    if(b.id==='tUnlock'){ const r=await post('/api/trade/unlock',{phrase:($('#tPhrase')||{}).value||''}); tmsg(r?r.msg:'Lỗi kết nối',!(r&&r.ok)); await botPoll(); return acctPoll(); }
+    if(b.id==='tLock'){ await post('/api/trade/lock'); await botPoll(); return acctPoll(); }
+    if(b.classList.contains('tclose')){ if(!confirm(`Đóng lệnh ${b.dataset.sym} theo giá thị trường (${window.__tmodeLbl})?`)) return;
+      b.disabled=true; const r=await post('/api/trade/close',{mode:tmode(),trade_id:+b.dataset.id}); tmsg(r&&r.ok?'Đã đóng lệnh.':(r?r.msg:'Lỗi kết nối'),!(r&&r.ok)); return acctPoll(); }
+    if(b.classList.contains('tbe')){ b.disabled=true; const r=await post('/api/trade/breakeven',{mode:tmode(),trade_id:+b.dataset.id});
+      tmsg(r&&r.ok?'Đã dời SL về hòa vốn.':(r?r.msg:'Lỗi kết nối'),!(r&&r.ok)); return acctPoll(); }
+    if(b.classList.contains('tcext')){ const c=prompt(`${b.dataset.sym} là vị thế mở NGOÀI phần mềm. Gõ DONG để đóng toàn bộ vị thế này theo giá thị trường:`);
+      if(c===null) return; const r=await post('/api/trade/close_external',{mode:tmode(),symbol:b.dataset.sym,confirm:c});
+      tmsg(r&&r.ok?'Đã đóng vị thế.':(r?r.msg:'Lỗi kết nối'),!(r&&r.ok)); return acctPoll(); }
+    if(b.classList.contains('tprev')||b.classList.contains('topen')){
+      const box=b.closest('.trade'), sym=b.dataset.sym, side=b.dataset.side, risk=box.querySelector('.trisk').value;
+      const out=box.querySelector('.tout');
+      if(b.classList.contains('topen')){
+        if(tmode()==='live' && !confirm(`TIỀN THẬT: vào lệnh ${side} ${sym} với rủi ro ${risk}% vốn?`)) return;
+        b.disabled=true; out.insertAdjacentHTML('beforeend','<div class="muted">Đang đặt lệnh…</div>');
+        const r=await post('/api/trade/open',{mode:tmode(),symbol:sym,side,risk_pct:risk,confirm:true});
+        window.__pv[sym]=`<div class="${r&&r.ok?'up':'down'}" style="margin-top:6px"><b>${esc(r?(r.msg||''):'Lỗi kết nối')}</b></div>`;
+        out.innerHTML=window.__pv[sym]; return acctPoll();
+      }
+      out.innerHTML='<div class="muted">Đang tính kế hoạch…</div>';
+      const r=await post('/api/trade/preview',{mode:tmode(),symbol:sym,side,risk_pct:risk});
+      if(!r||!r.ok){ out.innerHTML=`<div class="down">${esc(r?r.msg:'Lỗi kết nối')}</div>`; return; }
+      const p=r.plan, rel=x=>pc((x/p.price-1)*100,2);
+      const html=`<div class="pv num"><div><div class="k">Chiều</div><b class="${side==='LONG'?'up':'down'}">${side}</b></div>
+        <div><div class="k">Giá hiện tại</div><b>${fp(p.price)}</b></div><div><div class="k">Khối lượng</div><b>${n(p.qty,4)}</b></div>
+        <div><div class="k">Giá trị · ký quỹ</div><b>${p.notional.toFixed(2)}</b> · ${p.margin.toFixed(2)} (${p.leverage}x)</div>
+        <div><div class="k">Cắt lỗ</div><b class="down">${fp(p.sl)}</b> ${rel(p.sl)}</div>
+        <div><div class="k">TP1${p.tp1_qty>0?' ('+n(p.tp1_qty,4)+')':''}</div><b class="up">${p.tp1_qty>0?fp(p.tp1):'–'}</b> ${p.tp1_qty>0?rel(p.tp1):''}</div>
+        <div><div class="k">TP2</div><b class="up">${fp(p.tp)}</b> ${rel(p.tp)}</div>
+        <div><div class="k">Rủi ro</div><b>${p.risk_usdt.toFixed(2)}</b> USDT (${p.risk_pct}%)</div>
+        <div><div class="k">Trượt giá ước tính</div><b>${p.slippage_pct==null?'–':p.slippage_pct.toFixed(2)+'%'}</b></div></div>
+        <div class="muted" style="font-size:12.5px">${esc(r.text)}</div>
+        ${r.warnings.map(w=>`<div class="down">${esc(w)}</div>`).join('')}
+        <div style="margin-top:8px"><button class="btn ${r.mode==='live'?'danger':'pri'} topen" data-side="${side}" data-sym="${esc(sym)}" ${r.can_open?'':'disabled'}>
+          XÁC NHẬN VÀO LỆNH ${side} (${esc(MODE_VI[r.mode]||r.mode)})</button> <span class="muted">Giá có thể đổi khi bấm – SL/TP tính lại theo giá khớp, giữ đúng R.</span></div>`;
+      window.__pv[sym]=html; out.innerHTML=html;
+    }
+  });
+  $('#bsel').addEventListener('change',()=>{window.__pv={};document.querySelectorAll('.tout').forEach(e=>e.innerHTML='');acctPoll();});
+  setTimeout(acctPoll,800); setInterval(()=>{ if(!document.hidden) acctPoll(); },15000);
 }
 """
 
@@ -541,13 +632,14 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
  <h2>Gợi ý <span class="muted" style="font-weight:500;font-size:13px">điểm ≥ {vs}, không có cờ đỏ{rr}</span></h2>
  <div class="picks" id="picks"></div>
  <section class="botsec" id="botsec">
-  <div class="bothd"><h3>🤖 Bot SHORT tự đặt lệnh</h3><span id="bstate" class="badge b-flat">…</span>
+  <div class="bothd"><h3>🤖 Bot & giao dịch trên Binance</h3><span id="bstate" class="badge b-flat">…</span>
    <span class="muted" id="bmode" style="font-size:13px"></span></div>
   <div class="botctl">
    <label class="muted" for="bsel">Chế độ</label>
    <select id="bsel"><option value="dry_run">dry_run – mô phỏng</option><option value="testnet">testnet – tiền ảo</option>
     <option value="live">live – TIỀN THẬT</option></select>
    <input type="text" id="bPhrase" placeholder="gõ câu xác nhận" style="width:230px;display:none" aria-label="Câu xác nhận tiền thật">
+   <label class="muted" title="Bot không tự mở lệnh mới, chỉ canh SL/TP, dời SL hòa vốn, SL bám giá cho các lệnh đang mở"><input type="checkbox" id="bManage"> Chỉ quản lý lệnh</label>
    <button class="btn pri" id="bStart">Bật bot</button><button class="btn" id="bStopBot">Tắt bot</button>
    <button class="btn" id="bStopFile" title="Tạo/xoá file STOP">Dừng vào lệnh mới</button>
    <button class="btn" id="bEnv" title="Mở file .env để điền khoá API / Telegram">Khoá API (.env)</button>
@@ -558,12 +650,16 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
    <button class="btn danger" id="bCloseAll" title="Đóng vị thế và huỷ lệnh chờ DO BOT MỞ – không đụng lệnh bạn tự mở">Đóng lệnh của bot</button>
   </div>
   <div class="bmsg" id="bmsg"></div><div class="bmsg" id="bcheck"></div>
-  <div class="botgrid"><div><h4>Vị thế đang mở</h4><div id="bpos"></div><h4 style="margin-top:12px">Kết quả</h4><div id="bstats"></div></div>
+  <div class="tacc"><div class="tacchd"><h4>Tài khoản & vị thế <span class="muted" id="tmodelbl"></span></h4><span class="grow"></span>
+    <span id="tlive"></span><button class="btn" id="tRefresh">Làm mới</button></div>
+   <div class="kpis" id="tkpi"></div><div id="tpos"></div><div class="bmsg" id="tmsg" style="padding:6px 0 0"></div></div>
+  <div class="botgrid"><div><h4>Kết quả</h4><div id="bstats"></div></div>
    <div><h4>Nhật ký gần nhất</h4><ul class="evl" id="bev"></ul></div></div>
   <p class="foot" style="padding:0 14px 12px;margin:0"><b>Tiền thật</b>: chỉ bật được khi config.yaml ghi <code>bot: mode: live</code>,
   gõ đúng câu xác nhận, và tài khoản vượt qua bước kiểm tra (khoá KHÔNG có quyền rút tiền, có quyền Futures, One-way Mode,
-  tắt Multi-Assets). "Đóng lệnh của bot" không đụng lệnh bạn tự mở. Đóng cả lệnh tay: dùng <code>dung_khan_cap.bat</code>.
-  Xem README mục 8.</p>
+  tắt Multi-Assets). "Đóng lệnh của bot" đóng mọi lệnh do phần mềm mở (bot + lệnh tay trên ứng dụng), không đụng vị thế mở
+  ngoài phần mềm. <b>Vào lệnh tay</b>: bấm vào một coin trong bảng → mục 6 "Vào lệnh trên Binance" → Xem trước → Xác nhận.
+  Lệnh tay được bảo vệ giống lệnh bot (SL đặt ngay, TP1/TP2, hòa vốn, SL bám giá – khi ứng dụng đang mở hoặc bot đang chạy). Xem README mục 8.</p>
  </section>
  <div class="tabs" id="tabs"></div>
  <div class="panel"><div class="tools"><input type="search" id="q" placeholder="Tìm coin…">

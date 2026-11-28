@@ -143,7 +143,7 @@ class TestStopTake(unittest.TestCase):
 
 class TestEntryAndLimits(unittest.TestCase):
     def row(self, **kw):
-        r = {"symbol": "ABCUSDT", "score": 80, "danger": False, "flags": [], "_k1c": candles()}
+        r = {"symbol": "ABCUSDT", "score": 80, "danger": False, "flags": [], "_k1c": candles(), "ket_luan": "CÂN NHẮC SHORT"}
         r.update(kw)
         return r
 

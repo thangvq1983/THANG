@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS bot_trades (
     opened_ms INTEGER, closed_ms INTEGER,
     entry_price REAL, qty REAL, sl REAL, tp REAL, leverage INTEGER, margin REAL, risk_usdt REAL,
     client_order_id TEXT, sl_client_id TEXT, tp_client_id TEXT,
-    exit_price REAL, exit_reason TEXT,                   -- SL | TP | dong_tay | dong_tat_ca | loi_dat_sl | khong_ro
+    exit_price REAL, exit_reason TEXT,                   -- SL | TP | SL_hoa_von | SL_bam_gia | het_gio | dong_tay | dong_tren_app | dong_tat_ca | loi_dat_sl
     pnl_gross REAL, fees REAL, funding REAL, pnl_net REAL,
     signal_id INTEGER, notes TEXT
 );
@@ -33,10 +33,18 @@ CREATE TABLE IF NOT EXISTS bot_state (
 
 
 class BotStore:
-    def __init__(self, path):
-        self.conn = sqlite3.connect(path, timeout=30)
+    def __init__(self, path, shared=False):
+        # shared=True: dùng chung giữa các luồng của ứng dụng (mọi thao tác đã được tuần tự hoá bằng TRADE_LOCK)
+        self.conn = sqlite3.connect(path, timeout=30, check_same_thread=not shared)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        # nâng cấp CSDL cũ: quản lý lệnh nâng cao (TP1/TP2, hòa vốn, trailing) và nguồn lệnh (bot / lệnh tay trên app)
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(bot_trades)")}
+        for col, decl in (("qty_init", "REAL"), ("tp1", "REAL"), ("tp1_qty", "REAL"), ("tp1_client_id", "TEXT"),
+                          ("tp1_done", "INTEGER DEFAULT 0"), ("best_price", "REAL"), ("atr", "REAL"),
+                          ("sl_version", "INTEGER DEFAULT 0"), ("source", "TEXT DEFAULT 'bot'")):
+            if col not in cols:
+                self.conn.execute(f"ALTER TABLE bot_trades ADD COLUMN {col} {decl}")
         self.conn.commit()
 
     def _exec(self, sql, args=()):
@@ -77,6 +85,10 @@ class BotStore:
         else:
             q, a = "SELECT * FROM bot_trades WHERE status='dong' AND closed_ms>=? ORDER BY closed_ms", (since_ms,)
         return [dict(r) for r in self.conn.execute(q, a)]
+
+    def get_trade(self, trade_id):
+        r = self.conn.execute("SELECT * FROM bot_trades WHERE id=?", (trade_id,)).fetchone()
+        return dict(r) if r else None
 
     def last_stop_loss_ms(self, mode, symbol):
         r = self.conn.execute("SELECT MAX(closed_ms) FROM bot_trades WHERE mode=? AND symbol=? AND exit_reason='SL'",

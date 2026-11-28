@@ -27,7 +27,7 @@ log = logging.getLogger("scanner")
 
 ALLOWED = {
     ("GET", "/fapi/v1/time"), ("GET", "/fapi/v1/exchangeInfo"), ("GET", "/fapi/v1/premiumIndex"),
-    ("GET", "/fapi/v1/klines"), ("GET", "/fapi/v1/ticker/price"),
+    ("GET", "/fapi/v1/klines"), ("GET", "/fapi/v1/ticker/price"), ("GET", "/fapi/v1/depth"),
     ("GET", "/fapi/v3/account"), ("GET", "/fapi/v3/positionRisk"), ("GET", "/fapi/v1/positionSide/dual"),
     ("GET", "/fapi/v1/openOrders"), ("GET", "/fapi/v1/openAlgoOrders"),
     ("GET", "/fapi/v1/order"), ("GET", "/fapi/v1/algoOrder"),
@@ -70,7 +70,7 @@ class FuturesTrader:
         self.max_retries = max_retries
         self.offset_ms = 0
         self.session = requests.Session()
-        self.session.headers["User-Agent"] = "binance-short-bot/1.0"
+        self.session.headers["User-Agent"] = "binance-scanner-bot/2.0"
         self.lock = threading.Lock()
         self.pause_until = 0.0
         self.order_count_1m = 0
@@ -175,6 +175,9 @@ class FuturesTrader:
     def klines(self, symbol, interval, limit, start_time=None):
         return self.call("GET", "/fapi/v1/klines", {"symbol": symbol, "interval": interval, "limit": limit,
                                                      "startTime": start_time}, signed=False)
+
+    def depth(self, symbol, limit=50):
+        return self.call("GET", "/fapi/v1/depth", {"symbol": symbol, "limit": limit}, signed=False)
 
     def dual_side(self):
         return bool(self.call("GET", "/fapi/v1/positionSide/dual")["dualSidePosition"])

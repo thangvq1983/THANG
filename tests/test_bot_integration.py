@@ -28,7 +28,7 @@ SYMS = ["AUSDT", "BUSDT", "CUSDT", "DUSDT", "EUSDT"]
 
 def fake_rows():
     k = [{"o": 10, "h": 10.1, "l": 9.9, "c": 10, "v": 1, "T": 0} for _ in range(60)]
-    base = {"danger": False, "flags": [], "price": 10.0, "_k1c": k}
+    base = {"danger": False, "flags": [], "price": 10.0, "_k1c": k, "ket_luan": "CÂN NHẮC SHORT"}
     return [dict(base, symbol="AUSDT", score=85), dict(base, symbol="BUSDT", score=80),
             dict(base, symbol="CUSDT", score=90, danger=True, flags=["Funding âm (rủi ro short squeeze)"]),
             dict(base, symbol="DUSDT", score=40)]
@@ -81,9 +81,12 @@ class BotIntegration(unittest.TestCase):
             self.assertLess(p["amt"], 0)                                  # SHORT
             algos = self.open_algos(s)
             types = sorted(a["orderType"] for a in algos)
-            self.assertEqual(types, ["STOP_MARKET", "TAKE_PROFIT_MARKET"])
+            self.assertEqual(types, ["STOP_MARKET", "TAKE_PROFIT_MARKET", "TAKE_PROFIT_MARKET"])   # SL + TP1 + TP2
             sl = next(a for a in algos if a["orderType"] == "STOP_MARKET")
-            tp = next(a for a in algos if a["orderType"] == "TAKE_PROFIT_MARKET")
+            tps = sorted((a for a in algos if a["orderType"] == "TAKE_PROFIT_MARKET"), key=lambda a: -float(a["triggerPrice"]))
+            tp = tps[0]
+            self.assertAlmostEqual(float(tps[0]["quantity"]) + float(tps[1]["quantity"]), abs(p["amt"]), places=6)
+            self.assertAlmostEqual(float(sl["quantity"]), abs(p["amt"]), places=6)
             self.assertGreater(float(sl["triggerPrice"]), p["entry"])
             self.assertLess(float(tp["triggerPrice"]), p["entry"])
             self.assertTrue(sl["reduceOnly"] and tp["reduceOnly"])
@@ -126,7 +129,7 @@ class BotIntegration(unittest.TestCase):
         self.assertAlmostEqual(t["funding"], -0.01, places=6)
         self.assertAlmostEqual(t["pnl_net"], t["pnl_gross"] - t["fees"] + t["funding"], places=6)
         self.assertNotIn("AUSDT", self.ex.positions)                       # không vào lại ngay
-        self.assertTrue(any(r["reason"].startswith("vừa bị cắt lỗ") for r in store2.conn.execute(
+        self.assertTrue(any("vừa bị cắt lỗ" in r["reason"] for r in store2.conn.execute(
             "SELECT reason FROM bot_signals WHERE symbol='AUSDT' AND decision='bo_qua'")))
 
         # báo cáo
@@ -180,7 +183,7 @@ class BotIntegration(unittest.TestCase):
         entries = [o for o in self.ex.orders.values() if o["side"] == "SELL"]
         self.assertEqual(len(entries), 1)                                  # không đặt trùng
         self.assertIn("AUSDT", self.ex.positions)
-        self.assertEqual(len(self.open_algos("AUSDT")), 2)
+        self.assertEqual(len(self.open_algos("AUSDT")), 3)
 
     def test_clock_skew_resync(self):
         b, _ = self.new_bot()
