@@ -15,7 +15,9 @@
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.12.0: **bảng tín hiệu tự ẩn ở mép TRÁI màn hình** (chỉ chừa dải màu mỏng), **tự trượt ra khi có tín hiệu đã xác nhận mới** rồi ẩn lại sau 90 giây; đưa chuột chạm mép trái để xem bất cứ lúc nào.
+Mới trong 1.13.0: **tín hiệu đã xác nhận thành sự kiện trên Google Calendar** (SHORT đỏ, LONG xanh, có nhắc trên điện thoại và máy tính). Kết nối: nút **Thông báo** → 📅 Google Calendar (làm một lần ~3 phút).
+
+1.12.0: **bảng tín hiệu tự ẩn ở mép TRÁI màn hình** (chỉ chừa dải màu mỏng), **tự trượt ra khi có tín hiệu đã xác nhận mới** rồi ẩn lại sau 90 giây; đưa chuột chạm mép trái để xem bất cứ lúc nào.
 
 1.11.0: **khởi động cùng Windows** (bật sẵn khi cài), **bảng tín hiệu** ghim ở góc phải màn hình liệt kê các coin đã xác nhận (kêu + nhấp nháy khi có tín hiệu mới, tự bật lại nếu lỡ đóng), **tự quét mỗi 5 phút**.
 
