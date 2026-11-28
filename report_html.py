@@ -16,7 +16,7 @@ ROW_KEYS = ["rank", "symbol", "score", "danger", "price", "change_24h", "price_c
             "oi_chg_24h", "ls_global", "long_pct_global", "ls_top", "rsi_1h", "rsi_4h", "dist_from_high_pct",
             "quote_volume_24h", "vol_vs_avg20_1h", "days_listed", "basis_pct", "oi_mcap_pct", "spot_vs_fut_vol",
             "ob_imbalance", "liq_long_usd", "liq_short_usd", "liq_window_min", "taker_last", "explanation",
-            "score_goc", "ket_luan", "mtf_dong_thuan", "wyckoff"]
+            "score_goc", "ket_luan", "mtf_dong_thuan", "wyckoff", "huong", "huong_diem", "nen_diem", "mo_hinh_nen"]
 PLAN_KEYS = ["side", "entry_lo", "entry_hi", "entry", "sl", "tp1", "tp2", "rr1", "rr2", "sl_pct", "in_zone",
              "good_rr", "basis"]
 
@@ -240,6 +240,7 @@ function renderPicks(){
         <span class="score ${r.level}">${Math.round(r.score)}</span>${klBadge(r.ket_luan)}<span class="num">${fp(r.price)}</span>
         <span class="muted">24h</span> ${pc(r.change_24h)} <span class="muted">4h</span> ${pc(r.price_chg_4h)}</div>
       ${planGrid(r.plan)}
+      ${r.huong?`<div class="hint">Hướng kỹ thuật: <b class="${(r.huong_diem||0)>0?'up':'down'}">${esc(r.huong)}</b>${r.mo_hinh_nen?` · <span class="muted">${esc(r.mo_hinh_nen)}</span>`:''}</div>`:''}
       <ul class="why">${(r.ly_do.length?r.ly_do.slice(0,2):[]).concat(r.plus.slice(0,3).map(x=>x[1])).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
     out.push(`<div class="pcol ${cls}"><h3>${label}<span style="font-size:12px;font-weight:600">${rows.length} coin</span></h3>
       ${items||'<div class="empty">Không có coin nào đủ điều kiện ở lượt quét này.</div>'}</div>`);
@@ -253,7 +254,8 @@ const COLS=[
  {k:'symbol',h:'Coin',l:1,v:r=>r.symbol,f:r=>`<span class="symc">${esc(r.symbol)}</span>${r.flags.length?`<span class="flagn" title="${esc(r.flags.join(' | '))}">⚠ ${r.flags.length}</span>`:''}
    <span class="sub">${r.days_listed!=null?Math.round(r.days_listed)+' ngày':''}</span>`},
  {k:'score',h:'Điểm tổng hợp',v:r=>r.score,f:r=>`<span class="sbar"><i><b style="width:${Math.min(100,r.score)}%"></b></i><b>${Math.round(r.score)}</b></span>${r.score_goc!=null?`<span class="sub">quét ${Math.round(r.score_goc)} · đa khung ${r.mtf_dong_thuan>0?'+':''}${r.mtf_dong_thuan??'–'}</span>`:''}`},
- {k:'ket_luan',h:'Kết luận',l:1,v:r=>r.score,f:r=>klBadge(r.ket_luan)+(r.wy?`<span class="sub">Wyckoff ${r.wy.kind==='phan_phoi'?'phân phối':'tích lũy'} pha ${r.wy.phase}</span>`:'')},
+ {k:'ket_luan',h:'Kết luận',l:1,v:r=>r.score,f:r=>klBadge(r.ket_luan)+(r.huong?`<span class="sub ${(r.huong_diem||0)>0?'up':(r.huong_diem||0)<0?'down':''}">${esc(r.huong)} ${r.huong_diem>0?'+':''}${Math.round(r.huong_diem)}</span>`:'')
+   +(r.wy?`<span class="sub">Wyckoff ${r.wy.kind==='phan_phoi'?'phân phối':'tích lũy'} pha ${r.wy.phase}</span>`:'')},
  {k:'change_24h',h:'Giá · 24h · 4h',v:r=>r.change_24h,f:r=>`${fp(r.price)}<span class="sub">${pc(r.change_24h)} · ${pc(r.price_chg_4h)}</span>`},
  {k:'funding_8h_pct',h:'Funding /8h',v:r=>r.funding_8h_pct,f:r=>`${r.funding_8h_pct==null?'–':pc(r.funding_8h_pct,3)}<span class="sub">sàn khác ${r.other_f8_avg==null?'–':r.other_f8_avg.toFixed(3)+'%'}</span>`},
  {k:'oi_chg_4h',h:'OI 4h · 24h',v:r=>r.oi_chg_4h,f:r=>`${pc(r.oi_chg_4h)}<span class="sub">${pc(r.oi_chg_24h,1,false)}</span>`},
@@ -273,13 +275,17 @@ function mtfBlock(r){
     return `<tr><td class="l"><b>${tfn[t.tf]||t.tf}</b></td><td class="l">${esc(t.trend)}</td><td class="${sc>0.05?'up':sc<-0.05?'down':''}"><b>${sc>0?'+':''}${sc.toFixed(2)}</b></td>
       <td>${m.rsi!=null?m.rsi.toFixed(0):'–'}</td><td class="${(m.macd_hist||0)>0?'up':'down'}">${m.macd_hist==null?'–':(m.macd_hist>0?'+':'−')}</td>
       <td>${m.stoch_k!=null?m.stoch_k.toFixed(0):'–'}</td><td>${m.adx!=null?m.adx.toFixed(0):'–'}</td><td>${m.percent_b!=null?m.percent_b.toFixed(2):'–'}</td>
-      <td class="l" style="white-space:normal;min-width:260px">${top||'<span class="muted">không có tín hiệu</span>'}</td></tr>`;}).join('');
+      <td class="l" style="white-space:normal;min-width:260px">${top||'<span class="muted">không có tín hiệu</span>'}</td>
+      <td class="l" style="white-space:normal;min-width:200px">${(t.patterns||[]).length?t.patterns.slice(0,4).map(p=>`<span class="${p[0]>0?'up':p[0]<0?'down':'muted'}">${p[0]>0?'▲':p[0]<0?'▼':'◆'}</span> ${esc(p[1])} <span class="muted">(${p[3]===0?'nến vừa đóng':p[3]+' nến trước'}${p[5]?'':', chưa đúng bối cảnh'})</span>`).join('<br>'):'<span class="muted">–</span>'}</td></tr>`;}).join('');
   const wy=r.wy?`<div class="ptext" style="background:var(--soft);color:var(--fg);margin-top:8px"><b>${esc(r.wy.text)}</b>
      <div class="muted" style="font-weight:400">Vùng giá: hỗ trợ ${fp(r.wy.support)} – kháng cự ${fp(r.wy.resistance)}</div>
      <ol style="margin:4px 0 0;padding-left:18px;font-weight:400">${r.wy.events.map(e=>`<li><b>${esc(e[0])}</b> ${fp(e[1])} – ${esc(e[2])} <span class="muted">(${e[3]} nến trước)</span></li>`).join('')}</ol></div>`:
      '<div class="muted" style="margin-top:6px;font-size:12.5px">Wyckoff: chưa thấy cấu trúc tích lũy/phân phối rõ ràng.</div>';
   return `<div style="margin-top:10px"><div class="ptext" style="margin-bottom:6px">Kết luận: ${esc(r.ket_luan||'')} – ${esc(r.ly_do.join(' · '))}</div>
-    <div class="wrap"><table><thead><tr><th class="l">Khung</th><th class="l">Xu hướng</th><th>Điểm khung</th><th>RSI</th><th>MACD</th><th>Stoch RSI</th><th>ADX</th><th>%B</th><th class="l">Tín hiệu chính</th></tr></thead><tbody>${rows}</tbody></table></div>${wy}</div>`;
+    <div class="kpis" style="margin:4px 0 8px"><span class="kpi">Hướng kỹ thuật <b class="${(r.huong_diem||0)>0?'up':(r.huong_diem||0)<0?'down':''}">${esc(r.huong||'–')} ${r.huong_diem!=null?(r.huong_diem>0?'+':'')+Math.round(r.huong_diem):''}</b></span>
+      <span class="kpi">Đồng thuận đa khung <b>${r.mtf_dong_thuan>0?'+':''}${r.mtf_dong_thuan??'–'}</b></span><span class="kpi">Mô hình nến <b>${r.nen_diem>0?'+':''}${r.nen_diem??'–'}</b></span>
+      <span class="kpi">Điểm quét <b>${r.score_goc!=null?Math.round(r.score_goc):'–'}</b></span><span class="kpi">Điểm tổng hợp <b>${Math.round(r.score)}</b></span></div>
+    <div class="wrap"><table><thead><tr><th class="l">Khung</th><th class="l">Xu hướng</th><th>Điểm khung</th><th>RSI</th><th>MACD</th><th>Stoch RSI</th><th>ADX</th><th>%B</th><th class="l">Tín hiệu chính</th><th class="l">Mô hình nến</th></tr></thead><tbody>${rows}</tbody></table></div>${wy}</div>`;
 }
 function rsi(v){ if(v==null) return '–'; const c=v>=75?'down':v<=30?'up':''; return `<span class="${c}">${Math.round(v)}</span>`; }
 function planCell(p){ if(!p) return '<span class="muted">–</span>';

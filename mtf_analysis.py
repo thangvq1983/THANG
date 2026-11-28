@@ -14,6 +14,7 @@ Tất cả là hàm thuần (không gọi mạng) để kiểm thử được.
 """
 import math
 
+import candles as cdl
 import indicators as ind
 
 TF_LABEL = {"15m": "15 phút", "1h": "1 giờ", "4h": "4 giờ", "1d": "1 ngày"}
@@ -26,7 +27,11 @@ def _closed(kl):
 # ====================================================================== 1) từng khung
 def analyze_tf(kl, tf, P):
     """kl: list nến đã đóng {o,h,l,c,v}. Trả về dict {tf, score (-1..1), trend, signals[(dir, strength, text)], metrics}."""
-    out = {"tf": tf, "score": 0.0, "trend": "không đủ dữ liệu", "signals": [], "metrics": {}}
+    out = {"tf": tf, "score": 0.0, "trend": "không đủ dữ liệu", "signals": [], "metrics": {},
+           "patterns": [], "candle_score": 0.0}
+    if len(kl) >= 15:  # mô hình nến chỉ cần ít nến
+        out["patterns"] = cdl.detect(kl, int(P.get("nen_gan_nhat", 3)))
+        out["candle_score"] = cdl.score(out["patterns"])
     if len(kl) < 60:
         return out
     c = [k["c"] for k in kl]
@@ -281,11 +286,49 @@ def wyckoff(kl, P, tf=""):
 PHASE_SCORE = {"A": 58, "B": 62, "C": 85, "D": 92, "E": 68}
 
 
+def candle_bias(per_tf, weights):
+    """Thiên hướng mô hình nến có trọng số các khung, -100..100."""
+    tw = sum(weights.get(r["tf"], 0) for r in per_tf)
+    return sum(weights.get(r["tf"], 0) * r.get("candle_score", 0.0) for r in per_tf) / tw * 100 if tw else 0.0
+
+
+def tech_direction(conf, wy, cbias, P):
+    """Hướng kỹ thuật độc lập với danh sách: gộp đa khung (50%), Wyckoff (25%), mô hình nến (25%)."""
+    wy_v = (wy["dir"] * wy["conf"] * 100) if wy else 0.0
+    x = 0.5 * conf + 0.25 * wy_v + 0.25 * cbias
+    th, strong = P.get("nguong_huong", 15), P.get("nguong_huong_manh", 40)
+    if x >= th:
+        label = "Nghiêng mạnh LONG" if x >= strong else "Nghiêng LONG"
+    elif x <= -th:
+        label = "Nghiêng mạnh SHORT" if x <= -strong else "Nghiêng SHORT"
+    else:
+        label = "Trung lập"
+    return round(x, 1), label
+
+
+def pattern_summary(per_tf, limit=4):
+    items = []
+    for r in per_tf:
+        for p in r.get("patterns", []):
+            if p["dir"] != 0:
+                items.append((p["strength"], r["tf"], p))
+    items.sort(key=lambda t: -t[0])
+    txt = []
+    for _, tf, p in items[:limit]:
+        when = "nến vừa đóng" if p["ago"] == 0 else f"{p['ago']} nến trước"
+        txt.append(f"{'▲' if p['dir'] > 0 else '▼'} {p['vi']} ({TF_LABEL.get(tf, tf)}, {when}"
+                   + ("" if p["context"] else ", chưa đúng bối cảnh") + ")")
+    return txt
+
+
 def conclude(mode, base_score, danger, per_tf, wy, P):
-    """Gộp điểm bộ quét + đồng thuận đa khung + Wyckoff -> (điểm tổng hợp 0..100, nhãn, các ý chính)."""
+    """Gộp điểm bộ quét + đồng thuận đa khung + Wyckoff + mô hình nến -> (điểm tổng hợp 0..100, nhãn, ý chính)."""
     short = mode == "short"
     conf, down, up, n = confluence(per_tf, P["trong_so_khung"])
     mtf_part = (-conf + 100) / 2 if short else (conf + 100) / 2        # 0..100, cao = thuận hướng lệnh
+    cb = candle_bias(per_tf, P["trong_so_khung"])
+    candle_part = (-cb + 100) / 2 if short else (cb + 100) / 2
+    direction, dir_label = tech_direction(conf, wy, cb, P)
     wy_part, wy_txt = 50.0, None
     if wy:
         if (wy["dir"] == -1) == short:
@@ -295,19 +338,28 @@ def conclude(mode, base_score, danger, per_tf, wy, P):
         wy_part = max(0.0, min(100.0, wy_part))
         wy_txt = wy["text"]
     w = P["trong_so_ket_luan"]
-    final = (w["diem_quet"] * base_score + w["da_khung"] * mtf_part + w["wyckoff"] * wy_part) / \
-        (w["diem_quet"] + w["da_khung"] + w["wyckoff"])
+    wc = w.get("mo_hinh_nen", 0)
+    final = (w["diem_quet"] * base_score + w["da_khung"] * mtf_part + w["wyckoff"] * wy_part + wc * candle_part) / \
+        (w["diem_quet"] + w["da_khung"] + w["wyckoff"] + wc)
     side = "SHORT" if short else "LONG"
     agree = down if short else up
     reasons = [f"Đa khung: {agree}/{n} khung {'giảm' if short else 'tăng'} "
                f"(đồng thuận {conf:+.0f}; " + ", ".join(f"{TF_LABEL.get(r['tf'], r['tf'])} {r['score']:+.2f}" for r in per_tf) + ")"]
     if wy_txt:
         reasons.append(wy_txt)
+    pats = pattern_summary(per_tf)
+    if pats:
+        reasons.append("Mô hình nến: " + "; ".join(pats))
+    reasons.append(f"Hướng kỹ thuật: {dir_label} ({direction:+.0f})")
     reasons.append(f"Điểm bộ quét {base_score:.0f}")
+    against = (direction >= P.get("nguong_huong_manh", 40)) if short else (direction <= -P.get("nguong_huong_manh", 40))
     if danger:
         final = min(final, 30.0)
         label = f"KHÔNG {side}"
         reasons.insert(0, "Có cờ đỏ của bộ quét")
+    elif against and final >= P["nguong_cho"]:
+        label = "CHỜ XÁC NHẬN"  # kỹ thuật nghiêng mạnh về phía ngược lại: không vội vào lệnh
+        reasons.insert(0, f"Hướng kỹ thuật ngược chiều ({dir_label}) nên chưa vào lệnh")
     elif final >= P["nguong_manh"] and mtf_part >= 55 and agree >= 2:
         label = f"{side} MẠNH"
     elif final >= P["nguong_can_nhac"]:
@@ -317,7 +369,8 @@ def conclude(mode, base_score, danger, per_tf, wy, P):
     else:
         label = f"KHÔNG {side}"
     return round(final, 1), label, reasons, {"confluence": conf, "mtf_part": mtf_part, "wy_part": wy_part,
-                                             "agree": agree, "n_tf": n}
+                                             "candle_bias": cb, "candle_part": candle_part, "direction": direction,
+                                             "direction_label": dir_label, "agree": agree, "n_tf": n}
 
 
 def analyze(mode, klines_by_tf, base_score, danger, P):

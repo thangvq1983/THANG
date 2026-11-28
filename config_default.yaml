@@ -218,7 +218,7 @@ plan:
 
 # ==========================================================================
 #  PHÂN TÍCH ĐA KHUNG + NHIỀU CHỈ SỐ + WYCKOFF -> KẾT LUẬN CUỐI CÙNG
-#  Điểm tổng hợp = trọng số x (điểm bộ quét, đồng thuận đa khung, Wyckoff). Điểm tổng hợp thay cho điểm cũ
+#  Điểm tổng hợp = trọng số x (điểm bộ quét, đồng thuận đa khung, Wyckoff, mô hình nến). Điểm tổng hợp thay cho điểm cũ
 #  ở phần Gợi ý, cảnh báo, bot và kiểm chứng (điểm cũ vẫn lưu là "điểm quét").
 # ==========================================================================
 phan_tich:
@@ -227,7 +227,10 @@ phan_tich:
   so_nen: 210                     # số nến mỗi khung (cần >= 200 để tính EMA200)
   trong_so_khung: {15m: 0.5, 1h: 1.0, 4h: 1.5, 1d: 2.0}   # khung lớn quan trọng hơn
   wyckoff_khung: [1h, 4h]         # khung tìm cấu trúc Wyckoff
-  trong_so_ket_luan: {diem_quet: 0.5, da_khung: 0.3, wyckoff: 0.2}
+  trong_so_ket_luan: {diem_quet: 0.45, da_khung: 0.25, wyckoff: 0.15, mo_hinh_nen: 0.15}
+  nen_gan_nhat: 3                 # mô hình nến kết thúc trong 3 nến đã đóng gần nhất mới tính
+  nguong_huong: 15                # |hướng kỹ thuật| >= 15: nghiêng LONG/SHORT; >= 40: nghiêng mạnh
+  nguong_huong_manh: 40           # nghiêng mạnh NGƯỢC danh sách -> kết luận tối đa "CHỜ XÁC NHẬN"
   nguong_manh: 70                 # >= 70 và >= 2 khung đồng thuận -> SHORT MẠNH / LONG MẠNH
   nguong_can_nhac: 55             # >= 55 -> CÂN NHẮC SHORT / LONG
   nguong_cho: 40                  # >= 40 -> CHỜ XÁC NHẬN; thấp hơn -> KHÔNG SHORT / LONG

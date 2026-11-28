@@ -198,9 +198,9 @@ nhóm điểm cao có tỷ lệ giảm giá cao hơn rõ rệt và mức thay đ
 mẫu (nên ≥ 30 mẫu mỗi nhóm – tức là chạy `--watch` ít nhất vài tuần). Khi `--watch`, một coin chỉ được tính
 1 lần trong mỗi 12 giờ (`dedupe_hours`) để không đếm trùng.
 
-## 4b. Phân tích đa khung + nhiều chỉ số + Wyckoff → KẾT LUẬN (mục `phan_tich:` trong config)
+## 4b. Phân tích đa khung + nhiều chỉ số + Wyckoff + mô hình nến → KẾT LUẬN (mục `phan_tich:` trong config)
 
-Sau khi bộ quét chấm điểm, mỗi coin trong hai danh sách được phân tích thêm theo 3 lớp.
+Sau khi bộ quét chấm điểm, mỗi coin trong hai danh sách được phân tích thêm theo 4 lớp.
 
 **1. Bốn khung giờ:** 15 phút, 1 giờ, 4 giờ, 1 ngày (mỗi khung 210 nến). Trên mỗi khung, phần mềm đọc các tín hiệu
 sau; mỗi tín hiệu có hướng (▲ tăng / ▼ giảm) và độ mạnh:
@@ -233,9 +233,34 @@ khung lớn nặng hơn: 15m = 0.5, 1h = 1, 4h = 1.5, 1d = 2.
 - Chỉ báo cáo khi có **≥ 3 sự kiện** và **độ tin cậy ≥ 50%**. Đây là **quy tắc gần đúng**; người phân tích
   có kinh nghiệm có thể đọc khác. Thử trên 150–300 chuỗi giá ngẫu nhiên, bộ nhận diện báo nhầm ≤ 2%.
 
-**3. Kết luận cuối cùng:**
-- **Điểm tổng hợp** = 50% điểm bộ quét + 30% đồng thuận đa khung (theo hướng lệnh) + 20% Wyckoff. Trọng số chỉnh
-  được trong `trong_so_ket_luan`.
+**3. Mô hình nến** (cả 4 khung, xét 3 nến gần nhất: nến vừa đóng, 1 và 2 nến trước):
+
+| Nhóm | Mô hình |
+|---|---|
+| 1 nến | Doji, Doji chuồn chuồn, Doji bia mộ, Doji chân dài, Con xoay (spinning top), Búa, Người treo cổ, Búa ngược, Sao băng, Marubozu xanh/đỏ, Belt hold |
+| 2 nến | Nhấn chìm tăng/giảm, Harami tăng/giảm, Harami cross, Xuyên thấu (piercing), Mây đen che phủ, Đáy/đỉnh nhíp (tweezer), Kicker |
+| 3 nến | Sao mai / Sao hôm, Sao mai doji / Sao hôm doji, Em bé bị bỏ rơi, Ba chàng lính trắng, Ba con quạ đen, Three Inside Up/Down, Three Outside Up/Down |
+| 5 nến | Tăng ba bước (rising three methods), Giảm ba bước (falling three methods) |
+
+- **Bối cảnh:** mô hình đảo chiều chỉ "đúng bối cảnh" khi có xu hướng trước đó (10 nến, ≥ 1.5 ATR). Ví dụ cùng một
+  hình búa: sau nhịp giảm là **Búa** (tăng), sau nhịp tăng là **Người treo cổ** (giảm). Sai bối cảnh: độ mạnh chỉ còn 40%
+  và có ghi "chưa đúng bối cảnh".
+- **Độ mạnh** = độ tin cậy gốc của mô hình (ví dụ Em bé bị bỏ rơi 0.9, Sao mai 0.85, Nhấn chìm 0.7, Búa 0.6, Doji 0.2)
+  × bối cảnh × độ mới (nến vừa đóng 100%, 1 nến trước 80%, 2 nến trước 60%) × 1.2 nếu khối lượng ≥ 1.5 lần trung bình.
+- Doji, con xoay là nến **lưỡng lự** (không cộng điểm hướng nào).
+- **Điểm mô hình nến** (−100…+100) = trung bình có trọng số các khung (cùng trọng số với đồng thuận đa khung).
+
+**4. Hướng kỹ thuật (LONG hay SHORT):**
+- **Hướng** = 50% đồng thuận đa khung + 25% Wyckoff + 25% mô hình nến (−100…+100, dương là LONG, âm là SHORT).
+- Nhãn: **Nghiêng mạnh LONG/SHORT** (|hướng| ≥ 40), **Nghiêng LONG/SHORT** (≥ 15), **Trung lập**. Ngưỡng chỉnh ở
+  `nguong_huong`, `nguong_huong_manh`.
+- Hướng này hiện ở cột **Kết luận** (dòng dưới nhãn) và trong phần chi tiết.
+
+**5. Kết luận cuối cùng:**
+- **Điểm tổng hợp** = 45% điểm bộ quét + 25% đồng thuận đa khung (theo hướng lệnh) + 15% Wyckoff + 15% mô hình nến.
+  Trọng số chỉnh được trong `trong_so_ket_luan`.
+- Nếu **hướng kỹ thuật nghiêng mạnh về phía ngược lại** (ví dụ danh sách short nhưng hướng "Nghiêng mạnh LONG"),
+  nhãn bị hạ xuống tối đa **CHỜ XÁC NHẬN** – bot sẽ không vào lệnh.
 - **Nhãn:**
   - **SHORT MẠNH / LONG MẠNH**: điểm ≥ 70 và ≥ 2 khung đồng thuận;
   - **CÂN NHẮC**: điểm ≥ 55;
@@ -248,8 +273,9 @@ khung lớn nặng hơn: 15m = 0.5, 1h = 1, 4h = 1.5, 1d = 2.
 
 **Xem trên trang:**
 - Cột **Kết luận** có nhãn màu, kèm pha Wyckoff nếu có.
-- **Bấm vào một dòng** để xem: dòng kết luận với các lý do; bảng **từng khung** (xu hướng, điểm khung, RSI, MACD,
-  Stoch RSI, ADX, %B, 3 tín hiệu chính); và khung **Wyckoff** (pha, các sự kiện với giá và số nến trước,
+- **Bấm vào một dòng** để xem: dòng kết luận với các lý do; hàng ô số (Hướng kỹ thuật, Đồng thuận, Mô hình nến, Điểm
+  quét, Điểm tổng hợp); bảng **từng khung** (xu hướng, điểm khung, RSI, MACD, Stoch RSI, ADX, %B, 3 tín hiệu chính,
+  **các mô hình nến** ▲/▼ kèm nến nào); và khung **Wyckoff** (pha, các sự kiện với giá và số nến trước,
   vùng hỗ trợ – kháng cự).
 
 Muốn tắt phần này: đặt `phan_tich: bat: false` (quay về chấm điểm như cũ).
@@ -540,7 +566,7 @@ Chạy bằng dòng lệnh vẫn được: `python bot.py chay --xac-nhan-tien-t
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 72 test:
+Bộ test có 102 test (gồm test bot, test đa khung/Wyckoff và ~30 test nhận diện mô hình nến):
 - **Test đơn vị:** làm tròn giá/khối lượng; tính khối lượng theo rủi ro (không bao giờ vượt mức rủi ro); SL/TP;
   điều kiện vào lệnh; giới hạn và lỗ ngày; chế độ live bị chặn khi thiếu xác nhận; danh sách trắng endpoint;
   chữ ký HMAC (đối chiếu ví dụ trong tài liệu Binance); không lộ khoá.
@@ -568,6 +594,7 @@ Bộ test có 72 test:
 | `indicators.py` | RSI, phân kỳ, râu nến, phá đáy, độ rộng Bollinger |
 | `trade_plan.py` | Kế hoạch vào lệnh (vùng vào, SL, TP) và mô phỏng kiểm chứng |
 | `mtf_analysis.py` | Phân tích đa khung, nhiều chỉ số, Wyckoff và kết luận cuối cùng |
+| `candles.py` | Nhận diện mô hình nến (1–5 nến), bối cảnh xu hướng, điểm mô hình nến |
 | `bot.py` | Bot đặt lệnh SHORT: chạy, đồng bộ, đóng tất cả, báo cáo |
 | `bot_core.py` | Tính toán của bot: làm tròn, khối lượng, SL/TP, điều kiện vào lệnh, giới hạn rủi ro |
 | `trader_client.py` | Client có ký cho đặt lệnh (danh sách trắng endpoint, đồng bộ giờ) |

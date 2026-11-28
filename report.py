@@ -27,6 +27,7 @@ COLUMNS = [
     ("symbol", "Coin", lambda v: v),
     ("score", "Điểm", lambda v: f"{v:.0f}"),
     ("ket_luan", "Kết luận", lambda v: v),
+    ("huong", "Hướng kỹ thuật", lambda v: v),
     ("score_goc", "Điểm quét", lambda v: f"{v:.0f}"),
     ("change_24h", "Giá 24h", lambda v: f"{v:+.1f}%"),
     ("price_chg_4h", "Giá 4h", lambda v: f"{v:+.1f}%"),
@@ -186,14 +187,16 @@ def write_csv(rows, path):
                                           "oi_chg_8h", "long_pct_global", "taker_last", "bb_rank_1h", "bb_rank_4h",
                                           "okx_f8", "bybit_f8", "basis_pct", "mcap_usd", "spot_taker_prev",
                                           "spot_taker_recent", "liq_long_usd", "liq_short_usd",
-                                          "plan_tp2", "plan_text", "mtf_dong_thuan", "wyckoff", "ket_luan_ly_do",
+                                          "plan_tp2", "plan_text", "mtf_dong_thuan", "nen_diem", "mo_hinh_nen",
+                                          "huong_diem", "wyckoff", "ket_luan_ly_do",
                                           "flags", "explanation"]
     heads = [h for _, h, _ in COLUMNS] + ["Funding quy 8h %", "Chu kỳ funding (h)", "Giá 8h %",
                                           "OI 8h %", "% tài khoản long", "Taker buy/sell", "Hạng độ rộng BB 1h %",
                                           "Hạng độ rộng BB 4h %", "Funding OKX %/8h", "Funding Bybit %/8h",
                                           "Basis %", "Vốn hóa lưu hành USD", "Spot taker trước", "Spot taker gần đây",
                                           "Long bị thanh lý USD", "Short bị thanh lý USD", "TP2", "Kế hoạch",
-                                          "Đồng thuận đa khung", "Wyckoff", "Lý do kết luận",
+                                          "Đồng thuận đa khung", "Điểm mô hình nến", "Mô hình nến",
+                                          "Điểm hướng kỹ thuật", "Wyckoff", "Lý do kết luận",
                                           "Cờ cảnh báo", "Giải thích"]
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)

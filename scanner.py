@@ -275,9 +275,16 @@ def apply_analysis(m, raw, mode, P):
     m["ket_luan"] = res["label"]
     m["ket_luan_ly_do"] = res["reasons"]
     m["mtf_dong_thuan"] = round(res["parts"]["confluence"], 1)
+    m["huong"] = res["parts"]["direction_label"]
+    m["huong_diem"] = res["parts"]["direction"]
+    m["nen_diem"] = round(res["parts"]["candle_bias"], 1)
+    m["mo_hinh_nen"] = "; ".join(mtf.pattern_summary(res["per_tf"])) or None
     m["_mtf"] = [{"tf": r["tf"], "score": round(r["score"], 3), "trend": r["trend"],
                   "metrics": {k: round(v, 4) for k, v in r["metrics"].items() if v is not None},
-                  "signals": [[d, round(s_, 2), t] for d, s_, t in sorted(r["signals"], key=lambda x: -x[1])]}
+                  "signals": [[d, round(s_, 2), t] for d, s_, t in sorted(r["signals"], key=lambda x: -x[1])],
+                  "candle": round(r.get("candle_score", 0.0), 3),
+                  "patterns": [[p["dir"], p["vi"], p["en"], p["ago"], p["strength"], p["context"]]
+                               for p in r.get("patterns", [])]}
                  for r in res["per_tf"]]
     wy = res["wyckoff"]
     m["wyckoff"] = wy["text"] if wy else None

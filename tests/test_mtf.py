@@ -160,6 +160,22 @@ class TestConclusion(unittest.TestCase):
         res = mt.analyze("short", {"1h": a, "4h": a}, 70, False, dict(P, khung=["1h", "4h"]))
         self.assertLess(res["parts"]["wy_part"], 50)
 
+    def test_candles_in_conclusion(self):
+        d = distribution(4)
+        last = d[-1]["c"]
+        bear = d[:-2] + [k(last, last * 1.011, last * 0.999, last * 1.01),
+                         k(last * 1.011, last * 1.012, last * 0.994, last * 0.995)]   # nhấn chìm giảm ở cuối
+        res = mt.analyze("short", {"1h": bear, "4h": bear}, 70, False, dict(P, khung=["1h", "4h"]))
+        self.assertIn("candle_bias", res["parts"])
+        self.assertTrue(any(r.startswith("Mô hình nến") for r in res["reasons"]))
+        self.assertTrue(any(r.startswith("Hướng kỹ thuật") for r in res["reasons"]))
+
+    def test_strong_opposite_direction_caps_label(self):
+        up_ = [k(100 * 1.01 ** i, 100 * 1.01 ** i * 1.012, 100 * 1.01 ** i * 0.999, 100 * 1.01 ** (i + 1)) for i in range(210)]
+        res = mt.analyze("short", {"1h": up_, "4h": up_, "1d": up_}, 95, False, dict(P, khung=["1h", "4h", "1d"]))
+        self.assertIn("LONG", res["parts"]["direction_label"])
+        self.assertNotIn(res["label"], ("SHORT MẠNH", "CÂN NHẮC SHORT"))
+
     def test_bot_requires_conclusion(self):
         cfg = {"nguong_diem": 70, "cho_xac_nhan_pha_day": False, "yeu_cau_ket_luan": ["SHORT MẠNH", "CÂN NHẮC SHORT"]}
         row = {"symbol": "X", "score": 80, "danger": False, "flags": [], "_k1c": [], "ket_luan": "CHỜ XÁC NHẬN"}
