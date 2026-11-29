@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.14.0
+# Bộ cài Binance Futures Scanner 1.15.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.14.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.14.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.15.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.15.0.zip**: bản không cần cài.
 
 ## Điện thoại Android (Redmi, Xiaomi, Samsung…)
 1. Cài **Termux** (và **Termux:Widget**, **Termux:API**) từ F-Droid: https://f-droid.org/packages/com.termux/ – không dùng bản CH Play.
@@ -14,6 +14,13 @@
 4. Lần sau: chạm widget **Binance Scanner** hoặc gõ `bs` trong Termux. Tắt: `bs-tat`.
 
 Chi tiết: README mục 1b.
+
+Mới trong 1.15.0: **công cụ quét LONG/SHORT 6 tiêu chí**. Mở bằng nút **6 tiêu chí** trên trang chính, hoặc Start menu → *Quét 6 tiêu chí*.
+- Chấm điểm 6 tiêu chí: xu hướng 1d/4h, hỗ trợ/kháng cự, OI, funding, phá cấu trúc/phân kỳ 1h, R:R.
+- Tính vùng vào, SL, TP1/TP2 và khối lượng lệnh theo % rủi ro.
+- Cảnh báo khi short coin tăng nóng.
+- Lưu kết quả ra CSV + HTML.
+- Chỉ dùng API công khai, không cần khoá, không đặt lệnh. Ngưỡng chỉnh trong `quet6\config.yaml`.
 
 Mới trong 1.14.0: **sửa lỗi báo ngược chiều** – trước đây có thể báo LONG khi hướng kỹ thuật đang nghiêng giảm (và ngược lại). Nay tín hiệu chỉ được xác nhận khi hướng kỹ thuật, đa khung, khung 4 giờ và dòng tiền đều cùng chiều. Hãy cập nhật.
 

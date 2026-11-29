@@ -6,7 +6,7 @@
 #  Cập nhật bản mới: chạy lại đúng lệnh trên (giữ nguyên cấu hình, khoá API, lịch sử).
 # =====================================================================================
 set -e
-VER="${BS_VER:-1.14.0}"
+VER="${BS_VER:-1.15.0}"
 URL="${BS_URL:-https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/BinanceScanner_Android_${VER}.zip}"
 DEST="${BS_DEST:-$HOME/BinanceScanner}"
 TMP="${TMPDIR:-/tmp}"
@@ -40,6 +40,8 @@ chmod +x "$DEST"/android/*.sh
 # bản 1.10 bỏ phần đặt lệnh: xoá file bot của bản cũ
 rm -f "$DEST/bot.py" "$DEST/bot_core.py" "$DEST/bot_store.py" "$DEST/trader_client.py" "$DEST/STOP"
 mkdir -p "$DEST/ket_qua"
+# công cụ quét 6 tiêu chí: cấu hình mẫu chỉ chép khi chưa có
+[ -f "$DEST/quet6/config.yaml" ] || cp "$DEST/quet6/config.mau.yaml" "$DEST/quet6/config.yaml"
 # lịch mở khóa là file bạn tự sửa: chỉ tạo khi chưa có
 [ -f "$DEST/lich_mo_khoa.csv" ] || cp "$DEST/android/lich_mo_khoa.mau.csv" "$DEST/lich_mo_khoa.csv"
 
