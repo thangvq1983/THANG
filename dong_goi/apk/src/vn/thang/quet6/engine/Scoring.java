@@ -303,6 +303,9 @@ public final class Scoring {
                 if (s.get("keHoach") != null && !b(pl, "tp1TuMuc"))
                     warn.add("TP theo bội số R (không có mức S/R phù hợp)");
                 if (hot != null && side.equals("SHORT")) warn.add(hot.get("nhan"));
+                double vol = d(a, "volume24h");
+                if (!Double.isNaN(vol) && vol < cfg.lowVolWarn)
+                    warn.add(String.format(java.util.Locale.US, "Volume thấp (%.1fM USDT/24h) – dễ trượt giá", vol / 1e6));
                 r.put("canhBao", warn);
                 r.put("a", a);
                 out.add(r);

@@ -47,6 +47,12 @@ public final class Scanner {
     public int requests;
     public long bytes;
     private final Map<String, Object[]> cache = new HashMap<String, Object[]>();   // key -> {thời điểm, dữ liệu}
+    // nến đã đóng theo "SYM|khung" và OI theo "SYM" – các lượt sau chỉ tải phần mới rồi ghép vào
+    private final Map<String, List<Candle>> kc = new HashMap<String, List<Candle>>();
+    private final Map<String, List<double[]>> oc = new HashMap<String, List<double[]>>();
+    // /futures/data/*: Binance giới hạn ~1000 request / 5 phút / IP -> tự giữ dưới 900
+    private final java.util.ArrayDeque<Long> dataCalls = new java.util.ArrayDeque<Long>();
+    private static final int DATA_LIMIT_5M = 900;
 
     public Scanner(Config cfg) {
         this.cfg = cfg;
@@ -55,6 +61,98 @@ public final class Scanner {
 
     public String base() {
         return base;
+    }
+
+    // ------------------------------------------------------------------ lưu / đọc dữ liệu nến (để app bị tắt cũng không phải tải lại từ đầu)
+    private static final int CACHE_VER = 1;
+
+    public void saveCache(java.io.File f) throws IOException {
+        java.io.File tmp = new java.io.File(f.getPath() + ".tmp");
+        java.io.DataOutputStream o = new java.io.DataOutputStream(new java.io.BufferedOutputStream(
+                new java.util.zip.GZIPOutputStream(new java.io.FileOutputStream(tmp)), 65536));
+        try {
+            o.writeInt(CACHE_VER);
+            o.writeInt(cfg.candles);
+            synchronized (kc) {
+                o.writeInt(kc.size());
+                for (Map.Entry<String, List<Candle>> e : kc.entrySet()) {
+                    o.writeUTF(e.getKey());
+                    o.writeInt(e.getValue().size());
+                    for (Candle c : e.getValue()) {
+                        o.writeLong(c.t);
+                        o.writeDouble(c.o);
+                        o.writeDouble(c.h);
+                        o.writeDouble(c.l);
+                        o.writeDouble(c.c);
+                        o.writeDouble(c.v);
+                        o.writeLong(c.closeT);
+                    }
+                }
+            }
+            synchronized (oc) {
+                o.writeInt(oc.size());
+                for (Map.Entry<String, List<double[]>> e : oc.entrySet()) {
+                    o.writeUTF(e.getKey());
+                    o.writeInt(e.getValue().size());
+                    for (double[] x : e.getValue()) {
+                        o.writeDouble(x[0]);
+                        o.writeDouble(x[1]);
+                    }
+                }
+            }
+        } finally {
+            o.close();
+        }
+        if (!tmp.renameTo(f)) throw new IOException("Không lưu được bộ nhớ đệm");
+    }
+
+    /** Đọc dữ liệu đã lưu (bỏ qua nếu hỏng / khác phiên bản / quá cũ – khi đó lượt sau tải lại đủ). */
+    public void loadCache(java.io.File f) {
+        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 3 * 86400000L) return;
+        java.io.DataInputStream in = null;
+        try {
+            in = new java.io.DataInputStream(new java.io.BufferedInputStream(
+                    new java.util.zip.GZIPInputStream(new java.io.FileInputStream(f)), 65536));
+            if (in.readInt() != CACHE_VER || in.readInt() != cfg.candles) return;
+            Map<String, List<Candle>> k = new HashMap<String, List<Candle>>();
+            int nk = in.readInt();
+            for (int i = 0; i < nk; i++) {
+                String key = in.readUTF();
+                int n = in.readInt();
+                List<Candle> l = new ArrayList<Candle>(n);
+                for (int j = 0; j < n; j++)
+                    l.add(new Candle(in.readLong(), in.readDouble(), in.readDouble(), in.readDouble(), in.readDouble(),
+                            in.readDouble(), in.readLong()));
+                k.put(key, l);
+            }
+            Map<String, List<double[]>> o = new HashMap<String, List<double[]>>();
+            int no = in.readInt();
+            for (int i = 0; i < no; i++) {
+                String key = in.readUTF();
+                int n = in.readInt();
+                List<double[]> l = new ArrayList<double[]>(n);
+                for (int j = 0; j < n; j++) l.add(new double[]{in.readDouble(), in.readDouble()});
+                o.put(key, l);
+            }
+            synchronized (kc) {
+                kc.putAll(k);
+            }
+            synchronized (oc) {
+                oc.putAll(o);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (in != null) try {
+                in.close();
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    public int cachedSeries() {
+        synchronized (kc) {
+            return kc.size();
+        }
     }
 
     // ------------------------------------------------------------------ HTTP
@@ -76,6 +174,22 @@ public final class Scanner {
                 }
             }
             Thread.sleep(Math.min(wait, 61000));
+        }
+    }
+
+    private void waitData() throws InterruptedException {
+        while (true) {
+            long wait;
+            synchronized (dataCalls) {
+                long now = System.currentTimeMillis();
+                while (!dataCalls.isEmpty() && now - dataCalls.peekFirst() > 300000) dataCalls.pollFirst();
+                if (dataCalls.size() < DATA_LIMIT_5M) {
+                    dataCalls.addLast(now);
+                    return;
+                }
+                wait = 300000 - (now - dataCalls.peekFirst()) + 200;
+            }
+            Thread.sleep(Math.min(Math.max(wait, 50), 30000));
         }
     }
 
@@ -104,7 +218,9 @@ public final class Scanner {
             }
         }
         Exception last = null;
+        boolean dataApi = path.startsWith("/futures/data/");
         for (int attempt = 1; attempt <= cfg.retries; attempt++) {
+            if (dataApi) waitData();
             waitWeight(weight);
             Thread.sleep(cfg.pauseMs);
             String cur = base;
@@ -127,11 +243,26 @@ public final class Scanner {
                     }
                 }
                 if (code == 200) {
-                    InputStream in = c.getInputStream();
+                    final long[] got = {0};
+                    InputStream in = new java.io.FilterInputStream(c.getInputStream()) {   // đếm số byte thật tải qua mạng
+                        @Override
+                        public int read() throws IOException {
+                            int b = super.read();
+                            if (b >= 0) got[0]++;
+                            return b;
+                        }
+
+                        @Override
+                        public int read(byte[] b, int off, int len) throws IOException {
+                            int n = super.read(b, off, len);
+                            if (n > 0) got[0] += n;
+                            return n;
+                        }
+                    };
                     if ("gzip".equalsIgnoreCase(c.getContentEncoding())) in = new GZIPInputStream(in);
                     String body = readAll(in);
                     synchronized (lock) {
-                        bytes += c.getContentLength() > 0 ? c.getContentLength() : body.length();
+                        bytes += got[0];
                     }
                     Object data = Json.parse(body);
                     if (ttlMs > 0) {
@@ -202,41 +333,106 @@ public final class Scanner {
         return out.size() > n ? new ArrayList<Candle>(out.subList(out.size() - n, out.size())) : out;
     }
 
-    private static long ttl(String tf) {
-        if (tf.equals("15m")) return 60000;
-        if (tf.equals("1h")) return 240000;
-        if (tf.equals("4h")) return 900000;
-        return 3600000;
+    static long intervalMs(String tf) {
+        if (tf.equals("15m")) return 900000L;
+        if (tf.equals("1h")) return 3600000L;
+        if (tf.equals("4h")) return 14400000L;
+        return 86400000L;
+    }
+
+    /** n nến đã đóng gần nhất. Đã có trong bộ nhớ: chỉ tải các nến mới (hoặc không tải gì nếu chưa có nến mới đóng). */
+    List<Candle> klines(String sym, String tf) throws IOException, InterruptedException {
+        int n = cfg.candles;
+        String key = sym + "|" + tf;
+        long now = System.currentTimeMillis(), I = intervalMs(tf);
+        List<Candle> old;
+        synchronized (kc) {
+            old = kc.get(key);
+        }
+        List<Candle> out = null;
+        if (old != null && !old.isEmpty()) {
+            Candle lastC = old.get(old.size() - 1);
+            long newClosed = (now - (lastC.t + I)) / I;      // số nến mới đã đóng kể từ nến cuối đang có
+            if (newClosed <= 0 && lastC.closeT < now) {
+                out = old;                                    // chưa có nến mới đóng: không cần tải
+            } else if (newClosed + 2 < 99) {
+                Object raw = get("/fapi/v1/klines", p("symbol", sym, "interval", tf, "limit", String.valueOf(newClosed + 2)), 1, 0);
+                List<Candle> add = parseKlines(raw, now, n);
+                if (!add.isEmpty() && add.get(0).t <= lastC.t + I) {  // nối liền được, không hụt nến nào
+                    out = new ArrayList<Candle>(old);
+                    for (Candle c : add) if (c.t > lastC.t) out.add(c);
+                    if (out.size() > n) out = new ArrayList<Candle>(out.subList(out.size() - n, out.size()));
+                } else if (add.isEmpty()) {
+                    out = old;
+                }
+            }
+        }
+        if (out == null) {   // lần đầu / nghỉ quá lâu: tải đủ n+1 nến (nến cuối đang chạy bị bỏ)
+            Object raw = get("/fapi/v1/klines", p("symbol", sym, "interval", tf, "limit", String.valueOf(n + 1)),
+                    n + 1 < 100 ? 1 : n + 1 < 500 ? 2 : 5, 0);
+            out = parseKlines(raw, now, n);
+        }
+        synchronized (kc) {
+            kc.put(key, out);
+        }
+        return out;
+    }
+
+    /** OI 1h, 25 điểm (= trọn 24 giờ thay đổi). Điểm mới chỉ có mỗi giờ: trong giờ đã tải thì dùng lại. */
+    List<Double> openInterest(String sym) throws IOException, InterruptedException {
+        long now = System.currentTimeMillis();
+        List<double[]> old;
+        synchronized (oc) {
+            old = oc.get(sym);
+        }
+        List<double[]> out = null;
+        if (old != null && !old.isEmpty()) {
+            long lastTs = (long) old.get(old.size() - 1)[0];
+            long missing = (now - lastTs) / 3600000L;
+            if (missing <= 0 || (missing == 1 && now - lastTs < 3600000L + 120000L)) {
+                out = old;                                    // điểm của giờ mới chưa có (Binance trễ ~1–2 phút)
+            } else if (missing + 2 <= 25) {
+                List<double[]> add = oiParse(get("/futures/data/openInterestHist",
+                        p("symbol", sym, "period", "1h", "limit", String.valueOf(missing + 2)), 1, 0));
+                if (!add.isEmpty() && add.get(0)[0] <= lastTs) {
+                    out = new ArrayList<double[]>();
+                    for (double[] x : old) if (x[0] < add.get(0)[0]) out.add(x);
+                    out.addAll(add);
+                }
+            }
+        }
+        if (out == null) out = oiParse(get("/futures/data/openInterestHist", p("symbol", sym, "period", "1h", "limit", "25"), 1, 0));
+        if (out.size() > 25) out = new ArrayList<double[]>(out.subList(out.size() - 25, out.size()));
+        synchronized (oc) {
+            oc.put(sym, out);
+        }
+        List<Double> v = new ArrayList<Double>();
+        for (double[] x : out) v.add(x[1]);
+        return v;
+    }
+
+    private static List<double[]> oiParse(Object raw) {
+        List<double[]> out = new ArrayList<double[]>();
+        for (Object o : Json.list(raw)) {
+            Map<String, Object> m = Json.map(o);
+            double ts = Json.num(m.get("timestamp")), v = Json.num(m.get("sumOpenInterest"));
+            if (!Double.isNaN(ts) && !Double.isNaN(v)) out.add(new double[]{ts, v});
+        }
+        Collections.sort(out, new Comparator<double[]>() {
+            @Override
+            public int compare(double[] a, double[] b) {
+                return Double.compare(a[0], b[0]);
+            }
+        });
+        return out;
     }
 
     private Scoring.Input fetch(String sym, Map<String, Object> tick, Map<String, Object> prem, Map<String, Integer> fint)
             throws IOException, InterruptedException {
         Scoring.Input in = new Scoring.Input();
         in.sym = sym;
-        int n = cfg.candles;
-        for (String tf : new String[]{"15m", "1h", "4h", "1d"}) {
-            // lấy n+1 nến: nến cuối đang chạy bị bỏ, còn đúng n nến đã đóng
-            Object raw = get("/fapi/v1/klines", p("symbol", sym, "interval", tf, "limit", String.valueOf(n + 1)),
-                    n + 1 < 100 ? 1 : n + 1 < 500 ? 2 : 5, ttl(tf));
-            in.k.put(tf, parseKlines(raw, System.currentTimeMillis(), n));
-        }
-        // 25 điểm 1h = trọn 24 giờ thay đổi (điểm đầu là mốc so sánh)
-        for (Object o : Json.list(get("/futures/data/openInterestHist", p("symbol", sym, "period", "1h", "limit", "25"), 1, 0))) {
-            double v = Json.num(Json.map(o).get("sumOpenInterest"));
-            if (!Double.isNaN(v)) in.oi.add(v);
-        }
-        try {
-            List<Object> ls = Json.list(get("/futures/data/globalLongShortAccountRatio",
-                    p("symbol", sym, "period", "1h", "limit", "24"), 1, 0));
-            if (!ls.isEmpty()) in.lsRatio = Json.num(Json.map(ls.get(ls.size() - 1)).get("longShortRatio"));
-        } catch (BinanceException ignored) {
-        }
-        try {
-            List<Object> tk = Json.list(get("/futures/data/takerlongshortRatio",
-                    p("symbol", sym, "period", "1h", "limit", "24"), 1, 0));
-            if (!tk.isEmpty()) in.takerRatio = Json.num(Json.map(tk.get(tk.size() - 1)).get("buySellRatio"));
-        } catch (BinanceException ignored) {
-        }
+        for (String tf : new String[]{"15m", "1h", "4h", "1d"}) in.k.put(tf, klines(sym, tf));
+        in.oi = openInterest(sym);
         in.fundingRate = prem == null ? Double.NaN : Json.num(prem.get("lastFundingRate"));
         Integer fi = fint.get(sym);
         in.fundingIntervalH = fi == null ? 8 : fi;
@@ -250,6 +446,7 @@ public final class Scanner {
     public Map<String, Object> scan(final Progress prog) throws IOException, InterruptedException {
         long t0 = System.currentTimeMillis();
         int req0 = requests;
+        long bytes0 = bytes;
         if (prog != null) prog.on("Đang lấy danh sách cặp giao dịch…");
         Map<String, Object> info = Json.map(get("/fapi/v1/exchangeInfo", null, 1, 3600000));
         LinkedHashSet<String> ok = new LinkedHashSet<String>();
@@ -275,9 +472,13 @@ public final class Scanner {
             }
         });
         LinkedHashSet<String> pick = new LinkedHashSet<String>();
-        for (int i = 0; i < Math.min(cfg.topGainers, liquid.size()); i++)
-            pick.add((String) liquid.get(liquid.size() - 1 - i).get("symbol"));
-        for (int i = 0; i < Math.min(cfg.topLosers, liquid.size()); i++) pick.add((String) liquid.get(i).get("symbol"));
+        if (cfg.scanAll) {
+            for (int i = liquid.size() - 1; i >= 0; i--) pick.add((String) liquid.get(i).get("symbol"));
+        } else {
+            for (int i = 0; i < Math.min(cfg.topGainers, liquid.size()); i++)
+                pick.add((String) liquid.get(liquid.size() - 1 - i).get("symbol"));
+            for (int i = 0; i < Math.min(cfg.topLosers, liquid.size()); i++) pick.add((String) liquid.get(i).get("symbol"));
+        }
         for (String s : cfg.always) if (tick.containsKey(s)) pick.add(s);
 
         final Map<String, Map<String, Object>> prem = new HashMap<String, Map<String, Object>>();
@@ -339,6 +540,36 @@ public final class Scanner {
         for (Map<String, Object> a : analyses) if ("BTCUSDT".equals(a.get("coin"))) btc = a;
         double btc4 = btc == null ? Double.NaN : Json.num(btc.get("pct4h"));
         List<Map<String, Object>> rows = Scoring.rows(analyses, cfg, btc4);
+        // tỷ lệ long/short tài khoản và taker mua/bán: chỉ tải cho các coin được hiển thị (để tham khảo, không tính điểm)
+        Map<String, double[]> extra = new HashMap<String, double[]>();
+        for (Map<String, Object> r : rows) {
+            String sym = (String) r.get("coin");
+            if (extra.containsKey(sym) || extra.size() >= 40) continue;
+            double ls = Double.NaN, tk = Double.NaN;
+            try {
+                List<Object> a = Json.list(get("/futures/data/globalLongShortAccountRatio", p("symbol", sym, "period", "1h", "limit", "1"), 1, 0));
+                if (!a.isEmpty()) ls = Json.num(Json.map(a.get(a.size() - 1)).get("longShortRatio"));
+                List<Object> b = Json.list(get("/futures/data/takerlongshortRatio", p("symbol", sym, "period", "1h", "limit", "1"), 1, 0));
+                if (!b.isEmpty()) tk = Json.num(Json.map(b.get(b.size() - 1)).get("buySellRatio"));
+            } catch (BinanceException ignored) {
+            }
+            extra.put(sym, new double[]{ls, tk});
+        }
+        for (Map<String, Object> r : rows) {
+            double[] x = extra.get(r.get("coin"));
+            if (x != null) {
+                Map<String, Object> a = Json.map(r.get("a"));
+                a.put("lsRatio", x[0]);
+                a.put("takerRatio", x[1]);
+            }
+        }
+        synchronized (kc) {   // bỏ dữ liệu của cặp đã ngừng giao dịch
+            java.util.Iterator<String> it = kc.keySet().iterator();
+            while (it.hasNext()) if (!ok.contains(it.next().split("\\|")[0])) it.remove();
+        }
+        synchronized (oc) {
+            oc.keySet().retainAll(ok);
+        }
         List<Object> hot = new ArrayList<Object>();
         List<Map<String, Object>> byPct = new ArrayList<Map<String, Object>>(analyses);
         Collections.sort(byPct, new Comparator<Map<String, Object>>() {
@@ -373,13 +604,16 @@ public final class Scanner {
         res.put("nAnalyzed", analyses.size());
         res.put("nPicked", syms.size());
         res.put("requests", requests - req0);
+        res.put("kb", (bytes - bytes0) / 1024);
         res.put("seconds", (System.currentTimeMillis() - t0) / 1000.0);
         res.put("source", base);
+        res.put("scanAll", cfg.scanAll);
         Map<String, Object> cf = new LinkedHashMap<String, Object>();
         cf.put("capital", cfg.capital);
         cf.put("riskPct", cfg.riskPct);
         cf.put("minScore", cfg.minScore);
         cf.put("minVolume", cfg.minVolume);
+        cf.put("scanAll", cfg.scanAll);
         cf.put("hotPct", cfg.hotPct);
         res.put("cfg", cf);
         return res;

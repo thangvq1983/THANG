@@ -16,7 +16,9 @@ public final class Config {
     public double weightPct = 70;
     public int threads = 4;
     // lọc
-    public double minVolume = 20000000;
+    public boolean scanAll = true;          // true: quét TOÀN BỘ cặp USDT perpetual; false: chỉ top tăng + top giảm 24h
+    public double minVolume = 0;            // volume 24h tối thiểu (USDT); 0 = không lọc
+    public double lowVolWarn = 5000000;     // cảnh báo "volume thấp" (dễ trượt giá) dưới mức này
     public int topGainers = 30;
     public int topLosers = 30;
     public List<String> always = new ArrayList<String>();
@@ -70,6 +72,7 @@ public final class Config {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("capital", capital);
         m.put("riskPct", riskPct);
+        m.put("scanAll", scanAll);
         m.put("minVolume", minVolume);
         m.put("minScore", minScore);
         m.put("notifyScore", notifyScore);
@@ -102,6 +105,9 @@ public final class Config {
         c.minRR = pick(m, "minRR", c.minRR, 0.1, 20);
         c.hotPct = pick(m, "hotPct", c.hotPct, 1, 10000);
         c.notifyRepeatHours = pick(m, "notifyRepeatHours", c.notifyRepeatHours, 0, 168);
+        Object sa = m.get("scanAll");
+        if (sa instanceof Boolean) c.scanAll = (Boolean) sa;
+        else if (Json.num(m.get("minVolume")) == 20000000) c.minVolume = 0;   // cài đặt của bản 1.0.0 (mặc định cũ)
         Object w = m.get("wifiOnly");
         if (w instanceof Boolean) c.wifiOnly = (Boolean) w;
         return c;

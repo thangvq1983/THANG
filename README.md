@@ -642,23 +642,31 @@ Toàn bộ phần mềm đã được kiểm tra lại: lõi phân tích, ứng 
 
 ## 12. Ứng dụng Android (APK) "Binance 6 tiêu chí"
 
-File **`Binance6TieuChi_1.0.0.apk`** là ứng dụng độc lập: cài là chạy, **không cần Termux, không cần Python**.
+File **`Binance6TieuChi_1.1.0.apk`** là ứng dụng độc lập: cài là chạy, **không cần Termux, không cần Python**.
 
 **Ứng dụng làm gì**
 - Chạy công cụ quét 6 tiêu chí (mục 10), viết lại bằng Java cho điện thoại.
 - Đã kiểm tra bằng máy: trên cùng dữ liệu thật của 30 coin, 1 050 giá trị (điểm, tiêu chí, SL, TP, R:R, khối lượng) **khớp 100%** với bản máy tính.
 - Chỉ dùng API công khai: **không cần API key, không đặt lệnh**.
 
+**Quét toàn bộ coin (từ bản 1.1.0)**
+- Mặc định ứng dụng quét **toàn bộ** cặp USDT perpetual đang giao dịch, khoảng 520 coin, không lọc volume.
+- Coin giao dịch dưới 5 triệu USDT/24h được gắn cảnh báo **Volume thấp** (dễ trượt giá). Ô **"Ẩn volume thấp"** để ẩn các coin này.
+- Muốn quét nhanh hơn, tắt **"Quét toàn bộ coin"** trong Cài đặt để chỉ quét top tăng + top giảm 24h.
+- **Lần quét đầu:** khoảng 3–4 phút và khoảng 20 MB dữ liệu (nên dùng Wi-Fi).
+- **Các lượt sau:** ứng dụng giữ nến đã tải trong máy và chỉ tải nến mới, nên chỉ mất vài chục giây đến 1–2 phút và khoảng 0,1–1 MB.
+  - Đã kiểm tra: nến ghép dần giống hệt nến tải lại từ đầu.
+- **Không vượt giới hạn tần suất của Binance:** ứng dụng dùng tối đa 70% hạn mức weight/phút và tự giữ dưới 900 request/5 phút cho dữ liệu OI.
+
 **Có gì trong ứng dụng**
 - **Tín hiệu:** bối cảnh BTC và các coin từ 4/6 điểm. Mỗi coin có 6 ô tiêu chí, vùng vào, SL, TP1/TP2, R:R, khối lượng lệnh theo vốn và % rủi ro, cảnh báo, và nút "Mở trên Binance".
 - **Coin nóng:** đánh giá có nên short coin tăng hơn 30%/24h.
 - **Tự động:** quét nền theo chu kỳ (mặc định 30 phút, tối thiểu 15) và hiện thông báo khi có coin đạt từ 5/6 điểm. Bấm thông báo để mở đúng coin. Cùng một coin chỉ được báo lại sau 4 giờ. Chế độ này vẫn chạy khi tắt màn hình và tự bật lại sau khi khởi động lại máy.
 - **Cài đặt:** vốn, % rủi ro, các ngưỡng, chu kỳ quét, tuỳ chọn "chỉ quét khi có Wi-Fi".
-  - Mỗi lượt quét đầu tốn khoảng 9 MB dữ liệu, các lượt sau khoảng 1–2 MB.
 
 **Cài trên Redmi 12 / Xiaomi**
 1. Trên điện thoại, mở trình duyệt và tải file:
-   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.0.0.apk
+   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.1.0.apk
 2. Mở file vừa tải. Nếu máy hỏi, cho phép **"Cài đặt ứng dụng không rõ nguồn gốc"** cho trình duyệt.
    - Nếu MIUI/HyperOS hoặc Play Protect cảnh báo, chọn **Vẫn cài đặt**. Cảnh báo này xuất hiện vì ứng dụng không phát hành qua CH Play.
 3. Mở ứng dụng, cho phép **thông báo**, rồi bấm **Quét ngay**.

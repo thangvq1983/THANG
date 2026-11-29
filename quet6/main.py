@@ -52,7 +52,10 @@ def universe(dl, cfg):
     tick = {t["symbol"]: t for t in dl.ticker_24h() if t["symbol"] in ok}
     liquid = [t for t in tick.values() if float(t["quoteVolume"]) >= L["khoi_luong_24h_toi_thieu"]]
     liquid.sort(key=lambda t: float(t["priceChangePercent"]))
-    pick = [t["symbol"] for t in liquid[::-1][:L["top_tang"]]] + [t["symbol"] for t in liquid[:L["top_giam"]]]
+    if L.get("quet_toan_bo"):
+        pick = [t["symbol"] for t in liquid[::-1]]
+    else:
+        pick = [t["symbol"] for t in liquid[::-1][:L["top_tang"]]] + [t["symbol"] for t in liquid[:L["top_giam"]]]
     for s in L.get("luon_xet") or []:
         if s in tick:
             pick.append(s)

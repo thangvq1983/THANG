@@ -60,6 +60,8 @@ Mỗi lượt quét mất khoảng 30–60 giây và gửi khoảng 400–450 re
 
 - Bỏ coin có volume 24h dưới **20 triệu USDT** (`loc.khoi_luong_24h_toi_thieu`).
 - Lấy **30 coin tăng mạnh nhất** và **30 coin giảm mạnh nhất** 24h, cộng thêm **BTC, ETH**.
+- Muốn quét **toàn bộ** cặp USDT perpetual (khoảng 520 coin): đặt `loc.quet_toan_bo: true`, có thể đặt `khoi_luong_24h_toi_thieu: 0`.
+  Một lượt mất khoảng 3–4 phút, vì Binance giới hạn tần suất. Ứng dụng Android "Binance 6 tiêu chí" quét toàn bộ coin theo mặc định.
 
 ## 5. Chỉ báo (trên nến đã đóng)
 

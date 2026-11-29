@@ -20,7 +20,8 @@ api:
     klines_1d: 3600
 
 loc:
-  khoi_luong_24h_toi_thieu: 20000000          # USDT
+  quet_toan_bo: false                          # true: quét TOÀN BỘ cặp USDT perpetual đang giao dịch (~520 coin, lâu hơn)
+  khoi_luong_24h_toi_thieu: 20000000          # USDT (0 = không lọc)
   top_tang: 30                                 # lấy 30 coin tăng mạnh nhất 24h
   top_giam: 30                                 # và 30 coin giảm mạnh nhất 24h
   luon_xet: [BTCUSDT, ETHUSDT]

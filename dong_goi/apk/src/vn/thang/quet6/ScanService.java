@@ -66,6 +66,10 @@ public class ScanService extends Service {
         return prefs(c).getBoolean("auto", false);
     }
 
+    static File cacheFile(Context c) {
+        return new File(c.getFilesDir(), "nen.bin");
+    }
+
     static File resultFile(Context c) {
         return new File(c.getFilesDir(), "ket_qua.json");
     }
@@ -185,7 +189,7 @@ public class ScanService extends Service {
     private void doScan() {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         PowerManager.WakeLock wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "quet6:scan");
-        wl.acquire(10 * 60 * 1000L);
+        wl.acquire(30 * 60 * 1000L);
         try {
             Config cfg = config(this);
             if (!wifiOk(cfg)) {
@@ -196,6 +200,7 @@ public class ScanService extends Service {
             synchronized (ScanService.class) {
                 if (scanner == null || !key.equals(scannerKey)) {
                     scanner = new Scanner(cfg);
+                    scanner.loadCache(cacheFile(this));   // dữ liệu nến đã tải ở các lượt trước
                     scannerKey = key;
                 }
             }
@@ -213,6 +218,11 @@ public class ScanService extends Service {
             out.close();
             if (!tmp.renameTo(resultFile(this))) throw new IOException("Không lưu được kết quả");
             lastError = null;
+            try {
+                scanner.saveCache(cacheFile(this));
+            } catch (IOException e) {
+                cacheFile(this).delete();
+            }
             notifySignals(res, cfg);
         } catch (Exception e) {
             lastError = "Lượt quét lỗi: " + e.getMessage();
