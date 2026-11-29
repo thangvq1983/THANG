@@ -22,7 +22,7 @@ Mới trong 1.15.0: **công cụ quét LONG/SHORT 6 tiêu chí**. Mở bằng n�
 - Lưu kết quả ra CSV + HTML.
 - Chỉ dùng API công khai, không cần khoá, không đặt lệnh. Ngưỡng chỉnh trong `quet6\config.yaml`.
 
-Mới trong 1.14.0: **sửa lỗi báo ngược chiều** – trước đây có thể báo LONG khi hướng kỹ thuật đang nghiêng giảm (và ngược lại). Nay tín hiệu chỉ được xác nhận khi hướng kỹ thuật, đa khung, khung 4 giờ và dòng tiền đều cùng chiều. Hãy cập nhật.
+1.14.0: **sửa lỗi báo ngược chiều** – trước đây có thể báo LONG khi hướng kỹ thuật đang nghiêng giảm (và ngược lại). Nay tín hiệu chỉ được xác nhận khi hướng kỹ thuật, đa khung, khung 4 giờ và dòng tiền đều cùng chiều. Hãy cập nhật.
 
 1.13.0: **tín hiệu đã xác nhận thành sự kiện trên Google Calendar** (SHORT đỏ, LONG xanh, có nhắc trên điện thoại và máy tính). Kết nối: nút **Thông báo** → 📅 Google Calendar (làm một lần ~3 phút).
 
