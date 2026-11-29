@@ -24,6 +24,9 @@ if [ -z "$BS_SKIP_PKG" ]; then
   # từ 2023 pip tách thành gói python-pip; bản Termux cũ thì pip nằm sẵn trong python
   pkg install -y -o Dpkg::Options::="--force-confnew" python python-pip curl unzip \
     || pkg install -y -o Dpkg::Options::="--force-confnew" python curl unzip
+  # lệnh termux-notification (thông báo khi có tín hiệu) – cần thêm ứng dụng Termux:API cài từ F-Droid
+  pkg install -y -o Dpkg::Options::="--force-confnew" termux-api \
+    || echo "Lưu ý: chưa cài được termux-api – phần mềm vẫn chạy nhưng không hiện thông báo trên điện thoại."
   echo "[2/4] Cài thư viện Python..."
   pip install --disable-pip-version-check requests pyyaml rich websocket-client
 else
