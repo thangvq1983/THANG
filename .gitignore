@@ -10,3 +10,5 @@ dong_goi/build/
 .env
 STOP
 quet6/ket_qua_6tieuchi/
+*.jks
+*.keystore

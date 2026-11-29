@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Binance 6 tiêu chí</title>
+<style>
+:root{--bg:#0e1318;--card:#161d24;--card2:#1c252e;--fg:#e8ecef;--mut:#8b97a3;--line:#26313c;--up:#2ecc71;--upbg:#173326;
+--dn:#ff5c5c;--dnbg:#3a1d1b;--y:#f5c542;--ybg:#3a3216;--acc:#4f8cff;--accbg:#1b2a46}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px 0}
+h1{font-size:17px;margin:0;display:flex;align-items:center;gap:8px}.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+.dot.on{background:var(--up)}.dot.run{background:var(--y);animation:p 1s infinite}@keyframes p{50%{opacity:.3}}
+.st{color:var(--mut);font-size:12.5px;margin:3px 0 8px;min-height:18px}.st.err{color:var(--dn)}
+.bar{display:flex;gap:8px;margin-bottom:10px}button{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--fg);padding:9px 12px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;flex:1}button:disabled{opacity:.5}
+button.tog{flex:1}button.tog.on{background:var(--upbg);border-color:#2d6b48;color:var(--up);font-weight:600}
+nav{display:flex;gap:4px;overflow-x:auto}nav a{flex:1;text-align:center;padding:9px 4px;color:var(--mut);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;font-size:14px}
+nav a.on{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
+main{padding:12px 14px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.btc{border-left:4px solid var(--y)}.btc b{font-size:13px;color:var(--y)}.btc .g{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;font-size:13.5px}
+.k{color:var(--mut);font-size:12px}.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.y{color:var(--y)}
+.sig{border-left:4px solid var(--up)}.sig.s{border-left-color:var(--dn)}.h{display:flex;align-items:center;gap:8px}
+.side{font-weight:800;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--upbg);color:var(--up)}.sig.s .side{background:var(--dnbg);color:var(--dn)}
+.sym{font-weight:800;font-size:18px}.sc{margin-left:auto;font-weight:800;font-size:18px}.sc small{color:var(--mut);font-weight:500;font-size:12px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.chip{font-size:12px;border:1px solid var(--line);color:var(--mut);border-radius:6px;padding:1px 7px}
+.chip.ok{background:var(--upbg);border-color:#2d6b48;color:var(--up)}
+.plan{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--card2);border-radius:10px;padding:9px;font-variant-numeric:tabular-nums}
+.plan div{min-width:0;overflow-wrap:anywhere}.plan b{display:block;font-size:14px}
+.warn{color:var(--y);font-size:12.5px;margin-top:6px}.row{display:flex;gap:8px;margin-top:9px}.row button{flex:1;padding:8px}
+.hl{animation:hl 1.2s 3}@keyframes hl{50%{background:var(--accbg)}}
+.empty{color:var(--mut);text-align:center;padding:26px 10px}
+.lb{font-weight:700}.lb0{color:var(--dn)}.lb1{color:var(--y)}.lb2{color:var(--up)}
+label.f{display:block;margin:10px 0 4px;font-size:13.5px}input[type=number]{width:100%;font:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--fg)}
+.hint{color:var(--mut);font-size:12px}.sw{display:flex;align-items:center;gap:10px;margin-top:12px}.sw input{width:22px;height:22px}
+.disc{border:1px solid #6b2d2d;background:#2a1515;color:#ffb3b3;border-radius:12px;padding:11px;font-size:13px;font-weight:600;margin-top:14px}
+.ok{color:var(--up)}ol,ul{padding-left:20px;margin:6px 0}li{margin:5px 0}.fix{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.fix button{padding:7px 10px;font-size:13px;flex:none}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot" id="dot"></span>Binance 6 tiêu chí</h1>
+  <div class="st" id="st">Đang mở…</div>
+  <div class="bar"><button class="pri" id="bScan">Quét ngay</button><button class="tog" id="bAuto">Tự động: TẮT</button></div>
+  <nav id="nav"><a data-t="sig" class="on">Tín hiệu</a><a data-t="hot">Coin nóng</a><a data-t="set">Cài đặt</a><a data-t="help">Hướng dẫn</a></nav>
+</header>
+<main id="main"></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A=window.App;
+let tab='sig',R=null,S=null,lastResultText=null,hl=null;
+const TC=['Xu hướng 1d/4h','Sát hỗ trợ/kháng cự','OI xác nhận','Funding','Phá cấu trúc/phân kỳ 1h','R:R ≥ 2'];
+const NG=['XH','S/R','OI','FR','BOS/PK','RR'];
+function num(x){return x==null||x!==x?null:+x}
+function fp(x){x=num(x);if(x==null)return '–';const a=Math.abs(x);const d=a>=100?2:a>=1?4:a>=0.1?5:a>=0.01?6:8;return x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function pc(x,d){x=num(x);return x==null?'–':(x>=0?'+':'')+x.toFixed(d==null?2:d)+'%'}
+function cl(x){x=num(x);return x==null?'':x>=0?'up':'dn'}
+function fq(x){x=num(x);if(x==null)return '–';return x>=100?Math.round(x).toLocaleString('en-US'):x>=1?x.toFixed(2):x.toFixed(4)}
+function tm(ms){if(!ms)return '';const d=new Date(ms);return d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
+function dt(ms){const d=new Date(ms);return d.toLocaleDateString('vi-VN')+' '+tm(ms)}
+
+function loadState(){try{S=JSON.parse(A.state())}catch(e){S=null}
+  const t=A.result(); if(t&&t!==lastResultText){lastResultText=t;try{R=JSON.parse(t)}catch(e){R=null} if(tab!=='set')render();}}
+function head(){
+  if(!S)return;
+  $('#dot').className='dot'+(S.busy?' run':S.auto?' on':'');
+  $('#bScan').disabled=!!S.busy; $('#bScan').textContent=S.busy?'Đang quét…':'Quét ngay';
+  const b=$('#bAuto');b.classList.toggle('on',!!S.auto);b.textContent='Tự động: '+(S.auto?'BẬT':'TẮT');
+  let st;
+  if(S.busy) st=S.progress||'Đang quét…';
+  else if(S.error) st=S.error;
+  else if(R) st='Quét lúc '+dt(R.time)+(S.auto&&S.nextAt?' · lượt sau '+tm(S.nextAt):' · tự động đang tắt');
+  else st='Chưa quét lần nào – bấm "Quét ngay" (khoảng 30–60 giây).';
+  const e=$('#st');e.textContent=st;e.classList.toggle('err',!!S.error&&!S.busy);
+}
+function tick(){loadState();head();setTimeout(tick,S&&S.busy?1200:5000)}
+
+function btcCard(){const b=R&&R.btc;if(!b)return '';
+  return `<div class="card btc"><b>BỐI CẢNH BTC</b><div class="g">
+   <div><span class="k">Giá</span><br>${fp(b.gia)}</div><div><span class="k">24h · 4h</span><br><span class="${cl(b.pct24)}">${pc(b.pct24)}</span> · <span class="${cl(b.pct4h)}">${pc(b.pct4h)}</span></div>
+   <div><span class="k">Xu hướng 1d · 4h</span><br>${esc(b.xuHuong1d)} · ${esc(b.xuHuong4h)}</div><div><span class="k">Funding/8h · ΔOI 24h</span><br>${pc(b.funding,4)} · ${pc(b.oi24,1)}</div></div></div>`}
+
+function sigCard(r){
+  const a=r.a||{},p=r.keHoach,s=r.huong==='SHORT',tc=r.tieuChi||[];
+  const chips=tc.map((ok,i)=>`<span class="chip${ok?' ok':''}">${NG[i]}</span>`).join('');
+  const why=tc.map((ok,i)=>ok?TC[i]:null).filter(Boolean).join(' · ');
+  const plan=p?`<div class="plan">
+    <div><span class="k">Vùng vào</span><b>${fp(p.vungTu)}<br>${fp(p.vungDen)}</b></div>
+    <div><span class="k">Cắt lỗ (SL)</span><b class="dn">${fp(p.sl)}</b><span class="k">−${(+p.ruiRoPct).toFixed(1)}%</span></div>
+    <div><span class="k">R:R (TP1)</span><b class="${p.rr>=2?'up':'dn'}">${(+p.rr).toFixed(2)}</b></div>
+    <div><span class="k">TP1</span><b class="up">${fp(p.tp1)}</b></div>
+    <div><span class="k">TP2</span><b class="up">${fp(p.tp2)}</b></div>
+    <div><span class="k">Khối lượng</span><b>${fq(p.klCoin)}</b><span class="k">≈ ${fq(p.klUsdt)} USDT</span></div></div>`:'<div class="mut">Không lập được kế hoạch lệnh.</div>';
+  const warn=(r.canhBao||[]).map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('');
+  return `<div class="card sig${s?' s':''}" id="c_${esc(r.coin)}_${r.huong}">
+   <div class="h"><span class="side">${r.huong}</span><span class="sym">${esc(String(r.coin).replace(/USDT$/,''))}</span><span class="sc">${r.diem}<small>/6</small></span></div>
+   <div class="meta"><span>Giá <b>${fp(a.gia)}</b></span><span class="${cl(a.pct24)}">${pc(a.pct24,1)} 24h</span><span>Funding ${pc(a.funding,4)}</span>
+    <span>ΔOI 24h ${pc(a.oi24,1)}</span><span>RSI 1h/4h ${a.rsi1h!=null?Math.round(a.rsi1h):'–'}/${a.rsi4h!=null?Math.round(a.rsi4h):'–'}</span></div>
+   <div class="chips">${chips}</div><div class="k" style="margin:-2px 0 8px">Đạt: ${esc(why)}</div>
+   ${plan}${warn}
+   <div class="row"><button data-bn="${esc(r.coin)}">Mở trên Binance</button></div></div>`}
+
+function render(){
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
+  const m=$('#main');
+  if(tab==='sig'){
+    if(!R){m.innerHTML='<div class="empty">Chưa có kết quả.<br>Bấm <b>Quét ngay</b> để quét lần đầu.</div>'+disc();return}
+    const rows=R.rows||[];
+    m.innerHTML=btcCard()+`<div class="k" style="margin:2px 2px 8px">${R.nAnalyzed} coin đã phân tích (top tăng + giảm 24h, volume ≥ ${(R.cfg&&R.cfg.minVolume/1e6)||20}M USDT) · chỉ hiện coin từ ${(R.cfg&&R.cfg.minScore)||4}/6 điểm · vốn ${fq(R.cfg&&R.cfg.capital)} USDT, rủi ro ${R.cfg&&R.cfg.riskPct}%/lệnh</div>`
+      +(rows.length?rows.map(sigCard).join(''):`<div class="empty">Không có coin nào đạt từ ${(R.cfg&&R.cfg.minScore)||4}/6 điểm ở lượt quét này.</div>`)
+      +'<div class="k">XH = thuận xu hướng 1d/4h · S/R = giá trong 1 ATR quanh kháng cự/hỗ trợ · OI = OI xác nhận · FR = funding · BOS/PK = phá cấu trúc/phân kỳ RSI 1h · RR = R:R ≥ 2. Ô xanh = đạt.</div>'+disc();
+  }else if(tab==='hot'){
+    const h=(R&&R.hot)||[];
+    m.innerHTML=btcCard()+`<div class="k" style="margin:2px 2px 8px">Coin tăng hơn ${(R&&R.cfg&&R.cfg.hotPct)||30}%/24h – có nên SHORT?</div>`+(h.length?h.map(x=>{const a=x.a,v=x.x,i=['NGUY HIỂM - KHÔNG SHORT','THEO DÕI','ĐỦ ĐIỀU KIỆN'].indexOf(v.nhan);
+      return `<div class="card"><div class="h"><span class="sym">${esc(String(a.coin).replace(/USDT$/,''))}</span><span class="up" style="margin-left:auto;font-weight:700">${pc(a.pct24,1)}</span></div>
+       <div class="lb lb${i}" style="margin:6px 0">${esc(v.nhan)}</div><div class="meta"><span>Funding ${pc(a.funding,4)}</span><span>ΔOI 4h ${pc(a.oi4,1)}</span><span>ΔOI 24h ${pc(a.oi24,1)}</span></div>
+       <div class="k">${esc((v.lyDo||[]).concat(v.canhBao||[]).join('; '))}</div><div class="row"><button data-bn="${esc(a.coin)}">Mở trên Binance</button></div></div>`}).join(''):'<div class="empty">Không có coin nào tăng nóng ở lượt quét này.</div>')+disc();
+  }else if(tab==='set') renderSettings();
+  else renderHelp();
+  if(hl){const e=document.getElementById(hl);hl=null;if(e){e.scrollIntoView({block:'center'});e.classList.add('hl')}}
+}
+function disc(){return '<div class="disc">⚠ Đây là công cụ tham khảo, không phải khuyến nghị đầu tư. Ứng dụng KHÔNG đặt lệnh. Futures có đòn bẩy có thể mất toàn bộ vốn.</div>'}
+
+const FIELDS=[['capital','Vốn (USDT)','Dùng để tính khối lượng lệnh'],['riskPct','% rủi ro mỗi lệnh','Mất bao nhiêu % vốn nếu dính SL (khuyên 0.5–1)'],
+ ['minScore','Điểm tối thiểu để hiện (0–6)',''],['notifyScore','Điểm tối thiểu để báo thông báo (1–6)','Mặc định 5 – chỉ báo coin rất mạnh'],
+ ['intervalMin','Chu kỳ quét tự động (phút, ≥ 15)','Quét càng dày càng tốn pin và dữ liệu (~1–2 MB/lượt)'],['notifyRepeatHours','Báo lại cùng coin sau (giờ)',''],
+ ['minVolume','Volume 24h tối thiểu (USDT)','Mặc định 20 000 000'],['topGainers','Số coin tăng mạnh nhất xét',''],['topLosers','Số coin giảm mạnh nhất xét',''],
+ ['fundingShort','Funding SHORT đạt khi > (%/8h)',''],['fundingLong','Funding LONG đạt khi < (%/8h)',''],['minRR','R:R tối thiểu',''],['hotPct','"Coin nóng" khi tăng > (%/24h)','']];
+function renderSettings(){
+  const v=(S&&S.settings)||{};
+  const bat=S&&S.battery;
+  $('#main').innerHTML=`<div class="card"><b>Chạy nền ổn định trên Redmi / Xiaomi</b><div class="hint" style="margin:4px 0 8px">Để quét tự động và thông báo không bị điện thoại tắt:</div>
+   <div class="fix"><span>1. Pin: Không giới hạn ${bat?'<span class="ok">✔</span>':''}</span><button id="fxBat">Mở</button></div>
+   <div class="fix" style="margin-top:8px"><span>2. Cho phép tự khởi động</span><button id="fxAuto">Mở</button></div>
+   <div class="fix" style="margin-top:8px"><span>3. Cho phép thông báo</span><button id="fxNoti">Mở</button></div>
+   <div class="hint" style="margin-top:8px">Thêm: mở danh sách ứng dụng gần đây, giữ ngón tay trên ứng dụng này → bấm biểu tượng 🔒 khoá.</div></div>
+  <div class="card">${FIELDS.map(([k,l,h])=>`<label class="f" for="f_${k}">${l}</label><input type="number" step="any" id="f_${k}" value="${esc(v[k])}">${h?`<div class="hint">${h}</div>`:''}`).join('')}
+   <label class="sw"><input type="checkbox" id="f_wifiOnly" ${v.wifiOnly?'checked':''}> Chỉ quét tự động khi có Wi-Fi (tiết kiệm dữ liệu di động)</label>
+   <div class="row"><button class="pri" id="bSave">Lưu cài đặt</button></div><div class="hint" id="saveMsg"></div></div>`+disc();
+  $('#fxBat').onclick=()=>A.openBattery();$('#fxAuto').onclick=()=>A.openAutostart();$('#fxNoti').onclick=()=>A.openNotifications();
+  $('#bSave').onclick=()=>{const o={};FIELDS.forEach(([k])=>{const x=$('#f_'+k).value.trim();if(x!=='')o[k]=+x});o.wifiOnly=$('#f_wifiOnly').checked;
+    const msg=A.saveSettings(JSON.stringify(o));loadState();renderSettings();$('#saveMsg').textContent=msg};
+}
+function renderHelp(){
+  $('#main').innerHTML=`<div class="card"><b>Ứng dụng làm gì?</b><p class="hint" style="font-size:13.5px">Quét các cặp USDT perpetual trên Binance Futures (top 30 tăng + top 30 giảm 24h, volume ≥ 20M USDT, cùng BTC, ETH), chấm <b>6 tiêu chí</b> riêng cho LONG và SHORT, mỗi tiêu chí 1 điểm. Chỉ dùng dữ liệu công khai – <b>không cần API key, không đặt lệnh</b>.</p>
+  <ol style="font-size:13.5px"><li><b>XH</b> – thuận xu hướng 1d và 4h (giá so với EMA50/EMA200)</li><li><b>S/R</b> – giá cách kháng cự (short) / hỗ trợ (long) gần nhất ≤ 1 ATR(4h)</li>
+  <li><b>OI</b> – SHORT: giá↑ OI↓ hoặc giá↓ OI↑; LONG: giá↑ OI↑ hoặc giá↓ OI↓ (4 giờ)</li><li><b>FR</b> – funding SHORT > +0.05%/8h, LONG < −0.05%/8h</li>
+  <li><b>BOS/PK</b> – khung 1h phá cấu trúc hoặc phân kỳ RSI cùng chiều</li><li><b>RR</b> – lời tới TP1 ≥ 2 lần lỗ tới SL (SL sau swing 1h gần nhất + 0.5 ATR; TP là mức hỗ trợ/kháng cự thật)</li></ol></div>
+  <div class="card"><b>Đọc kết quả</b><ul style="font-size:13.5px"><li><b>Vùng vào</b>: từ giá hiện tại tới 0.25 ATR(1h) về phía SL.</li><li><b>Khối lượng</b> = (vốn × % rủi ro) / khoảng cách SL – dính SL thì mất đúng % rủi ro đã đặt (chưa tính phí, trượt giá).</li>
+  <li><b>⚠ SL xa</b>: dừng lỗ cách giá hơn 8% – coin biến động mạnh, giảm đòn bẩy.</li><li><b>Coin nóng</b>: coin tăng hơn 30%/24h – đánh giá có nên short hay không (NGUY HIỂM / THEO DÕI / ĐỦ ĐIỀU KIỆN).</li>
+  <li>Thông báo: khi bật <b>Tự động</b>, ứng dụng quét theo chu kỳ và báo coin đạt từ 5/6 điểm (chỉnh trong Cài đặt).</li></ul></div>
+  <div class="card"><b>Trước khi vào lệnh</b><ul style="font-size:13.5px"><li>Xem lại biểu đồ trên Binance, kiểm tra BTC.</li><li>Luôn đặt SL ngay khi vào lệnh; rủi ro ≤ 1% vốn/lệnh; đòn bẩy thấp.</li>
+  <li>Bộ 6 tiêu chí chưa được kiểm chứng lịch sử – điểm cao không có nghĩa giá chắc chắn đi đúng hướng.</li></ul></div>
+  <div class="k">Phiên bản ${esc(S&&S.version)} · cùng logic công cụ quet6 của phần mềm Binance Futures Scanner trên máy tính.</div>`+disc();
+}
+window.goCoin=function(c){tab='sig';const r=R&&(R.rows||[]).find(x=>x.coin===c);hl=r?'c_'+c+'_'+r.huong:null;render()};
+window.back=function(){if(tab!=='sig'){tab='sig';render();return true}return false};
+$('#nav').onclick=e=>{const t=e.target.closest('a');if(!t)return;tab=t.dataset.t;render();window.scrollTo(0,0)};
+$('#main').addEventListener('click',e=>{const b=e.target.closest('[data-bn]');if(b)A.openBinance(b.dataset.bn)});
+$('#bScan').onclick=()=>{A.scanNow();setTimeout(()=>{loadState();head()},300)};
+$('#bAuto').onclick=()=>{const on=!(S&&S.auto);if(on&&!confirm('Bật quét tự động? Ứng dụng sẽ chạy nền, quét theo chu kỳ trong Cài đặt và báo thông báo khi có coin mạnh. Nên cho phép "Pin: Không giới hạn" trong tab Cài đặt.'))return;
+  A.setAuto(on);setTimeout(()=>{loadState();head()},400)};
+loadState();render();head();
+const pc0=A.pendingCoin();if(pc0)goCoin(pc0);
+tick();
+</script>
+</body>
+</html>

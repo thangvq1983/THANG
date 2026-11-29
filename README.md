@@ -576,6 +576,7 @@ Bộ test có 138 test (gồm 41 test của công cụ quét 6 tiêu chí):
 | `app.py` | Ứng dụng: máy chủ nội bộ + bảng điều khiển trong trình duyệt |
 | `report_html.py` | Giao diện trang kết quả và trang kiểm chứng |
 | `android/` | Script cài / mở / tắt trên Android (Termux); gói dựng bằng `bash dong_goi/build_android.sh` |
+| `dong_goi/apk/` | Ứng dụng Android độc lập "Binance 6 tiêu chí" (Java + WebView): `build_apk.sh`, mã nguồn, kiểm thử so khớp với bản Python (mục 12) |
 | `dong_goi/` | Script dựng bộ cài: `bash dong_goi/build.sh` (Linux/WSL, cần `nsis`, `zip`, Pillow) tạo `dong_goi/dist/BinanceScanner_Setup_*.exe` và bản portable |
 
 ## 10. Quét LONG/SHORT 6 tiêu chí (thư mục `quet6/`)
@@ -638,3 +639,47 @@ Toàn bộ phần mềm đã được kiểm tra lại: lõi phân tích, ứng 
 **Công cụ 6 tiêu chí**
 - **Khi bị Binance chặn IP lâu**, công cụ dừng lượt quét và báo lỗi thay vì treo.
 - **Chế độ `--loop`** không còn dừng hẳn khi một lượt quét gặp lỗi.
+
+## 12. Ứng dụng Android (APK) "Binance 6 tiêu chí"
+
+File **`Binance6TieuChi_1.0.0.apk`** là ứng dụng độc lập: cài là chạy, **không cần Termux, không cần Python**.
+
+**Ứng dụng làm gì**
+- Chạy công cụ quét 6 tiêu chí (mục 10), viết lại bằng Java cho điện thoại.
+- Đã kiểm tra bằng máy: trên cùng dữ liệu thật của 30 coin, 1 050 giá trị (điểm, tiêu chí, SL, TP, R:R, khối lượng) **khớp 100%** với bản máy tính.
+- Chỉ dùng API công khai: **không cần API key, không đặt lệnh**.
+
+**Có gì trong ứng dụng**
+- **Tín hiệu:** bối cảnh BTC và các coin từ 4/6 điểm. Mỗi coin có 6 ô tiêu chí, vùng vào, SL, TP1/TP2, R:R, khối lượng lệnh theo vốn và % rủi ro, cảnh báo, và nút "Mở trên Binance".
+- **Coin nóng:** đánh giá có nên short coin tăng hơn 30%/24h.
+- **Tự động:** quét nền theo chu kỳ (mặc định 30 phút, tối thiểu 15) và hiện thông báo khi có coin đạt từ 5/6 điểm. Bấm thông báo để mở đúng coin. Cùng một coin chỉ được báo lại sau 4 giờ. Chế độ này vẫn chạy khi tắt màn hình và tự bật lại sau khi khởi động lại máy.
+- **Cài đặt:** vốn, % rủi ro, các ngưỡng, chu kỳ quét, tuỳ chọn "chỉ quét khi có Wi-Fi".
+  - Mỗi lượt quét đầu tốn khoảng 9 MB dữ liệu, các lượt sau khoảng 1–2 MB.
+
+**Cài trên Redmi 12 / Xiaomi**
+1. Trên điện thoại, mở trình duyệt và tải file:
+   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.0.0.apk
+2. Mở file vừa tải. Nếu máy hỏi, cho phép **"Cài đặt ứng dụng không rõ nguồn gốc"** cho trình duyệt.
+   - Nếu MIUI/HyperOS hoặc Play Protect cảnh báo, chọn **Vẫn cài đặt**. Cảnh báo này xuất hiện vì ứng dụng không phát hành qua CH Play.
+3. Mở ứng dụng, cho phép **thông báo**, rồi bấm **Quét ngay**.
+4. Muốn ứng dụng tự quét và báo khi tắt màn hình: bấm **Tự động: BẬT**. Sau đó vào tab **Cài đặt**:
+   - **Pin: Không giới hạn**;
+   - **Tự khởi động: bật**;
+   - khoá ứng dụng trong danh sách ứng dụng gần đây (biểu tượng 🔒).
+
+   Nếu thiếu các bước này, MIUI/HyperOS hay tắt ứng dụng chạy nền.
+
+**Dựng lại APK** (Linux, không cần Android Studio):
+```bash
+sudo apt-get install aapt dalvik-exchange android-sdk-platform-23 apksigner zipalign
+```
+```bash
+bash dong_goi/apk/build_apk.sh
+```
+Kiểm thử phần lõi (chạy trên máy tính, cần Java):
+- `dong_goi/apk/test/ParityTest.java`: so kết quả với bản Python trên cùng dữ liệu (tạo dữ liệu bằng `dong_goi/apk/test/dump_python.py`).
+- `dong_goi/apk/test/LiveTest.java`: chạy thật một lượt quét.
+
+**Khoá ký APK:** khoá nằm ở `~/.quet6/quet6.jks` trên máy dựng và **không đưa lên GitHub** vì repo đang công khai. Bản cập nhật chỉ cài đè được nếu ký bằng cùng một khoá. Nếu khoá bị mất, cần gỡ ứng dụng cũ trước khi cài bản mới (chỉ mất cài đặt, không mất gì khác).
+
+> ⚠ Đây là công cụ tham khảo, không phải khuyến nghị đầu tư. Bộ 6 tiêu chí chưa được kiểm chứng lịch sử.
