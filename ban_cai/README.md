@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.15.0
+# Bộ cài Binance Futures Scanner 1.15.1
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.15.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.15.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.15.1.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.15.1.zip**: bản không cần cài.
 
 ## Điện thoại Android (Redmi, Xiaomi, Samsung…)
 1. Cài **Termux** (và **Termux:Widget**, **Termux:API**) từ F-Droid: https://f-droid.org/packages/com.termux/ – không dùng bản CH Play.
@@ -15,7 +15,17 @@
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.15.0: **công cụ quét LONG/SHORT 6 tiêu chí**. Mở bằng nút **6 tiêu chí** trên trang chính, hoặc Start menu → *Quét 6 tiêu chí*.
+Mới trong 1.15.1 (bản chính thức – **nên cập nhật**): kiểm tra toàn bộ phần mềm, sửa 17 lỗi. Quan trọng nhất:
+- Vốn hoá hợp đồng 1000PEPE/1000SHIB/1000BONK… bị tính nhỏ đi 1000 lần, làm sai điểm "OI/vốn hoá".
+- Tín hiệu không còn được tính "trong vùng vào" và "R:R đạt" khi không có mức hỗ trợ/kháng cự thật.
+- Tín hiệu không bị mất 4 giờ khi gửi thông báo lỗi.
+- Bảng tín hiệu báo rõ khi quét lỗi, tín hiệu cũ được làm mờ.
+- Cập nhật không bật lại "Khởi động cùng Windows" nếu bạn đã tắt.
+- Tự chuyển địa chỉ dự phòng khi Binance chặn theo khu vực.
+
+Danh sách đầy đủ: README mục 11.
+
+1.15.0: **công cụ quét LONG/SHORT 6 tiêu chí**. Mở bằng nút **6 tiêu chí** trên trang chính, hoặc Start menu → *Quét 6 tiêu chí*.
 - Chấm điểm 6 tiêu chí: xu hướng 1d/4h, hỗ trợ/kháng cự, OI, funding, phá cấu trúc/phân kỳ 1h, R:R.
 - Tính vùng vào, SL, TP1/TP2 và khối lượng lệnh theo % rủi ro.
 - Cảnh báo khi short coin tăng nóng.

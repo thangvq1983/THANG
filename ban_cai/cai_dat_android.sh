@@ -6,7 +6,7 @@
 #  Cập nhật bản mới: chạy lại đúng lệnh trên (giữ nguyên cấu hình, khoá API, lịch sử).
 # =====================================================================================
 set -e
-VER="${BS_VER:-1.15.0}"
+VER="${BS_VER:-1.15.1}"
 URL="${BS_URL:-https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/BinanceScanner_Android_${VER}.zip}"
 DEST="${BS_DEST:-$HOME/BinanceScanner}"
 TMP="${TMPDIR:-/tmp}"
@@ -32,6 +32,8 @@ fi
 
 echo "[3/4] Tải phần mềm..."
 mkdir -p "$DEST"
+# cập nhật: tắt bản cũ đang chạy, để lúc mở lại chạy đúng bản mới
+if [ -f "$DEST/android/dung.sh" ]; then bash "$DEST/android/dung.sh" >/dev/null 2>&1 || true; sleep 1; fi
 curl -fL --retry 3 -o "$TMP/bs_android.zip" "$URL"
 # zip không chứa config.yaml, .env, lich_su.db, ket_qua/ -> cập nhật không làm mất dữ liệu của bạn
 unzip -o -q "$TMP/bs_android.zip" -d "$DEST"
