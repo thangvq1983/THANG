@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.15.1
+# Bộ cài Binance Futures Scanner 1.15.2
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.15.1.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.15.1.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.15.2.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.15.2.zip**: bản không cần cài.
 
 ## Điện thoại Android (Redmi, Xiaomi, Samsung…)
 1. Cài **Termux** (và **Termux:Widget**, **Termux:API**) từ F-Droid: https://f-droid.org/packages/com.termux/ – không dùng bản CH Play.
@@ -15,7 +15,9 @@
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.15.1 (bản chính thức – **nên cập nhật**): kiểm tra toàn bộ phần mềm, sửa 17 lỗi. Quan trọng nhất:
+Mới trong 1.15.2: nhãn **"ngay"** ở cột vào lệnh đổi thành **"giá trong vùng"** (nghĩa là giá hiện tại đang nằm trong vùng vào lệnh, không phải lời khuyên vào lệnh). Khi R:R thấp, nhãn chuyển màu xám kèm chữ **"R:R thấp"**.
+
+1.15.1 (bản chính thức – **nên cập nhật**): kiểm tra toàn bộ phần mềm, sửa 17 lỗi. Quan trọng nhất:
 - Vốn hoá hợp đồng 1000PEPE/1000SHIB/1000BONK… bị tính nhỏ đi 1000 lần, làm sai điểm "OI/vốn hoá".
 - Tín hiệu không còn được tính "trong vùng vào" và "R:R đạt" khi không có mức hỗ trợ/kháng cự thật.
 - Tín hiệu không bị mất 4 giờ khi gửi thông báo lỗi.
