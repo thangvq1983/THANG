@@ -153,16 +153,25 @@ def main(argv=None):
     while True:
         try:
             scan(cfg, dl, console)
+        except KeyboardInterrupt:
+            break
         except (BinanceLoi, OSError) as e:
             log.error("Lượt quét lỗi: %s", e)
+        except Exception:
+            if not a.loop:
+                raise
+            log.exception("Lượt quét lỗi bất thường – sẽ thử lại ở lượt sau")
         if not a.loop:
             break
         log.info("Lượt quét tiếp theo sau %g phút (Ctrl+C để dừng)", a.loop)
         try:
             time.sleep(a.loop * 60)
-            cfg = load_config(a.config)   # đọc lại config: sửa ngưỡng không cần tắt chương trình
         except KeyboardInterrupt:
             break
+        try:
+            cfg = load_config(a.config)   # đọc lại config: sửa ngưỡng không cần tắt chương trình
+        except Exception as e:
+            log.error("config.yaml lỗi (%s) – dùng cấu hình cũ", e)
 
 
 if __name__ == "__main__":

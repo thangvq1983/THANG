@@ -107,6 +107,9 @@ class DuLieu:
                     ra = int(r.headers.get("Retry-After", "60"))
                 except ValueError:
                     ra = 60
+                if ra > 300:   # bị Binance cấm tạm thời (418) lâu: dừng lượt quét thay vì treo hàng giờ
+                    raise BinanceLoi(f"Binance tạm chặn địa chỉ IP này {ra // 60} phút (HTTP {r.status_code}) – "
+                                     "hãy giảm tần suất quét rồi thử lại sau")
                 with self.lock:
                     self.pause_until = time.time() + ra
                 log.warning("Binance báo quá tải (HTTP %s) – chờ %s giây rồi thử lại", r.status_code, ra)
