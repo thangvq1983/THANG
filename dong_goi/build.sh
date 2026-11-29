@@ -4,7 +4,7 @@
 # Cách dùng:  bash dong_goi/build.sh            -> kết quả trong dong_goi/dist/
 set -euo pipefail
 
-VERSION="${VERSION:-1.15.0}"
+VERSION="${VERSION:-1.15.1}"
 PYVER="${PYVER:-3.12.10}"                      # Python cho Windows lấy từ gói NuGet chính thức "python"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/.." && pwd)"

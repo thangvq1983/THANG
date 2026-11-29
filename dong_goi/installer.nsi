@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.15.0"
+  !define VERSION "1.15.1"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -65,6 +65,10 @@ FunctionEnd
 Section "Chương trình" SecMain
   SectionIn RO
   !insertmacro StopApp
+  ; cập nhật (đã cài trước đó) thì KHÔNG bật lại "khởi động cùng Windows" nếu bạn đã tắt
+  StrCpy $0 "moi"
+  IfFileExists "$INSTDIR\app\app.py" 0 +2
+    StrCpy $0 "capnhat"
   ; Python kèm theo: xóa bản cũ để không lẫn thư viện cũ
   RMDir /r "$INSTDIR\python"
   SetOutPath "$INSTDIR\python"
@@ -78,6 +82,7 @@ Section "Chương trình" SecMain
   File "${STAGE}\app\HUONG_DAN.html"
   File "${STAGE}\app\requirements.txt"
   File "${STAGE}\app\.env.example"
+  File "${STAGE}\app\icon.png"
   SetOutPath "$INSTDIR\app\google"
   File "${STAGE}\app\google\*.gs"
   ; công cụ quét 6 tiêu chí (quet6) – giữ nguyên quet6\config.yaml bạn đã sửa khi cập nhật
@@ -117,7 +122,8 @@ Section "Chương trình" SecMain
   SetOutPath "$INSTDIR\app"
   CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py"' "$INSTDIR\BinanceScanner.ico" 0
   ; khởi động cùng Windows: chạy nền + bảng tín hiệu (tắt được bằng nút "Khởi động cùng Windows" trong phần mềm)
-  CreateShortcut "$SMSTARTUP\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py" --khoi-dong' "$INSTDIR\BinanceScanner.ico" 0
+  StrCmp $0 "capnhat" +2 0
+    CreateShortcut "$SMSTARTUP\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py" --khoi-dong' "$INSTDIR\BinanceScanner.ico" 0
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
   CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py"' "$INSTDIR\BinanceScanner.ico" 0
   CreateShortcut "$SMPROGRAMS\${APPNAME}\Hướng dẫn sử dụng.lnk" "$INSTDIR\app\HUONG_DAN.html"
@@ -161,6 +167,7 @@ Section "Uninstall"
   Delete "$INSTDIR\app\quet6\README.md"
   Delete "$INSTDIR\app\quet6\requirements.txt"
   Delete "$INSTDIR\app\quet6_*.bat"
+  Delete "$INSTDIR\app\icon.png"
   Delete "$INSTDIR\app\chay_bot_*.bat"
   Delete "$INSTDIR\app\dung_khan_cap.bat"
   Delete "$INSTDIR\app\bao_cao_bot.bat"
@@ -169,7 +176,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
   DeleteRegKey HKCU "${UNINSTKEY}"
   DeleteRegKey HKCU "Software\${APPKEY}"
-  MessageBox MB_YESNO|MB_ICONQUESTION "Xóa luôn dữ liệu của bạn?$\r$\n(lịch sử quét lich_su.db, thư mục kết quả, config.yaml, lich_mo_khoa.csv)$\r$\n$\r$\nChọn 'No' để giữ lại, dùng tiếp khi cài lại." /SD IDNO IDNO keep
+  MessageBox MB_YESNO|MB_ICONQUESTION "Xóa luôn dữ liệu của bạn?$\r$\n(lịch sử quét lich_su.db, thư mục kết quả, config.yaml, quet6\config.yaml, lich_mo_khoa.csv)$\r$\n$\r$\nChọn 'No' để giữ lại, dùng tiếp khi cài lại." /SD IDNO IDNO keep
     ; chỉ xóa đúng dữ liệu của phần mềm (không xóa đệ quy cả thư mục cài, phòng khi cài vào thư mục có file khác)
     RMDir /r "$INSTDIR\app\ket_qua"
     Delete "$INSTDIR\app\lich_su.db"
@@ -178,7 +185,11 @@ Section "Uninstall"
     Delete "$INSTDIR\app\lich_mo_khoa.csv"
     Delete "$INSTDIR\app\.env"
     Delete "$INSTDIR\app\STOP"
+    Delete "$INSTDIR\app\da_bao.json"
+    Delete "$INSTDIR\app\quet6\config.yaml"
+    RMDir /r "$INSTDIR\app\quet6\ket_qua_6tieuchi"
   keep:
+    RMDir "$INSTDIR\app\quet6"
     RMDir "$INSTDIR\app"
     RMDir "$INSTDIR"
 SectionEnd

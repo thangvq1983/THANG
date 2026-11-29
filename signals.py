@@ -161,14 +161,22 @@ class Deduper:
         except (OSError, ValueError):
             self.seen = {}
 
-    def fresh(self, items, now=None):
-        now = now or time.time()
+    def fresh(self, items, now=None, commit=True):
+        """Các tín hiệu chưa báo trong N giờ qua. commit=False: chỉ lọc, chưa ghi nhận là đã báo –
+        gọi commit() sau khi đã gửi xong, để một lỗi khi gửi không làm mất tín hiệu suốt N giờ."""
+        now = time.time() if now is None else now
         out = []
         for r, s in items:
             last = self.seen.get(f"{r['symbol']}|{s}")
             if last is None or now - last >= self.hours * 3600:
                 out.append((r, s))
-        for r, s in out:
+        if commit:
+            self.commit(out, now)
+        return out
+
+    def commit(self, items, now=None):
+        now = time.time() if now is None else now
+        for r, s in items:
             self.seen[f"{r['symbol']}|{s}"] = now
         self.seen = {k: v for k, v in self.seen.items() if now - v < 7 * 86400}
         try:
@@ -178,7 +186,6 @@ class Deduper:
             os.replace(tmp, self.path)
         except OSError as e:
             log.warning("Không lưu được danh sách đã báo: %s", e)
-        return out
 
 
 # ---------------------------------------------------------------- kênh thông báo
@@ -294,7 +301,10 @@ def notify(items, cfg, telegram=None, port=8686):
             except Exception as e:
                 log.warning("Không hiện được thông báo hệ thống: %s", e)
         if telegram is not None and B.get("telegram", True) and telegram.enabled:
-            telegram.send(title + "\n" + "\n".join(lines) + "\n(Phần mềm không đặt lệnh – tự kiểm tra trước khi vào)")
+            try:
+                telegram.send(title + "\n" + "\n".join(lines) + "\n(Phần mềm không đặt lệnh – tự kiểm tra trước khi vào)")
+            except Exception as e:
+                log.warning("Không gửi được Telegram: %s", e)
     if B.get("google_calendar", True):
         gcal_async(items, port)
     if B.get("am_thanh", True):

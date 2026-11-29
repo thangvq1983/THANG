@@ -148,7 +148,7 @@ def resolve(p):
 def make_client(cfg):
     a = cfg["api"]
     return BinanceFutures(base_url=a["base_url"], timeout=a["timeout_s"], max_retries=a["max_retries"],
-                          weight_safety=a["weight_safety"])
+                          weight_safety=a["weight_safety"], fallback_url=a.get("du_phong_url"))
 
 
 # ------------------------------------------------------------------ BƯỚC 1: ứng viên

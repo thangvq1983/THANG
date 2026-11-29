@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.15.0)
+### Tóm tắt tính năng (phiên bản 1.15.1)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -30,7 +30,7 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10).
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11).
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -541,7 +541,7 @@ Lưu ý:
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 132 test (gồm 41 test của công cụ quét 6 tiêu chí):
+Bộ test có 138 test (gồm 41 test của công cụ quét 6 tiêu chí):
 - chấm điểm, đa khung, Wyckoff, mô hình nến, sổ lệnh & dòng tiền;
 - điều kiện xác nhận tín hiệu (mỗi điều kiện chặn riêng, LONG và SHORT, lọc BTC);
 - chống báo trùng (kể cả sau khi tắt/mở lại);
@@ -605,3 +605,36 @@ Công cụ quét thứ hai, độc lập với bộ chấm điểm chính.
 - Hướng dẫn chi tiết: `quet6/README.md`.
 
 > ⚠ Bộ 6 tiêu chí **chưa được kiểm chứng lịch sử**. Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
+
+## 11. Bản 1.15.1 – kiểm tra toàn bộ và sửa lỗi
+
+Toàn bộ phần mềm đã được kiểm tra lại: lõi phân tích, ứng dụng và thông báo, giao diện và bộ cài, cùng công cụ 6 tiêu chí. Các lỗi đã sửa:
+
+**Logic giao dịch**
+- **Vốn hoá của hợp đồng 1000PEPE, 1000SHIB, 1000BONK, 1MBABYDOGE… bị tính nhỏ đi 1000 lần.**
+  Hậu quả là tỷ lệ "OI/vốn hoá" bị phóng lên hàng nghìn %, và các coin này luôn được cộng điểm "đám đông dùng đòn bẩy".
+- **Vùng vào và R:R khi không có mức hỗ trợ/kháng cự thật.** Trước đây phần mềm vẫn tính là "giá trong vùng vào" và "R:R đạt" vì TP được tự đặt theo bội số R.
+  Đây lại chính là kiểu lệnh yếu nhất. Nay hai điều kiện này **không được tính đạt** nếu không có mức giá thật, nên số tín hiệu "đã xác nhận" sẽ ít hơn nhưng chắc hơn.
+- **R:R bằng đúng ngưỡng** có lúc đạt, lúc không do sai số làm tròn số thực. Đã sửa.
+- **TP có thể âm** với coin biến động cực mạnh. Đã chặn.
+- **RSI trong điểm bộ quét tính cả nến đang chạy**, nên điểm thay đổi giữa chừng nến. Nay chỉ dùng nến đã đóng.
+
+**Báo tín hiệu và ứng dụng**
+- **Tín hiệu có thể bị mất 4 giờ:** phần mềm ghi "đã báo" trước khi gửi, nên nếu gửi lỗi (ví dụ `.env` lưu dạng Unicode) thì tín hiệu không được báo lại. Nay chỉ ghi "đã báo" sau khi đã gửi xong, và mỗi kênh gửi (Telegram, Google Calendar, thông báo Windows, bảng tín hiệu) chạy riêng, một kênh lỗi không chặn kênh khác.
+- **File `.env` lưu dạng "Unicode"/ANSI bằng Notepad** nay đọc được. Sửa `.env` khi phần mềm đang chạy cũng có hiệu lực ngay, không cần tắt mở lại.
+- **Trang Cấu hình** nay kiểm tra cả giá trị, không chỉ cú pháp. Ví dụ `interval_min: abc` hoặc `0` trước đây làm phần mềm quét liên tục không nghỉ, có nguy cơ bị Binance chặn IP.
+- **Trang Cấu hình** mở được cả `config.yaml` lưu dạng ANSI.
+- **Đổi thư mục kết quả sang thư mục chưa có** không còn làm hỏng trang chính.
+- **Bảng tín hiệu** báo rõ khi lượt quét gần nhất bị lỗi hoặc đã lâu không quét được, và làm mờ các tín hiệu cũ để bạn không vào lệnh theo tín hiệu đã hết hạn.
+- **Nút "Xem chi tiết" và bấm vào thông báo** nay mở đúng coin, kể cả khi ô tìm kiếm hoặc "ẩn coin có cờ đỏ" đang bật.
+- **Trang Thông báo** không còn tràn ngang trên điện thoại.
+
+**Bộ cài**
+- **Cài bản cập nhật không còn tự bật lại "Khởi động cùng Windows"** nếu bạn đã tắt.
+- **Biểu tượng phần mềm** nay được cài đầy đủ.
+- **Gỡ cài đặt kèm xoá dữ liệu** nay xoá cả dữ liệu của công cụ 6 tiêu chí.
+- **Android:** chạy lại lệnh cài để cập nhật sẽ tắt bản cũ đang chạy, để lần mở sau chạy đúng bản mới.
+
+**Công cụ 6 tiêu chí**
+- **Khi bị Binance chặn IP lâu**, công cụ dừng lượt quét và báo lỗi thay vì treo.
+- **Chế độ `--loop`** không còn dừng hẳn khi một lượt quét gặp lỗi.

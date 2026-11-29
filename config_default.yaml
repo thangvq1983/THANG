@@ -20,6 +20,7 @@ app:
 
 api:
   base_url: https://fapi.binance.com   # API công khai, không cần key
+  du_phong_url: https://www.binance.com  # fapi bị chặn theo khu vực (HTTP 451) thì tự chuyển sang địa chỉ này (cùng dữ liệu công khai)
   timeout_s: 15            # thời gian chờ mỗi request (giây)
   max_retries: 5           # số lần thử lại khi lỗi mạng / 429 / 5xx
   max_workers: 4           # số luồng tải song song

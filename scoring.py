@@ -5,7 +5,6 @@ Tính các chỉ số và chấm điểm cho từng coin, theo 2 chế độ:
   - "pump" : coin chưa tăng nhiều, điểm cao = nhiều dấu hiệu SẮP TĂNG MẠNH (cân nhắc long)
 Đây KHÔNG phải tín hiệu giao dịch chắc chắn.
 """
-import re
 import time
 from datetime import datetime
 
@@ -94,13 +93,12 @@ def compute_metrics(sym, raw, now_ms=None):
     m["price_chg_4h"] = ind.pct(price, price_at(4))
     m["price_chg_8h"] = ind.pct(price, price_at(8))
 
-    r1 = ind.rsi([k["c"] for k in k1])
-    r4 = ind.rsi([k["c"] for k in k4])
-    m["rsi_1h"] = r1[-1] if r1 else None
-    m["rsi_4h"] = r4[-1] if r4 else None
-    m["rsi_1h_3ago"] = r1[-4] if len(r1) >= 4 else None
+    # RSI chỉ tính trên nến ĐÃ ĐÓNG: không "vẽ lại" giữa chừng nến
     r1c = ind.rsi([k["c"] for k in k1c])
     r4c = ind.rsi([k["c"] for k in k4c])
+    m["rsi_1h"] = r1c[-1] if r1c else None
+    m["rsi_4h"] = r4c[-1] if r4c else None
+    m["rsi_1h_3ago"] = r1c[-4] if len(r1c) >= 4 else None
     m["_k1c"], m["_k4c"], m["_r1c"], m["_r4c"] = k1c, k4c, r1c, r4c
 
     for lbl, kc in (("1h", k1c), ("4h", k4c)):
@@ -504,10 +502,9 @@ def compute_extra_metrics(m, raw, shared, now_ms=None):
     # OI so với vốn hóa lưu hành
     oih = sorted(raw.get("oi_hist") or [], key=lambda r: int(r["timestamp"]))
     circ = _f(oih[-1].get("CMCCirculatingSupply")) if oih else None
-    # hợp đồng 1000PEPE, 1MBABYDOGE...: giá hợp đồng = giá coin x hệ số, còn lượng lưu hành tính theo coin
-    mult = re.match(r"^(1000000|100000|10000|1000|1M)(?=[A-Z])", (base or "").upper())
-    mult = (1e6 if mult.group(1) == "1M" else float(mult.group(1))) if mult else 1.0
-    m["mcap_usd"] = circ * price / mult if circ and price else None
+    # Binance đã quy CMCCirculatingSupply về đơn vị HỢP ĐỒNG (1000PEPE: ~414 tỷ "1000PEPE" ≈ 414 nghìn tỷ PEPE),
+    # nên giá hợp đồng × lượng lưu hành = đúng vốn hoá – không chia thêm hệ số 1000
+    m["mcap_usd"] = circ * price if circ and price else None
     m["oi_usd"] = m["oi_now"] * price if m.get("oi_now") and price else None
     m["oi_mcap_pct"] = m["oi_usd"] / m["mcap_usd"] * 100 if m["oi_usd"] and m["mcap_usd"] else None
 

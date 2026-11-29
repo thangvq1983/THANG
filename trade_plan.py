@@ -66,6 +66,7 @@ def make_plan(m, cfg, side):
     hi24 = m.get("high_24h")
     buf = P["sl_buffer_atr"] * a
     out = {"side": side, "atr": a, "price": price}
+    real_zone = True    # vùng vào dựa trên mức giá thật (kháng cự / hỗ trợ / đỉnh vừa phá)
 
     if side == "short":
         res = sorted(x for x in ph + ([hi24] if hi24 else []) if x > price)
@@ -76,6 +77,7 @@ def make_plan(m, cfg, side):
         else:
             lo, hi = price, price + P["zone_width_atr"] * a
             basis = "nhịp hồi nhỏ, không có kháng cự gần"
+            real_zone = False
         entry = price if lo <= price <= hi else (lo + hi) / 2  # đã trong vùng: vào ngay
         sl = max(hi + buf, entry * (1 + P["min_sl_pct"] / 100))
         if hi24 and hi <= hi24 <= hi + 1.5 * a:
@@ -85,6 +87,7 @@ def make_plan(m, cfg, side):
         sup = sorted((x for x in pl + ([e20] if e20 and e20 < price else []) if x < min(entry - 0.5 * risk, price)),
                      reverse=True)
         tp1 = sup[0] if sup else min(entry - P["tp1_r"] * risk, price - 0.5 * risk)
+        real_tp = bool(sup)
         tp2 = _tp2(entry, risk, tp1, sup[1:], P["tp2_r"], -1)
         reward1 = entry - tp1
     else:
@@ -101,6 +104,7 @@ def make_plan(m, cfg, side):
             else:
                 lo, hi = price - P["zone_width_atr"] * a, price
                 basis = "nhịp điều chỉnh nhỏ, không có hỗ trợ gần"
+                real_zone = False
         if hi < lo:
             lo, hi = hi, lo
         entry = price if lo <= price <= hi else (lo + hi) / 2  # đã trong vùng: vào ngay
@@ -109,14 +113,18 @@ def make_plan(m, cfg, side):
         # TP phải nằm trên cả giá vào lẫn giá hiện tại (vd giá đang ở đúng đỉnh 24h)
         res = sorted(x for x in ph + ([hi24] if hi24 else []) if x > max(entry + 0.5 * risk, price))
         tp1 = res[0] if res else max(entry + P["tp1_r"] * risk, price + 0.5 * risk)
+        real_tp = bool(res)
         tp2 = _tp2(entry, risk, tp1, res[1:], P["tp2_r"], 1)
         reward1 = tp1 - entry
-    if risk <= 0:
+    if risk <= 0 or tp1 <= 0:
         return None
+    if tp2 <= 0:          # SL quá xa (coin biến động cực mạnh): TP2 không được âm
+        tp2 = tp1 / 2
     out.update(entry_lo=lo, entry_hi=hi, entry=entry, sl=sl, tp1=tp1, tp2=tp2, basis=basis,
                rr1=reward1 / risk, rr2=abs(tp2 - entry) / risk, sl_pct=risk / entry * 100,
-               in_zone=lo <= price <= hi)
-    out["good_rr"] = out["rr1"] >= P["min_rr"]
+               in_zone=real_zone and lo <= price <= hi, vung_that=real_zone, tp_that=real_tp)
+    # R:R chỉ "đạt" khi TP1 là mức giá thật (không tính TP mặc định theo bội số R); 1e-9: tránh sai số làm tròn
+    out["good_rr"] = real_tp and out["rr1"] >= P["min_rr"] - 1e-9
     return out
 
 

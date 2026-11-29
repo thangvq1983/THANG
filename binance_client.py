@@ -76,8 +76,10 @@ def kline_weight(limit):
 
 class BinanceFutures:
     def __init__(self, base_url="https://fapi.binance.com", timeout=15, max_retries=5,
-                 weight_safety=0.8, data_limit_per_5m=900, funding_limit_per_5m=450):
+                 weight_safety=0.8, data_limit_per_5m=900, funding_limit_per_5m=450, fallback_url=None):
         self.base_url = base_url.rstrip("/")
+        # HTTP 451 (chặn theo khu vực): chuyển sang địa chỉ dự phòng phục vụ cùng API công khai (vd www.binance.com)
+        self.fallback_url = fallback_url.rstrip("/") if fallback_url else None
         self.timeout = timeout
         self.max_retries = max_retries
         self.weight_safety = weight_safety
@@ -127,14 +129,13 @@ class BinanceFutures:
             return default
 
     def get(self, path, params=None, weight=1, limiter=None):
-        url = self.base_url + path
         last_err = None
         for attempt in range(1, self.max_retries + 1):
             if limiter is not None:
                 limiter.acquire()
             self._reserve_weight(weight)
             try:
-                resp = self.session.get(url, params=params, timeout=self.timeout)
+                resp = self.session.get(self.base_url + path, params=params, timeout=self.timeout)
             except requests.RequestException as e:  # mất kết nối, đứt giữa chừng, timeout...
                 last_err = e
                 wait = min(60, 2 ** attempt) + random.random()
@@ -156,6 +157,16 @@ class BinanceFutures:
                     time.sleep(wait)
                     continue
             if status == 451:
+                with self.lock:
+                    if self.fallback_url and self.base_url != self.fallback_url:
+                        log.warning("Địa chỉ %s bị chặn theo khu vực (HTTP 451) – chuyển sang %s",
+                                    self.base_url, self.fallback_url)
+                        self.base_url = self.fallback_url
+                        switched = True
+                    else:
+                        switched = self.base_url == self.fallback_url and not resp.url.startswith(self.base_url)
+                if switched:
+                    continue
                 raise GeoBlockedError(
                     "Binance chặn truy cập từ khu vực của địa chỉ IP này (HTTP 451). "
                     "Hãy chạy từ mạng/khu vực mà Binance cho phép.")

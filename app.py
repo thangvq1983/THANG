@@ -34,7 +34,7 @@ import scanner as sc  # noqa: E402
 import signals  # noqa: E402
 import desktop  # noqa: E402
 from binance_client import BinanceError, GeoBlockedError  # noqa: E402
-from notifier import Telegram, load_env  # noqa: E402
+from notifier import Telegram, load_env, read_env  # noqa: E402
 from storage import Store  # noqa: E402
 
 log = logging.getLogger("scanner")
@@ -62,6 +62,7 @@ class State:
         self.widget_seen = 0.0       # lần cuối bảng tín hiệu hỏi dữ liệu (biết cửa sổ còn mở hay không)
         self.widget_opened = 0.0
         self.failed = False
+        self.last_ok = 0.0           # lúc lượt quét gần nhất thành công
         self.port = 8686
         self.q6_busy = False         # công cụ quét 6 tiêu chí (quet6/) chạy ở luồng riêng
         self.q6_msg = "Chưa quét"
@@ -94,11 +95,52 @@ class ConfigError(Exception):
     pass
 
 
+def reload_env():
+    """Đọc lại .env (bạn có thể đã sửa bằng Notepad khi phần mềm đang chạy)."""
+    try:
+        load_env(ENV_FILE, override=True, keys=ENV_KEYS)
+    except OSError as e:
+        log.warning("Không đọc được .env: %s", e)
+
+
+def _num(v, lo=None, hi=None, integer=False):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or (integer and not isinstance(v, int)):
+        return False
+    return (lo is None or v >= lo) and (hi is None or v <= hi)
+
+
+def check_values(cfg):
+    """Kiểm tra các giá trị số quan trọng (sai kiểu / ngoài khoảng sẽ làm phần mềm quét liên tục hoặc không mở được).
+    Trả về danh sách lỗi (rỗng = ổn)."""
+    errs = []
+    A = cfg.get("app") or {}
+    W = cfg.get("watch") or {}
+    B = cfg.get("bao_tin_hieu") or {}
+    if not _num(W.get("interval_min"), 1, 1440):
+        errs.append("watch.interval_min phải là số phút từ 1 đến 1440")
+    if "port" in A and not _num(A.get("port"), 1024, 65535, integer=True):
+        errs.append("app.port phải là số nguyên từ 1024 đến 65535")
+    if "quet6_moi_phut" in A and not _num(A.get("quet6_moi_phut"), 0, 1440):
+        errs.append("app.quet6_moi_phut phải là số từ 0 (tắt) đến 1440")
+    if "hien_tin_hieu_giay" in A and not _num(A.get("hien_tin_hieu_giay"), 5, 3600):
+        errs.append("app.hien_tin_hieu_giay phải là số giây từ 5 đến 3600")
+    if not isinstance((cfg.get("report") or {}).get("output_dir"), str) or not cfg["report"]["output_dir"].strip():
+        errs.append("report.output_dir phải là tên thư mục")
+    for k, lo, hi in (("nguong_diem", 0, 100), ("nhac_lai_sau_gio", 0, 168), ("nguong_huong", 0, 100)):
+        if k in B and not _num(B.get(k), lo, hi):
+            errs.append(f"bao_tin_hieu.{k} phải là số từ {lo} đến {hi}")
+    return errs
+
+
 def cfg_now():
     try:
-        return sc.load_config(CONFIG)
+        cfg = sc.load_config(CONFIG)
     except SystemExit as e:  # load_config báo lỗi cấu hình bằng SystemExit
         raise ConfigError(str(e))
+    errs = check_values(cfg)
+    if errs:
+        raise ConfigError("config.yaml có giá trị sai: " + "; ".join(errs))
+    return cfg
 
 
 def modes_of(cfg):
@@ -173,25 +215,36 @@ def _run_job(kind):
             # tín hiệu ĐÃ XÁC NHẬN: thông báo Windows + Telegram + trên trang (mỗi coin/chiều chỉ báo lại sau N giờ)
             confirmed = [(r, signals.SIDE_OF[m]) for m, rs in results.items() for r in rs if r.get("xac_nhan")]
             dd = dedup_for(cfg)
-            fresh = dd.fresh(confirmed)
+            now = time.time()
+            fresh = dd.fresh(confirmed, now, commit=False)
             fresh_keys = {(r["symbol"], sd) for r, sd in fresh}
-            S.confirmed = [widget_item(r, sd, dd.seen.get(f"{r['symbol']}|{sd}"), (r["symbol"], sd) in fresh_keys)
+            S.confirmed = [widget_item(r, sd, now if (r["symbol"], sd) in fresh_keys else dd.seen.get(f"{r['symbol']}|{sd}"),
+                                       (r["symbol"], sd) in fresh_keys)
                            for r, sd in sorted(confirmed, key=lambda x: -x[0]["score"])]
-            if fresh and (cfg.get("app") or {}).get("bang_tin_hieu", True):
-                ensure_widget(cfg, show=True)   # có tín hiệu mới: bảng trượt ra từ mép trái (đang đóng thì mở lại)
             if fresh:
-                load_env(ENV_FILE)
-                tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
-                signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+                # thông báo trên trang trước (không thể lỗi), rồi từng kênh riêng: một kênh lỗi không chặn kênh khác
                 for r, side in fresh:
                     title, lines = signals.message(r, side)
                     S.alert_id += 1
-                    S.alerts.append({"id": S.alert_id, "ts": int(time.time() * 1000), "kind": "xac_nhan",
+                    S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "xac_nhan",
                                      "title": title, "body": " · ".join(lines), "symbol": r["symbol"], "side": side})
+                if (cfg.get("app") or {}).get("bang_tin_hieu", True):
+                    try:
+                        ensure_widget(cfg, show=True)   # bảng trượt ra từ mép trái (đang đóng thì mở lại)
+                    except Exception:
+                        log.exception("Không mở được bảng tín hiệu")
+                try:
+                    reload_env()
+                    tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+                    signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+                except Exception:
+                    log.exception("Lỗi khi gửi thông báo")
+                dd.commit(fresh, now)   # chỉ ghi "đã báo" sau khi đã gửi
             S.last_ts = datetime.fromtimestamp(ts_ms / 1000).strftime("%d/%m/%Y %H:%M:%S")
             n = sum(len(v) for v in results.values())
             S.message = f"Quét xong lúc {datetime.now():%H:%M:%S} ({n} coin)"
             S.failed = False
+            S.last_ok = time.time()
         else:
             sc.review_all(client, cfg, store, modes_of(cfg))
             S.review_ready = int(time.time())
@@ -242,7 +295,7 @@ def q6_job():
             return False
         S.q6_busy = True
         S.q6_msg = "Đang quét 6 tiêu chí…"
-    threading.Thread(target=_run_q6, daemon=True, name="job-quet6").start()
+    threading.Thread(target=_run_q6, daemon=True, name="quet6-nen").start()
     return True
 
 
@@ -373,13 +426,14 @@ def open_path(p, editor=False):
 
 
 def placeholder_html(cfg):
-    path = os.path.join(sc.resolve(cfg["report"]["output_dir"]), "_cho.html")
+    path = os.path.join(report.ensure_dir(sc.resolve(cfg["report"]["output_dir"])), "_cho.html")
     report_html.write_html([(m, []) for m in modes_of(cfg)], cfg, path, "chưa quét lần nào", {}, ctx={}, verdict={})
     return path
 
 
 # ---------------------------------------------------------------- sửa cấu hình / khoá API trên trang (dùng được cả PC)
-EDIT_CSS = """:root{--bg:#f4f5f7;--card:#fff;--fg:#17191c;--muted:#6a7079;--line:#e3e6ea;--acc:#2563eb;--up:#16a34a;--down:#dc2626}
+EDIT_CSS = """code{overflow-wrap:anywhere}
+:root{--bg:#f4f5f7;--card:#fff;--fg:#17191c;--muted:#6a7079;--line:#e3e6ea;--acc:#2563eb;--up:#16a34a;--down:#dc2626}
 @media (prefers-color-scheme:dark){:root{--bg:#111316;--card:#1a1d21;--fg:#e9ebee;--muted:#959ba5;--line:#2c3036;--acc:#7fb0ff;--up:#3ccf86;--down:#ff6b61}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:820px;margin:0 auto;padding:16px}h1{font-size:20px;margin:6px 0 12px}
@@ -394,15 +448,7 @@ font:inherit;font-weight:600;text-decoration:none;cursor:pointer}.pri{background
 
 def env_values():
     """Giá trị trong .env (chỉ dùng nội bộ để ghi lại file – KHÔNG bao giờ gửi về trình duyệt)."""
-    vals = {}
-    if os.path.exists(ENV_FILE):
-        with open(ENV_FILE, encoding="utf-8-sig") as f:
-            for ln in f:
-                ln = ln.strip()
-                if ln and not ln.startswith("#") and "=" in ln:
-                    k, v = ln.split("=", 1)
-                    vals[k.strip()] = v.strip().strip("\"'")
-    return vals
+    return read_env(ENV_FILE)
 
 
 def save_env(changes):
@@ -439,7 +485,7 @@ def save_env(changes):
 
 def config_page():
     import html
-    txt = open(CONFIG, encoding="utf-8").read() if os.path.exists(CONFIG) else ""
+    txt = xs.read_text_any(CONFIG) if os.path.exists(CONFIG) else ""
     return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cấu hình</title><style>{EDIT_CSS}</style></head><body><main><h1>Cấu hình (config.yaml)</h1>
 <div class="card"><div class="muted">Chỉ ghi các mục muốn đổi; mục không ghi dùng giá trị mặc định trong <code>config_default.yaml</code>.
@@ -540,6 +586,8 @@ header{position:sticky;top:0;background:var(--bg);padding:8px 10px;border-bottom
 .dot.run{background:var(--warn);animation:p 1s infinite}.dot.off{background:var(--down)}@keyframes p{50%{opacity:.3}}
 .sub{color:var(--muted);font-size:11.5px;margin-top:2px}.grow{flex:1}
 button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font:inherit;cursor:pointer}
+#warn{background:#3a1d1b;color:#ffb3b3;font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line)}
+body.stale .it{opacity:.45;filter:grayscale(.7)}
 main{padding:8px}.it{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--up);border-radius:9px;padding:8px 10px;margin-bottom:8px;cursor:pointer}
 .it.s{border-left-color:var(--down)}.it:hover{border-color:var(--acc)}.it.new{animation:fl 1s 6}@keyframes fl{50%{background:#26344a}}
 .h{display:flex;align-items:center;gap:6px}.sd{font-weight:800;font-size:11px;padding:1px 6px;border-radius:5px;background:#173326;color:var(--up)}
@@ -550,7 +598,7 @@ main{padding:8px}.it{background:var(--card);border:1px solid var(--line);border-
 </style></head><body>
 <header><div class="t"><span class="dot" id="dot"></span><b>Tín hiệu đã xác nhận</b><span class="grow"></span><span id="n" class="sub"></span>
 <button id="main" title="Mở trang đầy đủ">Trang chính</button></div><div class="sub" id="st">Đang kết nối…</div></header>
-<main id="list"></main><div class="ft">Phần mềm KHÔNG đặt lệnh. Bấm một coin để xem chi tiết; tự kiểm tra giá trên Binance trước khi vào lệnh.</div>
+<div id="warn" style="display:none"></div><main id="list"></main><div class="ft">Phần mềm KHÔNG đặt lệnh. Bấm một coin để xem chi tiết; tự kiểm tra giá trên Binance trước khi vào lệnh.</div>
 <script>
 const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fp(v){if(v==null)return'–';const a=Math.abs(v),d=a>=1000?2:a>=1?4:a>=0.01?5:7;return Number(v.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});}
@@ -567,6 +615,10 @@ async function poll(){
  $('#dot').className='dot'+(d.busy?' run':'');
  $('#st').textContent=(d.busy?'Đang quét… ':'')+(d.last_ts?'Quét lúc '+d.last_ts.slice(-8,-3):'Chưa quét lần nào')
    +(d.auto&&d.next_at?' · lượt sau '+tm(d.next_at):' · tự động quét đang TẮT');
+ const warn=$('#warn'); warn.style.display=(d.failed||d.stale)?'':'none';
+ warn.textContent=d.failed?'⚠ Lượt quét gần nhất bị lỗi: '+(d.message||'')+' – danh sách dưới đây là tín hiệu CŨ, đừng vào lệnh theo.'
+   :'⚠ Đã lâu không quét được – danh sách dưới đây là tín hiệu CŨ.';
+ document.body.classList.toggle('stale',!!(d.failed||d.stale));
  const items=d.items||[];$('#n').textContent=items.length?items.length+' coin':'';
  document.body.classList.toggle('has',items.length>0);   // dải màu ở mép (thấy được cả khi bảng đang ẩn)
  const keys=new Set(items.map(x=>x.symbol+'|'+x.side));
@@ -636,7 +688,9 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/signals":
             S.widget_seen = time.time()
             with S.lock:
+                stale = bool(S.confirmed) and (S.failed or time.time() - S.last_ok > 2.5 * S.interval_min * 60)
                 data = {"items": S.confirmed, "last_ts": S.last_ts, "busy": S.busy, "message": S.message,
+                        "failed": S.failed, "stale": stale,
                         "auto": S.auto, "next_at": S.next_at if S.auto else None}
             return self._send(200, json.dumps(data, ensure_ascii=False, default=str))
         if p == "/6-tieu-chi":
@@ -715,10 +769,14 @@ class Handler(BaseHTTPRequestHandler):
                 with open(tmp, "w", encoding="utf-8") as f:
                     f.write(text)
                 try:
-                    sc.load_config(tmp)            # kiểm tra cú pháp + kiểu dữ liệu trước khi thay file thật
+                    new_cfg = sc.load_config(tmp)            # kiểm tra cú pháp + kiểu dữ liệu trước khi thay file thật
+                    errs = check_values(new_cfg)
                 except SystemExit as e:
-                    msg = str(e).replace(tmp, "config.yaml")
-                    return self._send(200, json.dumps({"ok": False, "msg": f"Chưa lưu – cấu hình lỗi: {msg}"}, ensure_ascii=False))
+                    errs = [str(e).replace(tmp, "config.yaml")]
+                if errs:
+                    return self._send(200, json.dumps({"ok": False, "msg": "Chưa lưu – cấu hình lỗi: " + "; ".join(errs)},
+                                                      ensure_ascii=False))
+                report.ensure_dir(sc.resolve(new_cfg["report"]["output_dir"]))
                 os.replace(tmp, CONFIG)
             finally:
                 if os.path.exists(tmp):
@@ -747,6 +805,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, json.dumps({"ok": False, "msg": "URL phải có dạng https://script.google.com/macros/s/…/exec"},
                                                       ensure_ascii=False))
                 save_env({"GCAL_URL": url})
+            reload_env()
             g_url, tok = signals.gcal_config()
             if not g_url:
                 return self._send(200, json.dumps({"ok": False, "msg": "Chưa có URL Web app hoặc chưa lấy script (mã bí mật)."},
@@ -782,7 +841,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = cfg_now()
             except ConfigError as e:
                 return self._send(200, json.dumps({"ok": False, "msg": str(e)}, ensure_ascii=False))
-            load_env(ENV_FILE)
+            reload_env()
             tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
             sample = {"symbol": "BTCUSDT", "score": 99, "ket_luan": "THỬ THÔNG BÁO", "huong": None,
                       "plan": {"entry_lo": 1, "entry_hi": 1.01, "sl": 1.05, "sl_pct": 4, "tp1": 0.96, "tp2": 0.92,
@@ -831,6 +890,7 @@ def already_running(url):
 
 
 def main():
+    reload_env()   # Telegram / Google Calendar có sẵn ngay từ đầu (vd nút "thử" trước lượt quét đầu tiên)
     try:
         cfg = cfg_now()  # tạo config.yaml ở lần chạy đầu
     except ConfigError as e:

@@ -282,8 +282,12 @@ function renderConfirmed(){
 function goCoin(sym,mode){
   if(!D.sections.some(s=>s.mode===mode&&s.rows.some(r=>r.symbol===sym))) return false;
   state.tab=mode; state.open.add(mode+sym); renderTabs(); renderTable();
-  const tr=document.querySelector(`#tbl tr.r[data-s="${CSS.escape(sym)}"]`); if(tr) tr.scrollIntoView({block:'start'});
-  window.scrollBy(0,-70); return true;
+  let tr=document.querySelector(`#tbl tr.r[data-s="${CSS.escape(sym)}"]`);
+  if(!tr){ // coin đang bị ô tìm kiếm / "ẩn coin có cờ đỏ" che: bỏ lọc rồi mở lại
+    state.q=''; $('#q').value=''; state.hideDanger=false; $('#hd').checked=false; renderTable();
+    tr=document.querySelector(`#tbl tr.r[data-s="${CSS.escape(sym)}"]`);}
+  if(!tr) return false;
+  tr.scrollIntoView({block:'start'}); window.scrollBy(0,-70); return true;
 }
 function openFromLink(){ // mở từ thông báo: /?coin=XXXUSDT&side=SHORT
   try{ const q=new URLSearchParams(location.search), sym=q.get('coin'); if(!sym) return;
