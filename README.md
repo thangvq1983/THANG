@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.15.1)
+### Tóm tắt tính năng (phiên bản 1.15.2)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -30,7 +30,7 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11).
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro).
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.

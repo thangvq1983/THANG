@@ -233,7 +233,7 @@ function planGrid(p){
   if(!p) return '<div class="hint muted">Chưa đủ dữ liệu để lập kế hoạch.</div>';
   const rel=x=>pc((x/p.entry-1)*100,1);
   const zone=`${fp(p.entry_lo)} – ${fp(p.entry_hi)}`;
-  return `<div class="hint">${p.in_zone?'<span class="badge b-acc">Vào ngay được</span> giá đang trong vùng':'<span class="badge b-warn">Chờ giá</span> '+(p.side==='short'?'hồi lên vùng':'lùi về vùng')}
+  return `<div class="hint">${p.in_zone?'<span class="badge b-acc">Giá trong vùng</span> giá hiện tại đang nằm trong vùng vào lệnh (vẫn cần R:R đạt và tín hiệu ✔ đã xác nhận)':'<span class="badge b-warn">Chờ giá</span> '+(p.side==='short'?'hồi lên vùng':'lùi về vùng')}
      <span class="muted">· ${esc(p.basis)}</span></div>
    <div class="plan num">
     <div><div class="k">Vùng vào</div><div class="v" title="${zone}">${fp(p.entry)}</div><div class="p muted">${zone}</div></div>
@@ -379,7 +379,8 @@ function ofBlock(r){
 }
 function rsi(v){ if(v==null) return '–'; const c=v>=75?'down':v<=30?'up':''; return `<span class="${c}">${Math.round(v)}</span>`; }
 function planCell(p){ if(!p) return '<span class="muted">–</span>';
-  return `${p.in_zone?'<span class="badge b-acc">ngay</span> ':''}${fp(p.entry)}<span class="sub"><span class="down">SL ${fp(p.sl)}</span> · <span class="up">TP ${fp(p.tp1)}</span> · R:R <b class="${p.good_rr?'up':'down'}">${n(p.rr1,1)}</b></span>`; }
+  return `${p.in_zone?(p.good_rr?'<span class="badge b-acc" title="Giá hiện tại đang nằm trong vùng vào lệnh. Đây KHÔNG phải lời khuyên vào lệnh – xem thêm R:R và dấu ✔ đã xác nhận.">giá trong vùng</span> '
+    :'<span class="badge b-flat" title="Giá đang trong vùng vào nhưng R:R thấp (lời ít hơn rủi ro) – không đáng vào.">giá trong vùng · R:R thấp</span> '):''}${fp(p.entry)}<span class="sub"><span class="down">SL ${fp(p.sl)}</span> · <span class="up">TP ${fp(p.tp1)}</span> · R:R <b class="${p.good_rr?'up':'down'}">${n(p.rr1,1)}</b></span>`; }
 function detail(r){
   const chips=[...r.flags.map(f=>`<span class="chip ${f.startsWith('Upbit lưu ý')||f.startsWith('OI bằng')?'i':'f'}">⚠ ${esc(f)}</span>`),
     ...r.plus.map(x=>`<span class="chip p"><b>+${Math.round(x[0])}</b> ${esc(x[1])}</span>`),
