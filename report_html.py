@@ -454,6 +454,7 @@ if(isApp){
   $('#bAuto').onclick=()=>post('/api/auto',{on:!$('#bAuto').classList.contains('on')}).then(poll);
   $('#bReview').onclick=()=>{post('/api/review').then(poll);};
   $('#bCfg').onclick=()=>{saveState();location.href='/cau-hinh';};
+  $('#b6').onclick=()=>{saveState();location.href='/6-tieu-chi';};
   $('#bNotify').onclick=()=>{saveState();location.href='/khoa-api';};
   $('#bWidget').onclick=()=>post('/api/widget/open');
   $('#bBoot').onclick=async()=>{const on=!$('#bBoot').classList.contains('on');
@@ -510,7 +511,7 @@ PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
  <span class="stamp" id="stamp"></span><span class="grow"></span>
  <div class="ctl"><span class="status"><span class="dot" id="dot"></span><span id="st">Đang kết nối…</span></span>
   <button class="btn pri" id="bScan">Quét ngay</button><button class="btn" id="bAuto">Tự động</button>
-  <button class="btn" id="bReview">Kiểm chứng</button><button class="btn" id="bCfg" title="Sửa config.yaml (có kiểm tra lỗi trước khi lưu)">Cấu hình</button><button class="btn" id="bNotify" title="Telegram và thử thông báo">Thông báo</button><button class="btn" id="bWidget" title="Cửa sổ nhỏ ở góc màn hình liệt kê các coin đã xác nhận">Bảng tín hiệu</button><button class="btn" id="bBoot" style="display:none" title="Tự chạy nền mỗi khi đăng nhập Windows">Khởi động cùng Windows</button>
+  <button class="btn" id="bReview">Kiểm chứng</button><button class="btn" id="b6" title="Công cụ quét LONG/SHORT 6 tiêu chí (xu hướng, hỗ trợ/kháng cự, OI, funding, cấu trúc, R:R)">6 tiêu chí</button><button class="btn" id="bCfg" title="Sửa config.yaml (có kiểm tra lỗi trước khi lưu)">Cấu hình</button><button class="btn" id="bNotify" title="Telegram và thử thông báo">Thông báo</button><button class="btn" id="bWidget" title="Cửa sổ nhỏ ở góc màn hình liệt kê các coin đã xác nhận">Bảng tín hiệu</button><button class="btn" id="bBoot" style="display:none" title="Tự chạy nền mỗi khi đăng nhập Windows">Khởi động cùng Windows</button>
   <button class="btn" id="bUnl" title="Mở lich_mo_khoa.csv">Lịch mở khóa</button>
   <button class="btn" id="bDir">Thư mục kết quả</button><button class="btn" id="bQuit" title="Tắt ứng dụng">Thoát</button></div>
 </div></header>

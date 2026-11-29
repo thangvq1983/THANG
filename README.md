@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.14.0)
+### Tóm tắt tính năng (phiên bản 1.15.0)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -23,13 +23,14 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 | Phân tích | Chấm điểm bộ quét · đa khung (EMA, MACD, RSI, Stoch RSI, Bollinger, ADX, OBV) · Wyckoff · 30+ mô hình nến · sổ lệnh & dòng tiền lớn |
 | Kết luận | Điểm tổng hợp có **bảng điểm minh bạch** (giá trị gốc, điểm thuận hướng, trọng số, đóng góp) · nhãn MẠNH / CÂN NHẮC / CHỜ / KHÔNG · **Hướng kỹ thuật** LONG/SHORT |
 | Báo tín hiệu | **Tín hiệu đã xác nhận** (đủ mọi điều kiện) → thông báo Windows (bấm vào mở đúng coin), âm thanh, thông báo trên trang, Google Calendar, Telegram · kế hoạch vào lệnh (vùng vào, SL, TP1, TP2, R:R). **Phần mềm không đặt lệnh** – bạn tự vào lệnh trên Binance |
+| Quét 6 tiêu chí | Nút **6 tiêu chí**: công cụ riêng (`quet6/`) chấm LONG/SHORT theo 6 tiêu chí (xu hướng 1d/4h, hỗ trợ/kháng cự, OI, funding, phá cấu trúc/phân kỳ 1h, R:R ≥ 2), tính khối lượng lệnh theo % rủi ro, cảnh báo short coin tăng nóng, lưu CSV + HTML. Chạy được riêng: `python quet6\main.py` |
 | Kiểm chứng | Lợi nhuận sau 4h/12h/24h, tỉ lệ đúng theo **nhóm điểm** và theo **nhãn kết luận**, mô phỏng kế hoạch (khớp, TP, SL, R) |
 
 Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh & dòng tiền lớn · 1.7 giao diện mới (bảng điểm kết
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại).
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10).
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -540,7 +541,7 @@ Lưu ý:
 python -m unittest discover -s tests -v
 ```
 
-Bộ test có 91 test:
+Bộ test có 132 test (gồm 41 test của công cụ quét 6 tiêu chí):
 - chấm điểm, đa khung, Wyckoff, mô hình nến, sổ lệnh & dòng tiền;
 - điều kiện xác nhận tín hiệu (mỗi điều kiện chặn riêng, LONG và SHORT, lọc BTC);
 - chống báo trùng (kể cả sau khi tắt/mở lại);
@@ -568,6 +569,7 @@ Bộ test có 91 test:
 | `notifier.py` | Đọc `.env` và gửi Telegram |
 | `desktop.py` | Bảng tín hiệu tự ẩn ở mép trái (ghim trên cùng), khởi động cùng Windows |
 | `google/lich_tin_hieu.gs` | Google Apps Script tạo sự kiện lịch cho mỗi tín hiệu |
+| `quet6/` | Công cụ quét 6 tiêu chí: `config.yaml`, `data.py`, `indicators.py`, `scoring.py`, `report.py`, `main.py`, `tests/` (xem `quet6/README.md`) |
 | `tests/` | Bộ test (`python -m unittest discover -s tests -v`) |
 | `report.py` | Bảng màn hình, HTML, CSV |
 | `storage.py` | Lưu SQLite |
@@ -575,3 +577,31 @@ Bộ test có 91 test:
 | `report_html.py` | Giao diện trang kết quả và trang kiểm chứng |
 | `android/` | Script cài / mở / tắt trên Android (Termux); gói dựng bằng `bash dong_goi/build_android.sh` |
 | `dong_goi/` | Script dựng bộ cài: `bash dong_goi/build.sh` (Linux/WSL, cần `nsis`, `zip`, Pillow) tạo `dong_goi/dist/BinanceScanner_Setup_*.exe` và bản portable |
+
+## 10. Quét LONG/SHORT 6 tiêu chí (thư mục `quet6/`)
+
+Công cụ quét thứ hai, độc lập với bộ chấm điểm chính.
+- **Chỉ dùng API công khai, không cần API key, không đặt lệnh.**
+- Mỗi coin được chấm riêng cho LONG và SHORT, mỗi tiêu chí 1 điểm, tối đa 6:
+  1. thuận xu hướng 1d/4h (giá so với EMA50/200);
+  2. giá trong 1 ATR(4h) quanh kháng cự (short) / hỗ trợ (long);
+  3. OI xác nhận (short: giá↑ OI↓ hoặc giá↓ OI↑; long: ngược lại);
+  4. funding (short > +0.05%/8h, long < −0.05%/8h);
+  5. phá cấu trúc hoặc phân kỳ RSI 1h;
+  6. R:R ≥ 1:2 với SL sau swing gần nhất + 0.5 ATR.
+
+**Cách dùng:**
+- **Trong phần mềm:** bấm nút **6 tiêu chí** trên trang chính, rồi bấm **Quét lại 6 tiêu chí** (khoảng 30–60 giây).
+  - Khi đang bật *Tự động*, công cụ tự chạy thêm mỗi 15 phút (`app.quet6_moi_phut` trong `config.yaml`; đặt 0 để tắt).
+- **Cửa sổ lệnh:**
+  - Start menu → *Binance Futures Scanner* → **Quét 6 tiêu chí (cửa sổ lệnh)**;
+  - hoặc chạy `quet6_mot_lan.bat` / `quet6_lap_15_phut.bat` trong thư mục `app`;
+  - hoặc gõ `python main.py` / `python main.py --loop 15` trong thư mục `quet6`.
+- **Kết quả:**
+  - Bảng chỉ gồm coin từ 4/6 điểm. Dòng đầu là bối cảnh BTC.
+  - Mỗi coin có vùng vào, SL, TP1/TP2, R:R và khối lượng lệnh = (vốn × %rủi ro) / khoảng cách SL.
+  - Kết quả được lưu vào `quet6\ket_qua_6tieuchi\` (CSV + HTML).
+- **Cấu hình:** mọi ngưỡng, vốn và % rủi ro nằm trong `quet6\config.yaml`. File này được giữ nguyên khi cập nhật phần mềm.
+- Hướng dẫn chi tiết: `quet6/README.md`.
+
+> ⚠ Bộ 6 tiêu chí **chưa được kiểm chứng lịch sử**. Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.

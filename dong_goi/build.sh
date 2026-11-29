@@ -4,7 +4,7 @@
 # Cách dùng:  bash dong_goi/build.sh            -> kết quả trong dong_goi/dist/
 set -euo pipefail
 
-VERSION="${VERSION:-1.14.0}"
+VERSION="${VERSION:-1.15.0}"
 PYVER="${PYVER:-3.12.10}"                      # Python cho Windows lấy từ gói NuGet chính thức "python"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/.." && pwd)"
@@ -41,6 +41,12 @@ cp "$SRC"/*.py "$SRC/config_default.yaml" "$SRC/lich_mo_khoa.csv" "$SRC/README.m
 cp "$SRC/icon.png" "$STAGE/app/"
 mkdir -p "$STAGE/app/google" && cp "$SRC"/google/*.gs "$STAGE/app/google/"
 cp "$SRC/.env.example" "$STAGE/app/"
+# công cụ quét 6 tiêu chí
+mkdir -p "$STAGE/app/quet6/tests"
+cp "$SRC"/quet6/*.py "$SRC/quet6/config.yaml" "$SRC/quet6/README.md" "$SRC/quet6/requirements.txt" "$STAGE/app/quet6/"
+cp "$SRC"/quet6/tests/*.py "$STAGE/app/quet6/tests/"
+printf '@echo off\r\nchcp 65001 >nul\r\ntitle Quet 6 tieu chi\r\ncd /d "%%~dp0quet6"\r\n"..\\..\\python\\python.exe" main.py %%*\r\npause\r\n' > "$STAGE/app/quet6_mot_lan.bat"
+printf '@echo off\r\nchcp 65001 >nul\r\ntitle Quet 6 tieu chi - lap 15 phut\r\ncd /d "%%~dp0quet6"\r\n"..\\..\\python\\python.exe" main.py --loop 15\r\npause\r\n' > "$STAGE/app/quet6_lap_15_phut.bat"
 
 # 4) Hướng dẫn dạng HTML (mở được bằng trình duyệt)
 python3 -m pip install -q --target "$WORK/buildtools" markdown >/dev/null

@@ -4,8 +4,9 @@ __pycache__/
 ket_qua/
 lich_su.db
 lich_su.db-journal
-config.yaml
+/config.yaml
 dong_goi/dist/
 dong_goi/build/
 .env
 STOP
+quet6/ket_qua_6tieuchi/

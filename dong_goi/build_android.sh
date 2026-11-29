@@ -3,7 +3,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(dirname "$HERE")"
-VERSION="${VERSION:-1.14.0}"
+VERSION="${VERSION:-1.15.0}"
 OUT="$HERE/dist"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -12,6 +12,10 @@ cp "$SRC"/*.py "$SRC/config_default.yaml" "$SRC/README.md" "$SRC/requirements.tx
    "$SRC/icon.png" "$STAGE/"
 cp "$SRC"/android/*.sh "$STAGE/android/"
 mkdir -p "$STAGE/google" && cp "$SRC"/google/*.gs "$STAGE/google/"
+mkdir -p "$STAGE/quet6/tests"
+cp "$SRC"/quet6/*.py "$SRC/quet6/README.md" "$SRC/quet6/requirements.txt" "$STAGE/quet6/"
+cp "$SRC"/quet6/tests/*.py "$STAGE/quet6/tests/"
+cp "$SRC/quet6/config.yaml" "$STAGE/quet6/config.mau.yaml"   # không ghi đè config.yaml bạn đã sửa
 cp "$SRC/lich_mo_khoa.csv" "$STAGE/android/lich_mo_khoa.mau.csv"
 rm -f "$OUT/BinanceScanner_Android_$VERSION.zip"
 (cd "$STAGE" && zip -q -r -X "$OUT/BinanceScanner_Android_$VERSION.zip" .)

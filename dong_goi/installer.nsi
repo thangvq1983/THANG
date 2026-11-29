@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.14.0"
+  !define VERSION "1.15.0"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -80,6 +80,20 @@ Section "Chương trình" SecMain
   File "${STAGE}\app\.env.example"
   SetOutPath "$INSTDIR\app\google"
   File "${STAGE}\app\google\*.gs"
+  ; công cụ quét 6 tiêu chí (quet6) – giữ nguyên quet6\config.yaml bạn đã sửa khi cập nhật
+  SetOutPath "$INSTDIR\app\quet6"
+  RMDir /r "$INSTDIR\app\quet6\__pycache__"
+  File "${STAGE}\app\quet6\*.py"
+  File "${STAGE}\app\quet6\README.md"
+  File "${STAGE}\app\quet6\requirements.txt"
+  SetOverwrite off
+  File "${STAGE}\app\quet6\config.yaml"
+  SetOverwrite on
+  SetOutPath "$INSTDIR\app\quet6\tests"
+  File "${STAGE}\app\quet6\tests\*.py"
+  SetOutPath "$INSTDIR\app"
+  File "${STAGE}\app\quet6_mot_lan.bat"
+  File "${STAGE}\app\quet6_lap_15_phut.bat"
   SetOutPath "$INSTDIR\app"
   ; bản 1.10 bỏ phần đặt lệnh: xoá file của bot từ bản cũ (không đụng .env / dữ liệu của bạn)
   Delete "$INSTDIR\app\bot.py"
@@ -108,6 +122,7 @@ Section "Chương trình" SecMain
   CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\app\app.py"' "$INSTDIR\BinanceScanner.ico" 0
   CreateShortcut "$SMPROGRAMS\${APPNAME}\Hướng dẫn sử dụng.lnk" "$INSTDIR\app\HUONG_DAN.html"
   CreateShortcut "$SMPROGRAMS\${APPNAME}\Thư mục kết quả.lnk" "$INSTDIR\app\ket_qua"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\Quét 6 tiêu chí (cửa sổ lệnh).lnk" "$INSTDIR\app\quet6_mot_lan.bat" "" "$INSTDIR\BinanceScanner.ico" 0
   CreateShortcut "$SMPROGRAMS\${APPNAME}\Gỡ cài đặt.lnk" "$INSTDIR\Uninstall.exe"
   CreateDirectory "$INSTDIR\app\ket_qua"
 
@@ -140,6 +155,12 @@ Section "Uninstall"
   Delete "$INSTDIR\app\requirements.txt"
   Delete "$INSTDIR\app\.env.example"
   RMDir /r "$INSTDIR\app\google"
+  RMDir /r "$INSTDIR\app\quet6\__pycache__"
+  RMDir /r "$INSTDIR\app\quet6\tests"
+  Delete "$INSTDIR\app\quet6\*.py"
+  Delete "$INSTDIR\app\quet6\README.md"
+  Delete "$INSTDIR\app\quet6\requirements.txt"
+  Delete "$INSTDIR\app\quet6_*.bat"
   Delete "$INSTDIR\app\chay_bot_*.bat"
   Delete "$INSTDIR\app\dung_khan_cap.bat"
   Delete "$INSTDIR\app\bao_cao_bot.bat"

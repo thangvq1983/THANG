@@ -1,0 +1,67 @@
+# ==========================================================================
+#  QUÉT TÍN HIỆU LONG/SHORT 6 TIÊU CHÍ – Binance USDⓈ-M Futures (chỉ API công khai, KHÔNG đặt lệnh)
+#  Mọi ngưỡng đều chỉnh ở đây. Sửa xong lưu file, lượt quét sau dùng giá trị mới.
+# ==========================================================================
+
+api:
+  base_url: https://fapi.binance.com          # API công khai chính thức
+  du_phong_url: https://www.binance.com       # tự dùng khi fapi bị chặn theo khu vực (HTTP 451)
+  timeout_giay: 15
+  thu_lai_toi_da: 5                           # số lần thử lại khi lỗi mạng / 429 / 418 / 5xx
+  nghi_giua_request_giay: 0.05                # nghỉ ngắn giữa các request
+  weight_toi_da_phan_tram: 70                 # dùng tối đa 70% hạn mức weight/phút của Binance (2400)
+  so_luong_song_song: 4                       # số request chạy song song
+  bo_nho_dem_giay:                            # cache kết quả (giây) – đỡ gọi lại khi quét lặp
+    exchangeInfo: 3600
+    fundingInfo: 3600
+    klines_15m: 60
+    klines_1h: 240
+    klines_4h: 900
+    klines_1d: 3600
+
+loc:
+  khoi_luong_24h_toi_thieu: 20000000          # USDT
+  top_tang: 30                                 # lấy 30 coin tăng mạnh nhất 24h
+  top_giam: 30                                 # và 30 coin giảm mạnh nhất 24h
+  luon_xet: [BTCUSDT, ETHUSDT]
+  chi_coin_crypto: true                        # bỏ hợp đồng cổ phiếu / hàng hoá (underlyingType khác COIN)
+
+chi_bao:
+  so_nen: 200                                  # 200 nến mỗi khung 15m, 1h, 4h, 1d
+  rsi: 14
+  atr: 14
+  macd: [12, 26, 9]
+  swing_trai_phai: 3                           # đỉnh/đáy swing: cao/thấp hơn 3 nến mỗi bên
+  phan_ky_so_nen: 60                           # tìm phân kỳ RSI trong 60 nến gần nhất
+  pha_cau_truc_so_nen: 3                       # phá cấu trúc xảy ra trong 3 nến đã đóng gần nhất
+  khoi_luong_tb: 20                            # so volume với trung bình 20 nến
+
+cham_diem:
+  xu_huong_can_ca_hai_khung: true              # (1) cần cả 1d VÀ 4h cùng chiều (false: một trong hai)
+  vung_atr: 1.0                                # (2) giá cách kháng cự/hỗ trợ <= 1 ATR(4h)
+  oi_khung_gio: 4                              # (3) so thay đổi OI với giá trong 4 giờ
+  oi_thay_doi_toi_thieu_pct: 1.0               #     OI phải đổi ít nhất 1%
+  gia_thay_doi_toi_thieu_pct: 0.5              #     giá phải đổi ít nhất 0.5%
+  funding_short_pct: 0.05                      # (4) short khi funding > +0.05%/8h
+  funding_long_pct: -0.05                      #     long khi funding < -0.05%/8h
+  vung_vao_atr: 0.25                           #     vùng vào = giá hiện tại tới ±0.25 ATR(1h) về phía dừng lỗ
+  sl_dem_atr: 0.5                              # (6) dừng lỗ sau swing gần nhất + 0.5 ATR(1h)
+  rr_toi_thieu: 2.0                            #     tỷ lệ lời/lỗ tới chốt lời 1 >= 2
+  sl_xa_canh_bao_pct: 8                        #     cảnh báo khi dừng lỗ cách giá hơn 8%
+  tp_xa_toi_thieu_r: 1.0                       # mức hỗ trợ/kháng cự gần hơn 1R không dùng làm chốt lời
+  tp1_mac_dinh_r: 2.0                          # không có mức phù hợp: chốt lời 1 = 2R
+  tp2_mac_dinh_r: 3.0                          #                            chốt lời 2 = 3R (khi đó tiêu chí 6 KHÔNG tính đạt)
+  diem_toi_thieu: 4                            # chỉ hiện coin từ 4 điểm
+
+coin_tang_nong:
+  tang_24h_pct: 30                             # coin tăng trên 30%/24h
+  funding_nguy_hiem_pct: -0.3                  # funding < -0.3%/8h -> NGUY HIỂM
+  oi_tang_manh_pct: 10                         # OI 24h tăng >= 10% cùng lúc giá tăng -> NGUY HIỂM
+  btc_tang_4h_pct: 2                           # cảnh báo khi BTC tăng hơn 2% trong 4h
+
+von:
+  von_usdt: 1000                               # vốn để tính khối lượng lệnh
+  rui_ro_moi_lenh_pct: 1.0                     # % vốn chấp nhận mất nếu dính dừng lỗ
+
+ket_qua:
+  thu_muc: ket_qua_6tieuchi                    # nơi lưu CSV + HTML (đường dẫn tương đối tính từ thư mục quet6)

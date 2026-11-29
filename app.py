@@ -63,6 +63,9 @@ class State:
         self.widget_opened = 0.0
         self.failed = False
         self.port = 8686
+        self.q6_busy = False         # công cụ quét 6 tiêu chí (quet6/) chạy ở luồng riêng
+        self.q6_msg = "Chưa quét"
+        self.q6_last = 0.0
 
     def snapshot(self):
         with self.lock:
@@ -216,6 +219,86 @@ def _run_job(kind):
             if kind == "scan" and S.auto:
                 # lượt lỗi (vd vừa khởi động máy, mạng chưa sẵn sàng): thử lại sau 1 phút thay vì chờ cả chu kỳ
                 S.next_at = time.time() + (60 if S.failed else S.interval_min * 60)
+        if kind == "scan" and S.auto and not S.failed:
+            try:
+                q6_maybe_auto(cfg_now())
+            except Exception:
+                log.exception("Không chạy được quét 6 tiêu chí tự động")
+
+
+# ---------------------------------------------------------------- quét 6 tiêu chí (quet6/)
+Q6_DIR = os.path.join(BASE_DIR, "quet6")
+
+
+def q6_out_dir(q6cfg):
+    d = q6cfg["ket_qua"]["thu_muc"]
+    return d if os.path.isabs(d) else os.path.join(Q6_DIR, d)
+
+
+def q6_job():
+    """Chạy công cụ quét 6 tiêu chí ở luồng nền (không chặn lượt quét chính)."""
+    with S.lock:
+        if S.q6_busy:
+            return False
+        S.q6_busy = True
+        S.q6_msg = "Đang quét 6 tiêu chí…"
+    threading.Thread(target=_run_q6, daemon=True, name="job-quet6").start()
+    return True
+
+
+def _run_q6():
+    try:
+        from quet6 import main as q6
+        res = q6.scan(q6.load_config(), quiet=True)
+        S.q6_msg = (f"Quét xong lúc {datetime.now():%H:%M:%S} · {len(res['rows'])} coin từ 4/6 điểm"
+                    + (f" · {len(res['errors'])} coin lỗi" if res["errors"] else ""))
+    except Exception as e:
+        S.q6_msg = f"Lỗi: {e}"
+        log.exception("Quét 6 tiêu chí lỗi")
+    finally:
+        with S.lock:
+            S.q6_busy = False
+            S.q6_last = time.time()
+
+
+def q6_maybe_auto(cfg):
+    """Sau mỗi lượt quét tự động: chạy thêm quét 6 tiêu chí nếu đã quá app.quet6_moi_phut phút (0 = tắt)."""
+    every = float((cfg.get("app") or {}).get("quet6_moi_phut", 15) or 0)
+    if every > 0 and time.time() - S.q6_last >= every * 60 - 30:
+        q6_job()
+
+
+Q6_BAR = """<div id="q6bar" style="position:sticky;top:0;z-index:9;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+background:#0b1015;border-bottom:1px solid #26313c;padding:8px 16px;margin:-16px -16px 12px;font:14px system-ui,sans-serif">
+<a href="/" style="color:#7fb3ff;text-decoration:none">← Trang chính</a>
+<button id="q6go" style="background:#2563eb;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer">Quét lại 6 tiêu chí</button>
+<span id="q6msg" style="color:#8a96a3"></span></div>
+<script>
+(function(){const m=document.getElementById('q6msg'),b=document.getElementById('q6go');let was=null;
+async function st(){try{const r=await (await fetch('/api/quet6/status')).json();m.textContent=r.message;b.disabled=r.busy;
+ if(was===true&&!r.busy)location.reload();was=r.busy;}catch(e){}}
+b.onclick=async()=>{await fetch('/api/quet6',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});st();};
+st();setInterval(st,3000);})();
+</script>"""
+
+
+def q6_page():
+    try:
+        from quet6 import main as q6
+        latest = os.path.join(q6_out_dir(q6.load_config()), "moi_nhat.html")
+    except Exception as e:
+        import html
+        return ("<meta charset=utf-8><body style='background:#0f1419;color:#eee;font-family:sans-serif;padding:16px'>"
+                + Q6_BAR + f"<h2>Không đọc được quet6/config.yaml</h2><pre>{html.escape(str(e))}</pre>")
+    if os.path.exists(latest):
+        with open(latest, encoding="utf-8") as f:
+            page = f.read()
+        return page.replace("<body>", "<body>" + Q6_BAR, 1)
+    return ("<!doctype html><meta charset=utf-8><title>Quét 6 tiêu chí</title><body style='background:#0f1419;color:#eee;"
+            "font-family:system-ui,sans-serif;padding:16px'>" + Q6_BAR +
+            "<h2>Quét 6 tiêu chí – chưa có kết quả</h2><p>Bấm <b>Quét lại 6 tiêu chí</b> (mất khoảng 30–60 giây). "
+            "Ngưỡng chỉnh trong <code>quet6/config.yaml</code>.</p><p style='color:#ffb3b3'>Đây là công cụ tham khảo, "
+            "không phải khuyến nghị đầu tư.</p>")
 
 
 def widget_item(r, side, first_ts, new):
@@ -556,6 +639,10 @@ class Handler(BaseHTTPRequestHandler):
                 data = {"items": S.confirmed, "last_ts": S.last_ts, "busy": S.busy, "message": S.message,
                         "auto": S.auto, "next_at": S.next_at if S.auto else None}
             return self._send(200, json.dumps(data, ensure_ascii=False, default=str))
+        if p == "/6-tieu-chi":
+            return self._send(200, q6_page(), "text/html; charset=utf-8")
+        if p == "/api/quet6/status":
+            return self._send(200, json.dumps({"busy": S.q6_busy, "message": S.q6_msg}, ensure_ascii=False))
         if p == "/api/status":
             return self._send(200, json.dumps(S.snapshot(), ensure_ascii=False))
         try:
@@ -595,6 +682,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"started": job("scan")}))
         if p == "/api/review":
             return self._send(200, json.dumps({"started": job("review")}))
+        if p == "/api/quet6":
+            return self._send(200, json.dumps({"started": q6_job()}))
         if p == "/api/auto":
             with S.lock:
                 S.auto = bool(body.get("on"))
