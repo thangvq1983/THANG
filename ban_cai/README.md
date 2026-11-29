@@ -4,7 +4,16 @@
 - **BinanceScanner_Setup_1.15.2.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
 - **BinanceScanner_Portable_1.15.2.zip**: bản không cần cài.
 
-## Điện thoại Android (Redmi, Xiaomi, Samsung…)
+## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
+1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.0.0.apk**:
+   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.0.0.apk
+2. Mở file vừa tải → cho phép **cài ứng dụng không rõ nguồn gốc** → nếu máy cảnh báo, chọn **Vẫn cài đặt** (ứng dụng không qua CH Play).
+3. Mở ứng dụng → cho phép **thông báo** → bấm **Quét ngay**.
+4. Muốn tự quét và báo khi tắt màn hình: bấm **Tự động: BẬT**, rồi vào tab **Cài đặt** làm 3 bước: Pin **Không giới hạn**, bật **Tự khởi động**, cho phép **thông báo**.
+
+Ứng dụng có công cụ quét 6 tiêu chí (kết quả khớp 100% với bản máy tính), chỉ dùng API công khai, **không cần khoá, không đặt lệnh**. Chi tiết: README mục 12.
+
+## Điện thoại Android – bản đầy đủ chạy trong Termux (nâng cao)
 1. Cài **Termux** (và **Termux:Widget**, **Termux:API**) từ F-Droid: https://f-droid.org/packages/com.termux/ – không dùng bản CH Play.
 2. Mở Termux, gõ:
    ```
