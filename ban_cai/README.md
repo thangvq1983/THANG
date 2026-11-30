@@ -1,19 +1,20 @@
-# Bộ cài Binance Futures Scanner 1.15.2
+# Bộ cài Binance Futures Scanner 1.16.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.15.2.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.15.2.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.16.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.16.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
-1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.1.0.apk**:
-   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.1.0.apk
+1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.0.apk**:
+   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.2.0.apk
 2. Mở file vừa tải → cho phép **cài ứng dụng không rõ nguồn gốc** → nếu máy cảnh báo, chọn **Vẫn cài đặt** (ứng dụng không qua CH Play).
 3. Mở ứng dụng → cho phép **thông báo** → bấm **Quét ngay**.
 4. Muốn tự quét và báo khi tắt màn hình: bấm **Tự động: BẬT**, rồi vào tab **Cài đặt** làm 3 bước: Pin **Không giới hạn**, bật **Tự khởi động**, cho phép **thông báo**.
 
-Bản 1.1.0 **quét toàn bộ coin** trên Binance Futures, khoảng 520 cặp USDT perpetual.
+Bản 1.2.0 có **phiếu lệnh** và **kế hoạch lệnh mới** (xem mục "Mới trong 1.16.0" bên dưới). Cài đè lên bản cũ được.
+
+Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, khoảng 520 cặp USDT perpetual.
 - Lần đầu mất 3–4 phút và khoảng 20 MB (nên dùng Wi-Fi). Các lượt sau chỉ tải phần mới: vài chục giây, khoảng 1 MB.
-- Đã cài bản 1.0.0 thì cài đè lên được.
 
 Ứng dụng có công cụ quét 6 tiêu chí (kết quả khớp 100% với bản máy tính), chỉ dùng API công khai, **không cần khoá, không đặt lệnh**. Chi tiết: README mục 12.
 
@@ -28,7 +29,14 @@ Bản 1.1.0 **quét toàn bộ coin** trên Binance Futures, khoảng 520 cặp 
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.15.2: nhãn **"ngay"** ở cột vào lệnh đổi thành **"giá trong vùng"** (nghĩa là giá hiện tại đang nằm trong vùng vào lệnh, không phải lời khuyên vào lệnh). Khi R:R thấp, nhãn chuyển màu xám kèm chữ **"R:R thấp"**.
+Mới trong 1.16.0 (máy tính) / 1.2.0 (APK): **tín hiệu 6 tiêu chí chuẩn hơn và dễ vào lệnh hơn**.
+- **Đã kiểm chứng 6 tháng dữ liệu của 120 coin.** Bộ 6 tiêu chí cho kết quả trung bình gần hoà vốn sau phí. Không bộ lọc nào giữ được hiệu quả khi kiểm tra trên dữ liệu mới, nên phần mềm không thêm bộ lọc "ảo".
+- **Kế hoạch lệnh mới**, chọn bằng kiểm chứng: SL rộng 1,5 lần, chốt 50% ở 1R rồi dời SL về hoà vốn, chốt nốt 50% ở 2R. Tỷ lệ thắng tăng từ khoảng 38% lên khoảng 50%, kết quả trung bình bằng hoặc tốt hơn cách cũ.
+- **Mỗi tín hiệu có trạng thái CÓ THỂ VÀO / BỎ QUA** (kèm lý do).
+- **Phiếu lệnh:** đòn bẩy gợi ý, ký quỹ, lệnh vào, cắt lỗ, chốt lời và cách dời SL, kèm nút **Sao chép**.
+- App điện thoại chỉ gửi thông báo cho tín hiệu CÓ THỂ VÀO.
+
+1.15.2: nhãn **"ngay"** ở cột vào lệnh đổi thành **"giá trong vùng"** (nghĩa là giá hiện tại đang nằm trong vùng vào lệnh, không phải lời khuyên vào lệnh). Khi R:R thấp, nhãn chuyển màu xám kèm chữ **"R:R thấp"**.
 
 1.15.1 (bản chính thức – **nên cập nhật**): kiểm tra toàn bộ phần mềm, sửa 17 lỗi. Quan trọng nhất:
 - Vốn hoá hợp đồng 1000PEPE/1000SHIB/1000BONK… bị tính nhỏ đi 1000 lần, làm sai điểm "OI/vốn hoá".
