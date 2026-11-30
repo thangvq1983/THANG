@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.16.0)
+### Tóm tắt tính năng (phiên bản 1.17.0)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -23,6 +23,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 | Phân tích | Chấm điểm bộ quét · đa khung (EMA, MACD, RSI, Stoch RSI, Bollinger, ADX, OBV) · Wyckoff · 30+ mô hình nến · sổ lệnh & dòng tiền lớn |
 | Kết luận | Điểm tổng hợp có **bảng điểm minh bạch** (giá trị gốc, điểm thuận hướng, trọng số, đóng góp) · nhãn MẠNH / CÂN NHẮC / CHỜ / KHÔNG · **Hướng kỹ thuật** LONG/SHORT |
 | Báo tín hiệu | **Tín hiệu đã xác nhận** (đủ mọi điều kiện) → thông báo Windows (bấm vào mở đúng coin), âm thanh, thông báo trên trang, Google Calendar, Telegram · kế hoạch vào lệnh (vùng vào, SL, TP1, TP2, R:R). **Phần mềm không đặt lệnh** – bạn tự vào lệnh trên Binance |
+| **Long/Short** | Nút **Long/Short**: bộ quyết định Long / Short / Đứng ngoài theo tài liệu kiến trúc – 5 module độc lập (Bối cảnh BTC, Wyckoff, Phái sinh, Order flow, Coin tăng nóng), phủ quyết, thiết lập → nến kích hoạt, hạng A/B/C, hiệu chuẩn xác suất bằng kho tín hiệu quá khứ, phản biện, quản lý rủi ro, chạy thử trên giấy, tự giám sát, biểu đồ Wyckoff/OI/funding/CVD/cụm thanh lý (mục 13) |
 | Quét 6 tiêu chí | Nút **6 tiêu chí**: công cụ riêng (`quet6/`) chấm LONG/SHORT theo 6 tiêu chí (xu hướng 1d/4h, hỗ trợ/kháng cự, OI, funding, phá cấu trúc/phân kỳ 1h, R:R ≥ 2), tính khối lượng lệnh theo % rủi ro, cảnh báo short coin tăng nóng, lưu CSV + HTML. Chạy được riêng: `python quet6\main.py` |
 | Kiểm chứng | Lợi nhuận sau 4h/12h/24h, tỉ lệ đúng theo **nhóm điểm** và theo **nhãn kết luận**, mô phỏng kế hoạch (khớp, TP, SL, R) |
 
@@ -30,7 +31,7 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)**.
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)** · **1.17 bộ quyết định Long/Short theo tài liệu kiến trúc 7 tầng (mục 13)**.
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -569,6 +570,7 @@ Bộ test có 138 test (gồm 41 test của công cụ quét 6 tiêu chí):
 | `notifier.py` | Đọc `.env` và gửi Telegram |
 | `desktop.py` | Bảng tín hiệu tự ẩn ở mép trái (ghim trên cùng), khởi động cùng Windows |
 | `google/lich_tin_hieu.gs` | Google Apps Script tạo sự kiện lịch cho mỗi tín hiệu |
+| `longshort/` | Bộ quyết định Long/Short theo tài liệu kiến trúc: `config.yaml`, `data.py`, `features.py`, `modules/` (5 module), `decision.py`, `risk.py`, `store.py`, `calibrate.py`, `engine.py`, `ui.py`, `backtest.py`, `tests/` (xem `longshort/README.md`) |
 | `quet6/` | Công cụ quét 6 tiêu chí: `config.yaml`, `data.py`, `indicators.py`, `scoring.py`, `report.py`, `main.py`, `tests/` (xem `quet6/README.md`) |
 | `tests/` | Bộ test (`python -m unittest discover -s tests -v`) |
 | `report.py` | Bảng màn hình, HTML, CSV |
@@ -703,3 +705,40 @@ Kiểm thử phần lõi (chạy trên máy tính, cần Java):
 **Khoá ký APK:** khoá nằm ở `~/.quet6/quet6.jks` trên máy dựng và **không đưa lên GitHub** vì repo đang công khai. Bản cập nhật chỉ cài đè được nếu ký bằng cùng một khoá. Nếu khoá bị mất, cần gỡ ứng dụng cũ trước khi cài bản mới (chỉ mất cài đặt, không mất gì khác).
 
 > ⚠ Đây là công cụ tham khảo, không phải khuyến nghị đầu tư. Bộ 6 tiêu chí chưa được kiểm chứng lịch sử.
+
+## 13. Bộ quyết định Long / Short / Đứng ngoài (thư mục `longshort/`)
+
+Xây theo tài liệu **"Kiến trúc phần mềm quyết định Long/Short trên Binance Futures"** và dùng lại dữ liệu, code có sẵn của phần mềm. Mở bằng nút **Long/Short** trên trang chính.
+
+**Cách hoạt động**
+- **5 module chấm điểm độc lập** từ −100 đến +100, mỗi module kèm lý do bằng chữ:
+  - **Bối cảnh BTC:** D1/H4, EMA50/200, cấu trúc đỉnh-đáy, cờ rủi ro tin.
+  - **Wyckoff:** máy trạng thái trên H4 (SC/AR/ST/Spring/SOS/LPS và chiều đối xứng).
+  - **Phái sinh:** giá và OI, funding theo phân vị 30 ngày, thanh lý, nhỏ lẻ vs tài khoản lớn.
+  - **Order flow:** hấp thụ, CVD spot xác nhận hoặc phân kỳ.
+  - **Coin tăng nóng:** chỉ tìm điểm Short.
+- **Bộ quyết định:** trọng số, đồng thuận, phủ quyết, chế độ thị trường, đồng thuận đa khung.
+- **Thiết lập → nến kích hoạt H1:** vượt ngưỡng chỉ tạo thiết lập; tín hiệu chỉ phát khi có nến kích hoạt. Thiết lập hết hạn sau 6 nến H1.
+- **Xếp hạng A/B/C:** hạng A chỉ khi nhóm cùng loại trong quá khứ có ≥ 50 mẫu và kỳ vọng dương sau phí. Có thêm phản biện tự động.
+  - A: vào lệnh với rủi ro đầy đủ.
+  - B: vào nửa khối lượng.
+  - C: chỉ theo dõi.
+- **Quản lý rủi ro:** khối lượng theo % rủi ro, đòn bẩy thấp nhất đủ ký quỹ và kiểm tra giá thanh lý, coin nóng nửa khối lượng, tối đa 3 vị thế, giới hạn lỗ ngày 3%.
+
+**Màn hình và cảnh báo**
+- Bảng xếp hạng.
+- Trang chi tiết có biểu đồ đánh dấu pha Wyckoff, kèm OI, funding, CVD futures/spot và cụm thanh lý ước tính.
+- Phiếu lệnh có nút sao chép.
+- Nhật ký: tự chạy thử trên giấy, bạn ghi kết quả thật, báo cáo tuần theo module.
+- Trạng thái hệ thống.
+- Cảnh báo máy tính/điện thoại và Telegram cho hạng A/B.
+
+**Kiểm chứng 6 tháng (05–10/2026, 120 coin)**
+- Ngưỡng ±60 của tài liệu chỉ cho 1 tín hiệu.
+- Sau hiệu chỉnh walk-forward (±25): **372 tín hiệu, +0,23R/lệnh sau phí và funding**, dương ở cả trong mẫu (+0,26R) lẫn ngoài mẫu (+0,22R).
+- **Chưa có ý nghĩa thống kê:** khoảng tin cậy chạm 0, lợi nhuận tập trung vào vài ngày, 2/6 tháng lỗ.
+- Không nhóm nào đạt hạng A.
+- Chi tiết: `longshort/KET_QUA_BACKTEST.md`. Hướng dẫn: `longshort/README.md`.
+
+> ⚠ Không có phần mềm nào chọn đúng hướng một cách chắc chắn. Chưa dùng tiền thật cho tới khi chạy thử trên giấy đủ 4–8 tuần.
+> Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.

@@ -3,7 +3,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(dirname "$HERE")"
-VERSION="${VERSION:-1.16.0}"
+VERSION="${VERSION:-1.17.0}"
 OUT="$HERE/dist"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -12,6 +12,12 @@ cp "$SRC"/*.py "$SRC/config_default.yaml" "$SRC/README.md" "$SRC/requirements.tx
    "$SRC/icon.png" "$STAGE/"
 cp "$SRC"/android/*.sh "$STAGE/android/"
 mkdir -p "$STAGE/google" && cp "$SRC"/google/*.gs "$STAGE/google/"
+mkdir -p "$STAGE/longshort/modules" "$STAGE/longshort/tests"
+cp "$SRC"/longshort/*.py "$STAGE/longshort/"
+cp "$SRC"/longshort/modules/*.py "$STAGE/longshort/modules/"
+cp "$SRC"/longshort/tests/*.py "$STAGE/longshort/tests/"
+[ -f "$SRC/longshort/hieu_chuan.json" ] && cp "$SRC/longshort/hieu_chuan.json" "$STAGE/longshort/"
+cp "$SRC/longshort/config.yaml" "$STAGE/longshort/config.mau.yaml"
 mkdir -p "$STAGE/quet6/tests"
 cp "$SRC"/quet6/*.py "$SRC/quet6/README.md" "$SRC/quet6/requirements.txt" "$STAGE/quet6/"
 cp "$SRC"/quet6/tests/*.py "$STAGE/quet6/tests/"

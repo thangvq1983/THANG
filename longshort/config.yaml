@@ -1,0 +1,131 @@
+# ==========================================================================================
+#  BỘ QUYẾT ĐỊNH LONG / SHORT / ĐỨNG NGOÀI – theo tài liệu "Kiến trúc phần mềm quyết định Long/Short"
+#  Mọi ngưỡng, trọng số, tham số nằm ở đây (không viết cứng trong mã). Đây là GIÁ TRỊ KHỞI ĐIỂM theo tài liệu;
+#  hiệu chỉnh bằng backtest (python -m longshort.backtest ...) trước khi tin dùng.
+#  Phần mềm chỉ phát tín hiệu – KHÔNG đặt lệnh, KHÔNG dùng API key.
+# ==========================================================================================
+
+du_lieu:
+  khoi_luong_24h_toi_thieu: 10000000        # bỏ coin volume 24h dưới 10 triệu USDT (thanh khoản thấp)
+  niem_yet_toi_thieu_ngay: 30               # bỏ coin mới niêm yết dưới 30 ngày (dữ liệu chưa đủ)
+  luon_xet: [BTCUSDT, ETHUSDT]
+  so_coin_toi_da: 150                       # quét tối đa bấy nhiêu coin volume lớn nhất
+  nen: {"15m": 700, "1h": 400, "4h": 600, "1d": 250}   # 15m: 7 ngày cho phân vị delta; 4h: 90 ngày cho phân vị ATR
+  nen_spot_1h: 200
+  oi_1h_diem: 73                            # 72 giờ OI cho bản đồ thanh lý + thay đổi 24h
+  funding_ky: 90                            # 90 kỳ ≈ 30 ngày cho phân vị funding
+  tre_toi_da_phut: 90                       # nến 1h mới nhất cũ hơn mức này = dữ liệu trễ -> phủ quyết
+
+dac_trung:
+  atr: 14
+  adx: 14
+  swing: 3                                  # đỉnh/đáy swing: cao/thấp hơn 3 nến mỗi bên
+  rvol_tb: 20
+
+# ---------------------------------------------------------------- 5 module (mỗi module -100 .. +100)
+btc:
+  diem_tren_ema: 25                         # mỗi khung (D1, H4): giá trên EMA50 và EMA200 +25 / dưới cả hai -25
+  diem_cau_truc: 25                         # mỗi khung: đỉnh-đáy cao dần +25 / thấp dần -25
+  tin_vi_mo: []                             # lịch tin lớn nhập tay (giờ UTC), vd: ["2026-12-10 19:00 FOMC"]
+  tin_truoc_gio: 2                          # còn dưới 2 giờ tới tin lớn -> cờ "rủi ro tin" (phủ quyết)
+
+wyckoff:
+  chay_truoc_atr_d1: 3                      # nhịp chạy trước vùng: ít nhất 3 lần ATR(D1)
+  atr_co_lai: 0.70                          # ATR(H4) giảm dưới 70% mức đỉnh trong nhịp chạy
+  so_nen_toi_thieu: 30                      # vùng hợp lệ khi giá đóng trong biên >= 30 nến H4
+  ngoai_bien_toi_da: 3
+  sc_do_rong_atr: 2.0                       # SC/BC: độ rộng nến >= 2 ATR
+  sc_rvol: 2.0                              #        RVOL >= 2
+  ar_atr: 1.5                               # AR: hồi >= 1.5 ATR trong tối đa 10 nến
+  ar_so_nen: 10
+  st_atr: 1.0                               # ST: về trong 1 ATR quanh đáy SC
+  st_vol: 0.70                              #     khối lượng < 70% SC
+  st_thung_toi_da_atr: 0.5                  #     không đóng dưới đáy SC quá 0.5 ATR
+  spring_atr: 1.5                           # Spring: thủng biên dưới không quá 1.5 ATR
+  spring_so_nen: 3                          #         đóng lại trong biên trong tối đa 3 nến
+  sos_rvol: 1.5                             # SOS: RVOL >= 1.5, đóng trên giữa vùng, đóng trong 25% trên cùng của nến
+  lps_hoi_toi_da: 0.50                      # LPS: chỉnh không quá 50% nhịp SOS, khối lượng thấp hơn
+  diem: {spring: 70, lps: 80, sos: 50, pha_b: 0, utad: -70, lpsy: -80, sow: -50}
+  giam_sau_nen: 12                          # điểm giảm dần về 0 nếu sau 12 nến H4 giá chưa đi tiếp
+
+phai_sinh:
+  gia_doi_pct: 0.5                          # giá đổi ít nhất 0.5% / 4h mới tính
+  oi_doi_pct: 1.0                           # OI đổi ít nhất 1% / 4h
+  diem_gia_oi: {tang_tang: 30, giam_tang: -30, tang_giam: -10, giam_giam: 10}
+  funding_phan_vi_cao: 90
+  funding_phan_vi_thap: 10
+  diem_funding: 25
+  thanh_ly_phan_vi: 95                      # chỉ khi chạy trực tiếp (luồng thanh lý)
+  diem_thanh_ly: 25
+  nho_le_long: 1.5                          # tỷ lệ long/short tài khoản >= 1.5 = nhỏ lẻ nghiêng long
+  nho_le_short: 0.67
+  diem_nho_le: 20
+
+order_flow:
+  vung_then_chot_atr: 0.5                   # chỉ xét hấp thụ khi giá trong 0.5 ATR(H1) quanh vùng then chốt
+  delta_phan_vi: 90                         # |delta 15 phút| vượt phân vị 90 của 7 ngày
+  gia_di_toi_da_atr15: 0.25                 # mà giá đi chưa tới 0.25 ATR(M15) theo hướng delta
+  diem_hap_thu: 50
+  cvd_so_gio: 8                             # so hướng CVD spot / futures trong 8 giờ
+  cvd_toi_thieu_pct: 5                      # |CVD 8h| phải >= 5% khối lượng cùng kỳ mới tính (tránh nhiễu)
+  gia_toi_thieu_pct: 0.5                    # giá 8h phải đổi >= 0.5% mới xét xác nhận / phân kỳ
+  diem_cvd: 25
+  diem_phan_ky: 30
+
+coin_nong:
+  tang_24h_pct: 30
+  rvol_d1: 3
+  diem_moi_dau_hieu: -25
+  dau_hieu_toi_thieu: 3                     # cần >= 3 dấu hiệu và BẮT BUỘC có "gãy cấu trúc"
+  cao_trao_so_nen: 6                        # nến cao trào trong 6 nến H1 gần nhất
+  funding_phan_vi: 95
+
+# ---------------------------------------------------------------- bộ quyết định
+quyet_dinh:
+  trong_so_thuong: {btc: 0.20, wyckoff: 0.30, phai_sinh: 0.25, order_flow: 0.25, coin_nong: 0.0}
+  trong_so_nong:   {btc: 0.10, wyckoff: 0.20, phai_sinh: 0.25, order_flow: 0.15, coin_nong: 0.30}
+  # Tài liệu đề xuất ±60 làm giá trị khởi điểm. Backtest 05–10/2026 (120 coin): ±60 chỉ ra 1 tín hiệu trong 6 tháng.
+  # Hiệu chỉnh walk-forward: chọn trên 05–07/2026 (±25 tốt nhất: +0.26R/lệnh, 92 lệnh), kiểm tra 08–10/2026: +0.22R (280 lệnh)
+  # – dương nhưng khoảng tin cậy còn chạm 0 (xem longshort/KET_QUA_BACKTEST.md). Muốn chặt như tài liệu: đặt lại 60 / -60.
+  nguong_long: 25
+  nguong_short: -25
+  dong_thuan_toi_thieu: 3                   # ít nhất 3 module cùng dấu với tổng điểm
+  nguoc_dau_toi_da: 50                      # không module nào ngược dấu vượt quá 50
+  btc_chan: 50                              # BTC < -50 chặn Long altcoin; > +50 chặn Short altcoin
+  rr_toi_thieu: 2.0                         # lời/lỗ sau phí + funding
+  het_han_nen_h1: 6                         # thiết lập tự hết hạn nếu không kích hoạt sau 6 nến H1
+  # nguồn chấm điểm có thể tắt (nếu dữ liệu không có): module thiếu dữ liệu -> phủ quyết theo tài liệu
+  phu_quyet_thieu_du_lieu: true
+
+che_do:
+  adx_xu_huong: 25
+  adx_di_ngang: 20
+  atr_cuc_doan_phan_vi: 95                  # ATR(H4) trên phân vị 95 của 90 ngày = biến động cực đoan
+
+xep_hang:
+  mau_toi_thieu_hang_a: 50                  # nhóm chỉ được hạng A khi >= 50 tín hiệu quá khứ
+  phan_bien_ha_hang: 2                      # từ 2 phản biện trở lên thì hạ một hạng
+
+rui_ro:
+  von_usdt: 1000
+  rui_ro_pct: 1.0                           # 0.5–1% là thông lệ
+  dem_stop_atr: 0.5                         # stop đặt sau điểm sai + 0.5 ATR khung vào lệnh (H1)
+  phi_moi_chieu_pct: 0.05                   # phí taker
+  truot_gia_pct: 0.02                       # trượt giá (coin nhỏ: x2)
+  giu_lenh_gio_uoc_tinh: 24                 # để ước funding phải trả
+  nong_giam_khoi_luong: 0.5                 # coin tăng nóng: giảm một nửa khối lượng
+  vi_the_toi_da: 3
+  lo_ngay_toi_da_pct: 3.0
+  ky_quy_toi_da_pct_von: 33                 # đòn bẩy thấp nhất đủ ký quỹ (<= 33% vốn / lệnh)
+  thanh_ly_cach_stop_atr: 2                 # giá thanh lý phải xa hơn stop ít nhất 2 ATR
+  ty_le_ky_quy_duy_tri: 0.005
+  don_bay_toi_da: 20
+
+ban_do_thanh_ly:                            # ước tính – Binance không công bố vị trí thanh lý
+  don_bay: {10: 0.4, 25: 0.3, 50: 0.2, 100: 0.1}
+  so_gio: 72
+
+dau_ra:
+  telegram: true
+  bao_hang: [A, B]                          # chỉ gửi cảnh báo cho hạng A, B (hạng C = chỉ theo dõi, xem trên bảng điều khiển)
+  thu_muc: ket_qua_longshort

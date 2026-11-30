@@ -67,6 +67,9 @@ class State:
         self.q6_busy = False         # công cụ quét 6 tiêu chí (quet6/) chạy ở luồng riêng
         self.q6_msg = "Chưa quét"
         self.q6_last = 0.0
+        self.ls_busy = False         # bộ quyết định Long/Short (longshort/) chạy ở luồng riêng
+        self.ls_msg = "Chưa quét"
+        self.ls_last = 0.0
 
     def snapshot(self):
         with self.lock:
@@ -122,6 +125,8 @@ def check_values(cfg):
         errs.append("app.port phải là số nguyên từ 1024 đến 65535")
     if "quet6_moi_phut" in A and not _num(A.get("quet6_moi_phut"), 0, 1440):
         errs.append("app.quet6_moi_phut phải là số từ 0 (tắt) đến 1440")
+    if "longshort_moi_phut" in A and not _num(A.get("longshort_moi_phut"), 0, 1440):
+        errs.append("app.longshort_moi_phut phải là số từ 0 (tắt) đến 1440")
     if "hien_tin_hieu_giay" in A and not _num(A.get("hien_tin_hieu_giay"), 5, 3600):
         errs.append("app.hien_tin_hieu_giay phải là số giây từ 5 đến 3600")
     if not isinstance((cfg.get("report") or {}).get("output_dir"), str) or not cfg["report"]["output_dir"].strip():
@@ -277,6 +282,10 @@ def _run_job(kind):
                 q6_maybe_auto(cfg_now())
             except Exception:
                 log.exception("Không chạy được quét 6 tiêu chí tự động")
+            try:
+                ls_maybe_auto(cfg_now())
+            except Exception:
+                log.exception("Không chạy được quét Long/Short tự động")
 
 
 # ---------------------------------------------------------------- quét 6 tiêu chí (quet6/)
@@ -319,6 +328,90 @@ def q6_maybe_auto(cfg):
     every = float((cfg.get("app") or {}).get("quet6_moi_phut", 15) or 0)
     if every > 0 and time.time() - S.q6_last >= every * 60 - 30:
         q6_job()
+
+
+# ---------------------------------------------------------------- bộ quyết định Long/Short (longshort/)
+LS = {"engine": None}
+LS_DB = os.path.join(BASE_DIR, "lich_su_longshort.db")
+
+
+def ls_engine():
+    if LS["engine"] is None:
+        from longshort.engine import Engine
+        from quet6 import main as q6
+        LS["engine"] = Engine(q6.load_config(), LS_DB, listener=sc.LIQ, notify=ls_notify)
+    return LS["engine"]
+
+
+def ls_notify(new_signals, lcfg):
+    """Cảnh báo tín hiệu Long/Short: thông báo máy tính / điện thoại, Telegram, thông báo trên trang."""
+    from longshort.engine import message
+    port = S.port
+    reload_env()
+    tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+    for sig in new_signals:
+        lines = message(sig)
+        title, body = lines[0], lines[1:]
+        url = f"http://127.0.0.1:{port}/long-short"
+        try:
+            if desktop.IS_WIN:
+                signals.windows_toast(title, body[:4], url)
+            elif signals.shutil.which("termux-notification"):
+                signals.subprocess.Popen(["termux-notification", "--title", title, "--content", "\n".join(body),
+                                          "--priority", "high", "--sound", "--action", f"termux-open-url {url}"],
+                                         stdout=signals.subprocess.DEVNULL, stderr=signals.subprocess.DEVNULL)
+        except Exception as e:
+            log.warning("Không hiện được thông báo: %s", e)
+        if (lcfg.get("dau_ra") or {}).get("telegram", True) and tg.enabled:
+            try:
+                tg.send("\n".join(lines))
+            except Exception as e:
+                log.warning("Không gửi được Telegram: %s", e)
+        S.alert_id += 1
+        S.alerts.append({"id": S.alert_id, "ts": int(time.time() * 1000), "kind": "xac_nhan", "title": title,
+                         "body": " · ".join(body[:3]), "symbol": sig["res"]["sym"]})
+    signals.play_sound()
+
+
+def ls_job():
+    with S.lock:
+        if S.ls_busy:
+            return False
+        S.ls_busy = True
+        S.ls_msg = "Đang quét Long/Short…"
+    threading.Thread(target=_run_ls, daemon=True, name="longshort-nen").start()
+    return True
+
+
+def _run_ls():
+    def prog(m):
+        S.ls_msg = m
+    try:
+        out = ls_engine().scan(prog)
+        n = len(out.get("moi") or [])
+        S.ls_msg = f"Quét xong lúc {datetime.now():%H:%M:%S} · {len(out['rows'])} coin · {n} tín hiệu mới"
+    except Exception as e:
+        S.ls_msg = f"Lỗi: {e}"
+        log.exception("Quét Long/Short lỗi")
+    finally:
+        with S.lock:
+            S.ls_busy = False
+            S.ls_last = time.time()
+
+
+def ls_maybe_auto(cfg):
+    every = float((cfg.get("app") or {}).get("longshort_moi_phut", 15) or 0)
+    if every > 0 and time.time() - S.ls_last >= every * 60 - 30:
+        ls_job()
+
+
+def ls_result():
+    from longshort.engine import load_cfg, out_dir
+    f = os.path.join(out_dir(load_cfg()), "moi_nhat.json")
+    if not os.path.exists(f):
+        return "{}"
+    with open(f, encoding="utf-8") as fh:
+        return fh.read()
 
 
 Q6_BAR = """<div id="q6bar" style="position:sticky;top:0;z-index:9;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
@@ -693,6 +786,21 @@ class Handler(BaseHTTPRequestHandler):
                         "failed": S.failed, "stale": stale,
                         "auto": S.auto, "next_at": S.next_at if S.auto else None}
             return self._send(200, json.dumps(data, ensure_ascii=False, default=str))
+        if p == "/long-short":
+            from longshort.ui import PAGE
+            return self._send(200, PAGE, "text/html; charset=utf-8")
+        if p == "/api/longshort":
+            return self._send(200, ls_result())
+        if p == "/api/longshort/status":
+            return self._send(200, json.dumps({"busy": S.ls_busy, "message": S.ls_msg}, ensure_ascii=False))
+        if p == "/api/longshort/chart":
+            import urllib.parse
+            q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+            sym = (q.get("s") or [""])[0].upper()
+            eng = LS["engine"]
+            if not eng or sym not in eng.light:
+                return self._send(200, '{"error":"chưa có dữ liệu – hãy quét trước"}')
+            return self._send(200, json.dumps(eng.light[sym]))
         if p == "/6-tieu-chi":
             return self._send(200, q6_page(), "text/html; charset=utf-8")
         if p == "/api/quet6/status":
@@ -738,6 +846,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"started": job("review")}))
         if p == "/api/quet6":
             return self._send(200, json.dumps({"started": q6_job()}))
+        if p == "/api/longshort/scan":
+            return self._send(200, json.dumps({"started": ls_job()}))
+        if p == "/api/longshort/journal":
+            from longshort.store import Store as LSStore
+            try:
+                st = LSStore(LS_DB)
+                r = body.get("r")
+                st.journal(int(body["id"]), bool(body.get("taken")), None, float(r) if r not in (None, "") else None,
+                           str(body.get("notes") or "")[:500])
+                st.conn.close()
+                return self._send(200, '{"ok":true}')
+            except (KeyError, ValueError, TypeError) as e:
+                return self._send(200, json.dumps({"ok": False, "msg": str(e)}))
         if p == "/api/auto":
             with S.lock:
                 S.auto = bool(body.get("on"))
@@ -914,7 +1035,7 @@ def main():
     log.addHandler(StatusHandler())
     X = cfg.get("extras") or {}
     if X.get("enabled", True) and X.get("liquidations", True):
-        sc.LIQ = xs.LiquidationListener(X["liquidation_ws_url"])
+        sc.LIQ = xs.LiquidationListener(X["liquidation_ws_url"], keep_hours=26)   # 26h: chuỗi thanh lý theo giờ cho Long/Short
         sc.LIQ.start()
     app_cfg = cfg.get("app") or {}
     S.interval_min = cfg["watch"]["interval_min"]

@@ -16,6 +16,7 @@ app:
   ghim_tren_cung: true     # ghim bảng tín hiệu luôn nằm trên các cửa sổ khác (Windows)
   tu_an_ben_trai: true     # bảng tín hiệu tự ẩn ở mép TRÁI màn hình, chỉ trượt ra khi có tín hiệu mới / khi chuột chạm mép trái
   hien_tin_hieu_giay: 90   # có tín hiệu mới: hiện bảng trong 90 giây rồi tự ẩn lại
+  longshort_moi_phut: 15   # đang bật "Tự động": chạy bộ quyết định Long/Short (longshort/) mỗi 15 phút (0 = tắt)
   quet6_moi_phut: 15       # đang bật "Tự động": chạy thêm công cụ quét 6 tiêu chí (quet6/) mỗi 15 phút (0 = tắt)
 
 api:
