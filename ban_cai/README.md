@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.16.0
+# Bộ cài Binance Futures Scanner 1.17.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.16.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.16.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.17.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.17.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.0.apk**:
@@ -29,7 +29,16 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.16.0 (máy tính) / 1.2.0 (APK): **tín hiệu 6 tiêu chí chuẩn hơn và dễ vào lệnh hơn**.
+Mới trong 1.17.0: **bộ quyết định Long / Short / Đứng ngoài** theo tài liệu kiến trúc 7 tầng. Mở bằng nút **Long/Short** trên trang chính.
+- **5 module chấm điểm độc lập:** Bối cảnh BTC, Wyckoff (tự nhận diện SC/AR/ST/Spring/SOS/LPS), Phái sinh, Order flow, Coin tăng nóng.
+- **Bộ quyết định** có phủ quyết và đồng thuận đa khung. Vượt ngưỡng chỉ tạo thiết lập; tín hiệu chỉ phát khi có nến H1 kích hoạt.
+- **Hạng A/B/C:** A vào đủ, B vào nửa khối lượng, C chỉ theo dõi. Mỗi tín hiệu có thống kê nhóm cùng loại trong quá khứ và phần phản biện.
+- **Phiếu lệnh** gồm khối lượng, đòn bẩy và giá thanh lý.
+- **Trang chi tiết** có biểu đồ Wyckoff, OI, funding, CVD và cụm thanh lý.
+- **Nhật ký:** tự chạy thử trên giấy và tự giám sát. Cảnh báo máy tính và Telegram cho hạng A/B.
+- **Kiểm chứng 6 tháng trên 120 coin:** 372 tín hiệu, trung bình +0,23R/lệnh sau phí (trong mẫu +0,26R, ngoài mẫu +0,22R). Kết quả **chưa có ý nghĩa thống kê**, chưa nhóm nào đạt hạng A. Hãy chạy thử trên giấy 4–8 tuần trước khi dùng tiền thật.
+
+1.16.0 (máy tính) / 1.2.0 (APK): **tín hiệu 6 tiêu chí chuẩn hơn và dễ vào lệnh hơn**.
 - **Đã kiểm chứng 6 tháng dữ liệu của 120 coin.** Bộ 6 tiêu chí cho kết quả trung bình gần hoà vốn sau phí. Không bộ lọc nào giữ được hiệu quả khi kiểm tra trên dữ liệu mới, nên phần mềm không thêm bộ lọc "ảo".
 - **Kế hoạch lệnh mới**, chọn bằng kiểm chứng: SL rộng 1,5 lần, chốt 50% ở 1R rồi dời SL về hoà vốn, chốt nốt 50% ở 2R. Tỷ lệ thắng tăng từ khoảng 38% lên khoảng 50%, kết quả trung bình bằng hoặc tốt hơn cách cũ.
 - **Mỗi tín hiệu có trạng thái CÓ THỂ VÀO / BỎ QUA** (kèm lý do).
