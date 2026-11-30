@@ -121,6 +121,7 @@ class TestWyckoff(unittest.TestCase):
         cs.append(bar(len(cs), 91, 91.5, 86, 87, v=200))              # đóng dưới đáy spring
         st = wyckoff.detect(cs, 5.0, CFG["wyckoff"])
         self.assertEqual(st["pha"], "Thất bại")
+        self.assertEqual(wyckoff.score({"k4h": cs, "k1d": d1_series()}, CFG)["diem"], 0)   # thất bại: không cho điểm Long
 
     def test_no_run_no_structure(self):
         flat = [bar(i, 100, 101, 99, 100) for i in range(200)]
@@ -258,16 +259,19 @@ class TestDecision(unittest.TestCase):
                 return {"n": 80, "lo": 0.1}
         self.assertEqual(Dz.grade(res, True, Cal(), CFG)[0], "A")
         res2 = dict(res, phan_bien=["a", "b"])
-        self.assertEqual(Dz.grade(res2, True, Cal(), CFG)[3], "C")  # thiếu 1 điều kiện + hạ một hạng vì phản biện
+        self.assertEqual(Dz.grade(res2, True, Cal(), CFG)[3], "B")  # đủ điều kiện nhưng 2 phản biện: hạ đúng MỘT hạng
 
     def test_trigger_long(self):
         s = snap_base(30)
-        setup = {"bien": 99.0, "nen_quet": None}
+        setup = {"bien": 99.0, "nen_quet": None, "t": 0}
         s["k1h"][-3] = bar(27, 99.5, 99.6, 98.0, 98.5, step=3_600_000)      # quét xuống dưới biên 99
         s["k1h"][-1] = bar(29, 99.0, 100.2, 98.9, 100.0, step=3_600_000, buy=0.7)   # đóng lại trên biên, mua chủ động
         self.assertTrue(Dz.trigger(1, s, setup))
         s["k1h"][-1] = bar(29, 99.0, 100.2, 98.9, 100.0, step=3_600_000, buy=0.3)   # bán chủ động -> không kích hoạt
         self.assertFalse(Dz.trigger(1, s, setup))
+        s["k1h"][-1] = bar(29, 99.0, 100.2, 98.9, 100.0, step=3_600_000, buy=0.7)
+        self.assertFalse(Dz.trigger(1, s, dict(setup, t=30 * 3_600_000)))   # nến đóng TRƯỚC khi tạo thiết lập: không tính
+        self.assertFalse(Dz.trigger(1, s, dict(setup, nen_da_xet=29 * 3_600_000)))   # nến đã xét rồi: không xét lại
 
 
 class TestNoLookahead(unittest.TestCase):

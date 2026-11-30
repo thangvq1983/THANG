@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.17.0)
+### Tóm tắt tính năng (phiên bản 1.17.1)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -31,7 +31,7 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)** · **1.17 bộ quyết định Long/Short theo tài liệu kiến trúc 7 tầng (mục 13)**.
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)** · **1.17 bộ quyết định Long/Short theo tài liệu kiến trúc 7 tầng (mục 13)** · 1.17.1 kiểm tra toàn bộ, sửa 4 lỗi của bộ Long/Short (Wyckoff thất bại vẫn có điểm, tín hiệu lặp khi chạy trực tiếp, chạy thử trên giấy, phản biện phạt hai lần), chạy lại backtest.
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -734,10 +734,10 @@ Xây theo tài liệu **"Kiến trúc phần mềm quyết định Long/Short tr
 - Cảnh báo máy tính/điện thoại và Telegram cho hạng A/B.
 
 **Kiểm chứng 6 tháng (05–10/2026, 120 coin)**
-- Ngưỡng ±60 của tài liệu chỉ cho 1 tín hiệu.
-- Sau hiệu chỉnh walk-forward (±25): **372 tín hiệu, +0,23R/lệnh sau phí và funding**, dương ở cả trong mẫu (+0,26R) lẫn ngoài mẫu (+0,22R).
+- Ngưỡng ±60 của tài liệu không cho tín hiệu nào.
+- Sau hiệu chỉnh walk-forward (±25): **263 tín hiệu, +0,25R/lệnh sau phí và funding**, dương ở cả trong mẫu (+0,26R) lẫn ngoài mẫu (+0,25R).
 - **Chưa có ý nghĩa thống kê:** khoảng tin cậy chạm 0, lợi nhuận tập trung vào vài ngày, 2/6 tháng lỗ.
-- Không nhóm nào đạt hạng A.
+- Không có tín hiệu hạng A nào.
 - Chi tiết: `longshort/KET_QUA_BACKTEST.md`. Hướng dẫn: `longshort/README.md`.
 
 > ⚠ Không có phần mềm nào chọn đúng hướng một cách chắc chắn. Chưa dùng tiền thật cho tới khi chạy thử trên giấy đủ 4–8 tuần.

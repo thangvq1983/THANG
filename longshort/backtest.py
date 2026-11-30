@@ -127,6 +127,7 @@ def simulate(s, t, pl, max_h=72):
 def run_coin(s, ts):
     out = []
     setup = None
+    last_sig = {}            # hướng -> thời điểm tín hiệu gần nhất (không tạo lại thiết lập ngay, giống chạy trực tiếp)
     for t in ts:
         if not eligible(s, t):
             setup = None
@@ -146,7 +147,10 @@ def run_coin(s, ts):
                 if hard and any(x.startswith(("BTC", "ngược", "ba khung", "biến động", "thanh khoản")) for x in hard):
                     out.append({"loai": "huy", "t": t, "s": s, "huong": setup["huong"], "ly_do": hard[0]})
                     setup = None
-                elif not hard and Dz.trigger(setup["huong"], sn, setup):
+                    continue
+                fired = not hard and Dz.trigger(setup["huong"], sn, setup)
+                setup["nen_da_xet"] = sn["k1h"][-1]["t"]
+                if fired:
                     _, miss, _, g = Dz.grade(r2, True, None, CFG)    # hạng thô (trước hiệu chuẩn)
                     pl = dict(r2["ke_hoach"], vol24=sn["ticker"]["vol24"])
                     o = simulate(s, t, pl)
@@ -158,10 +162,12 @@ def run_coin(s, ts):
                     if o:
                         row.update(o)
                     out.append(row)
+                    last_sig[setup["huong"]] = t
                     setup = None
                 continue
         r = Dz.analyze(sn, bs, CFG, t, btc_mod=bmod, nguong=NGUONG)
-        if r["huong"] and r["ket_luan"] != "ĐỨNG NGOÀI":
+        cool = CFG["quyet_dinh"]["het_han_nen_h1"] * H
+        if r["huong"] and r["ket_luan"] != "ĐỨNG NGOÀI" and t - last_sig.get(r["huong"], -10 ** 15) >= cool:
             setup = Dz.new_setup(r, sn, CFG)
             out.append({"loai": "thiet_lap", "t": t, "s": s, "huong": r["huong"], "kieu": r["kieu"], "tong": r["tong"],
                         "che_do": r["che_do"]})

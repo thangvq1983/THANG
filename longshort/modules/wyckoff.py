@@ -164,7 +164,7 @@ def _score_of(st, cs, P, sign):
     for name, j, p in st["events"]:
         if name in key:
             last = (name, j, p)
-    if st["pha"] in ("A", "B") or last is None:
+    if st["pha"] in ("A", "B", "Thất bại") or last is None:   # vùng đã thất bại (đóng dưới đáy Spring): không cho điểm
         return 0, None
     name, j, _ = last
     base = D[key[name]] if sign > 0 else D[{"spring": "utad", "lps": "lpsy", "sos": "sow"}[key[name]]]

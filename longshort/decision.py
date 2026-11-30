@@ -240,6 +240,8 @@ def trigger(direction, snap, setup):
     oi = sorted(snap.get("oi") or [])
     oi_up = len(oi) >= 2 and oi[-1][1] > oi[-2][1]
     lq = snap.get("liq") or {}
+    if c["T"] <= setup.get("t", 0) or c["t"] == setup.get("nen_da_xet"):
+        return False          # chỉ nến H1 đóng SAU khi tạo thiết lập, và mỗi nến chỉ xét một lần
     if direction > 0:
         back = (lvl is not None and c["c"] > lvl and min(x["l"] for x in k1h[-6:]) < lvl) or \
                (sweep is not None and c["c"] > sweep)
@@ -284,8 +286,6 @@ def grade(res, triggered, calib=None, cfg=None):
         miss.append("ba khung chưa đồng thuận")
     if not triggered:
         miss.append("chưa có nến kích hoạt")
-    if len(res["phan_bien"]) >= 2:
-        miss.append("có phản biện mạnh")
     g = "A" if not miss else "B" if len(miss) == 1 else "C"
     if len(res["phan_bien"]) >= (cfg or {}).get("xep_hang", {}).get("phan_bien_ha_hang", 2):
         g = {"A": "B", "B": "C", "C": "C"}[g]

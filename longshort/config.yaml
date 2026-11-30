@@ -85,7 +85,7 @@ quyet_dinh:
   trong_so_thuong: {btc: 0.20, wyckoff: 0.30, phai_sinh: 0.25, order_flow: 0.25, coin_nong: 0.0}
   trong_so_nong:   {btc: 0.10, wyckoff: 0.20, phai_sinh: 0.25, order_flow: 0.15, coin_nong: 0.30}
   # Tài liệu đề xuất ±60 làm giá trị khởi điểm. Backtest 05–10/2026 (120 coin): ±60 chỉ ra 1 tín hiệu trong 6 tháng.
-  # Hiệu chỉnh walk-forward: chọn trên 05–07/2026 (±25 tốt nhất: +0.26R/lệnh, 92 lệnh), kiểm tra 08–10/2026: +0.22R (280 lệnh)
+  # Hiệu chỉnh walk-forward: chọn trên 05–07/2026 (±25: tổng R lớn nhất, +0.26R/lệnh, 75 lệnh), kiểm tra 08–10/2026: +0.25R (188 lệnh)
   # – dương nhưng khoảng tin cậy còn chạm 0 (xem longshort/KET_QUA_BACKTEST.md). Muốn chặt như tài liệu: đặt lại 60 / -60.
   nguong_long: 25
   nguong_short: -25

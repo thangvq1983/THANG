@@ -63,11 +63,18 @@ def paper_check(live, sig, cfg, now):
     d = json.loads(sig["data"] or "{}")
     pl = d.get("plan") or {}
     k15 = live.kc.get((sig["symbol"], "15m", False)) or []
-    fut = [k for k in k15 if k["t"] >= sig["ts"]]
+    if not k15 or k15[-1]["t"] < now - 2 * H:          # coin không còn trong lượt quét: tải riêng nến 15m
+        try:
+            k15 = live.klines(sig["symbol"], "15m", 700)
+        except Exception:
+            return None
+    fut = [k for k in k15 if sig["ts"] <= k["t"] < sig["ts"] + 72 * H]
     if not fut:
         return None
     sg = 1 if sig["direction"] > 0 else -1
     e, stop, tgt = fut[0]["o"], sig["stop"], sig["target"]
+    if (stop - e) * sg >= 0 or (tgt - e) * sg <= 0:   # giá mở cửa đã vượt stop / mục tiêu: lệnh không vào được
+        return "bo_qua", None
     risk = abs(e - stop) or 1e-12
     res = None
     for k in fut:
@@ -78,8 +85,8 @@ def paper_check(live, sig, cfg, now):
             res, xp = "muc_tieu", tgt
             break
     if res is None:
-        if now - sig["ts"] < 72 * H:
-            return None
+        if now - sig["ts"] < 72 * H or fut[-1]["t"] < sig["ts"] + 71 * H:
+            return None                                    # chưa đủ 72 giờ (hoặc chưa có đủ nến tới mốc 72 giờ)
         res, xp = "het_gio", fut[-1]["c"]
     cost = (pl.get("chi_phi_pct") or 2 * (R["phi_moi_chieu_pct"] + R["truot_gia_pct"])) / 100 * e / risk
     return res, sg * (xp - e) / risk - cost
@@ -126,12 +133,20 @@ class Engine:
         cfg = self.cfg
         t0 = time.time()
         store = Store(self.db_path)
+        try:
+            return self._scan(store, progress, t0)
+        finally:
+            store.conn.close()
+
+    def _scan(self, store, progress, t0):
+        cfg = self.cfg
         calib = calibrate.Calib.load()
         live = self.live
         syms, tick = live.universe()
         prem, fint = live.market()
         if progress:
             progress(f"Đang lấy dữ liệu {len(syms)} coin…")
+        live.spot_symbols()                                   # khởi tạo trước khi chạy song song
         btc = live.snapshot("BTCUSDT", tick, prem, fint)
         now = int(time.time() * 1000)
         bmod = btc_context.score(btc, cfg, now)
@@ -185,7 +200,10 @@ class Engine:
                             for x in hard):
                 store.set_status(st["id"], "BỊ PHỦ QUYẾT")
                 continue
-            if not hard and Dz.trigger(st["direction"], sn, data):
+            fired = not hard and Dz.trigger(st["direction"], sn, data)
+            data["nen_da_xet"] = sn["k1h"][-1]["t"]           # mỗi nến H1 chỉ xét kích hoạt một lần
+            store.set_data(st["id"], data)
+            if fired:
                 sn["depth"] = live.depth(sym)
                 r2["phan_bien"] = Dz.counter_args(st["direction"], sn, btc, r2["modules"], r2["cum_thanh_ly"],
                                                   r2["ke_hoach"], cfg)
@@ -196,8 +214,10 @@ class Engine:
                        "rong": calib.broad(st["direction"], raw)}
                 new_signals.append(sig)
         active = {s["symbol"] for s in store.active_setups()}
+        cool = cfg["quyet_dinh"]["het_han_nen_h1"] * H        # vừa có tín hiệu cùng hướng thì không tạo lại thiết lập ngay
         for sym, r in results.items():
-            if r["huong"] and r["ket_luan"] != "ĐỨNG NGOÀI" and sym not in active:
+            if r["huong"] and r["ket_luan"] != "ĐỨNG NGOÀI" and sym not in active \
+                    and not store.recent_signal(sym, r["huong"], now - cool):
                 store.add_setup(Dz.new_setup(r, snaps[sym], cfg))
         # ---- chạy thử trên giấy + tự giám sát
         for sig in store.open_paper():
@@ -228,7 +248,6 @@ class Engine:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, default=str)
         os.replace(tmp, os.path.join(d, "moi_nhat.json"))
-        store.conn.close()
         to_notify = [x for x in new_signals if x["hang"] in (cfg["dau_ra"].get("bao_hang") or ["A", "B"])]
         if to_notify and self.notify:
             try:

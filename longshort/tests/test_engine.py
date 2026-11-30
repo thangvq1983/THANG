@@ -68,7 +68,11 @@ class TestStoreAndPaper(unittest.TestCase):
         self.assertEqual(engine.paper_check(live, sig, CFG, t0 + H)[0], "stop")
         live = FakeLive([k(t0, 100, 101, 99, 100)])
         self.assertIsNone(engine.paper_check(live, sig, CFG, t0 + H))          # còn mở
-        self.assertEqual(engine.paper_check(live, sig, CFG, t0 + 73 * H)[0], "het_gio")
+        flat = [k(t0 + i * 900_000, 100, 101, 99, 100) for i in range(100 * 4)] + [k(t0 + 400 * 900_000, 100, 120, 99, 118)]
+        res_, R = engine.paper_check(FakeLive(flat), sig, CFG, t0 + 101 * H)
+        self.assertEqual(res_, "het_gio")                                     # chạm mục tiêu sau 100 giờ: không tính
+        self.assertLess(abs(R), 0.1)
+        self.assertEqual(engine.paper_check(FakeLive([k(t0, 94, 95, 93, 94)]), sig, CFG, t0 + H), ("bo_qua", None))
         self.assertTrue(sid)
 
     def test_self_monitor(self):

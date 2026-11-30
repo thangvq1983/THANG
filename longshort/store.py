@@ -45,6 +45,14 @@ class Store:
         self.conn.commit()
         return cur.lastrowid
 
+    def set_data(self, sid, data):
+        self.conn.execute("UPDATE setups SET data=? WHERE id=?", (json.dumps(data, ensure_ascii=False), sid))
+        self.conn.commit()
+
+    def recent_signal(self, sym, direction, since_ms):
+        return self.conn.execute("SELECT COUNT(*) FROM signals WHERE symbol=? AND direction=? AND ts>=?",
+                                 (sym, direction, since_ms)).fetchone()[0] > 0
+
     def set_status(self, sid, status):
         self.conn.execute("UPDATE setups SET status=? WHERE id=?", (status, sid))
         self.conn.commit()

@@ -82,8 +82,9 @@ class DuLieu:
         for attempt in range(1, self.retries + 1):
             self._cho_weight(weight)
             time.sleep(self.pause)
+            cur_idx = self.url_idx
             try:
-                r = self.s.get(self.base + path, params=params, timeout=self.timeout)
+                r = self.s.get(self.urls[cur_idx] + path, params=params, timeout=self.timeout)
                 self.so_request += 1
             except requests.RequestException as e:
                 last = e
@@ -98,10 +99,14 @@ class DuLieu:
                 if ttl:
                     self.cache[key] = (time.time(), data)
                 return data
-            if r.status_code == 451 and self.url_idx + 1 < len(self.urls):
-                self.url_idx += 1
-                log.warning("Địa chỉ API bị chặn theo khu vực (HTTP 451) – chuyển sang %s", self.base)
-                continue
+            if r.status_code == 451:
+                with self.lock:       # nhiều luồng có thể cùng gặp 451: chỉ chuyển một lần
+                    if self.url_idx == cur_idx and cur_idx + 1 < len(self.urls):
+                        self.url_idx += 1
+                        log.warning("Địa chỉ API bị chặn theo khu vực (HTTP 451) – chuyển sang %s", self.base)
+                    switched = self.url_idx != cur_idx
+                if switched:
+                    continue
             if r.status_code in (429, 418):
                 try:
                     ra = int(r.headers.get("Retry-After", "60"))

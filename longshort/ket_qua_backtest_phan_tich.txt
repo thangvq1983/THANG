@@ -1,82 +1,82 @@
-PHỄU (cả kỳ): {'phu_quyet': 18053, 'thiet_lap': 643, 'tin_hieu': 372, 'het_han': 227, 'huy': 32}
+PHỄU (cả kỳ): {'phu_quyet': 15783, 'thiet_lap': 475, 'tin_hieu': 263, 'het_han': 183, 'huy': 23}
 
 Lý do phủ quyết hay gặp nhất (lần vượt ngưỡng bị chặn, tính theo giờ):
-    8216  R
-    2881  biến động cực đoan
-    2587  ngược xu hướng D1
-    2112  không xác định được điểm sai / mục tiêu
-    1728  chưa đồng thuận
-     529  ba khung mâu thuẫn
+    7267  R
+    2678  biến động cực đoan
+    2018  không xác định được điểm sai / mục tiêu
+    1599  chưa đồng thuận
+    1597  ngược xu hướng D1
+     460  ba khung mâu thuẫn
 
-Tín hiệu có kết quả: 372
+Tín hiệu có kết quả: 263
   TẤT CẢ tín hiệu (ngưỡng thử 25)
-     cả kỳ      n= 372 · thắng  35% · TB +0.227R · tổng   +84.6R · KTC95 [-0.03; +0.49]
-     trong mẫu  n=  92 · thắng  37% · TB +0.262R · tổng   +24.1R · KTC95 [-0.11; +0.63]
-     ngoài mẫu  n= 280 · thắng  35% · TB +0.216R · tổng   +60.5R · KTC95 [-0.11; +0.54]
+     cả kỳ      n= 263 · thắng  37% · TB +0.250R · tổng   +65.7R · KTC95 [-0.06; +0.56]
+     trong mẫu  n=  75 · thắng  37% · TB +0.258R · tổng   +19.3R · KTC95 [-0.16; +0.68]
+     ngoài mẫu  n= 188 · thắng  36% · TB +0.246R · tổng   +46.3R · KTC95 [-0.16; +0.65]
 
 Theo ngưỡng |tổng điểm| lúc tạo thiết lập:
   |tổng| >= 25
-     cả kỳ      n= 372 · thắng  35% · TB +0.227R · tổng   +84.6R · KTC95 [-0.03; +0.49]
-     trong mẫu  n=  92 · thắng  37% · TB +0.262R · tổng   +24.1R · KTC95 [-0.11; +0.63]
-     ngoài mẫu  n= 280 · thắng  35% · TB +0.216R · tổng   +60.5R · KTC95 [-0.11; +0.54]
+     cả kỳ      n= 263 · thắng  37% · TB +0.250R · tổng   +65.7R · KTC95 [-0.06; +0.56]
+     trong mẫu  n=  75 · thắng  37% · TB +0.258R · tổng   +19.3R · KTC95 [-0.16; +0.68]
+     ngoài mẫu  n= 188 · thắng  36% · TB +0.246R · tổng   +46.3R · KTC95 [-0.16; +0.65]
   |tổng| >= 30
-     cả kỳ      n= 226 · thắng  36% · TB +0.190R · tổng   +42.9R · KTC95 [-0.11; +0.49]
-     trong mẫu  n=  41 · thắng  37% · TB +0.252R · tổng   +10.3R · KTC95 [-0.35; +0.85]
-     ngoài mẫu  n= 185 · thắng  36% · TB +0.176R · tổng   +32.6R · KTC95 [-0.16; +0.52]
+     cả kỳ      n= 142 · thắng  37% · TB +0.142R · tổng   +20.2R · KTC95 [-0.17; +0.46]
+     trong mẫu  n=  32 · thắng  38% · TB +0.302R · tổng    +9.7R · KTC95 [-0.39; +1.00]
+     ngoài mẫu  n= 110 · thắng  37% · TB +0.095R · tổng   +10.5R · KTC95 [-0.26; +0.45]
   |tổng| >= 35
-     cả kỳ      n=  91 · thắng  36% · TB -0.040R · tổng    -3.6R · KTC95 [-0.32; +0.24]
-     trong mẫu  n=  12 · thắng  25% · TB -0.121R · tổng    -1.5R · KTC95 [-1.08; +0.84]
-     ngoài mẫu  n=  79 · thắng  38% · TB -0.028R · tổng    -2.2R · KTC95 [-0.32; +0.27]
+     cả kỳ      n=  50 · thắng  40% · TB +0.159R · tổng    +7.9R · KTC95 [-0.27; +0.59]
+     trong mẫu  n=   9 · thắng  33% · TB +0.183R · tổng    +1.6R · KTC95 [-1.03; +1.40]
+     ngoài mẫu  n=  41 · thắng  41% · TB +0.153R · tổng    +6.3R · KTC95 [-0.30; +0.61]
   |tổng| >= 40
-     cả kỳ      n=  49 · thắng  35% · TB +0.021R · tổng    +1.0R · KTC95 [-0.39; +0.43]
-     trong mẫu  n=   5 · thắng  20% · TB +0.109R · tổng    +0.5R · KTC95 [-1.60; +1.82]
-     ngoài mẫu  n=  44 · thắng  36% · TB +0.011R · tổng    +0.5R · KTC95 [-0.40; +0.42]
+     cả kỳ      n=  27 · thắng  41% · TB +0.236R · tổng    +6.4R · KTC95 [-0.38; +0.86]
+     trong mẫu  n=   4 · thắng  25% · TB +0.399R · tổng    +1.6R · KTC95 [-1.64; +2.44]
+     ngoài mẫu  n=  23 · thắng  43% · TB +0.208R · tổng    +4.8R · KTC95 [-0.43; +0.84]
   |tổng| >= 50
-     cả kỳ      n=   2 · thắng  50% · TB +1.244R · tổng    +2.5R · KTC95 [-0.77; +3.26]
+     cả kỳ      n=   1 · thắng 100% · TB +2.697R · tổng    +2.7R
      trong mẫu  (không có mẫu)
-     ngoài mẫu  n=   2 · thắng  50% · TB +1.244R · tổng    +2.5R · KTC95 [-0.77; +3.26]
+     ngoài mẫu  n=   1 · thắng 100% · TB +2.697R · tổng    +2.7R
   |tổng| >= 60
-     cả kỳ      n=   1 · thắng   0% · TB -0.209R · tổng    -0.2R
+     cả kỳ      (không có mẫu)
      trong mẫu  (không có mẫu)
-     ngoài mẫu  n=   1 · thắng   0% · TB -0.209R · tổng    -0.2R
+     ngoài mẫu  (không có mẫu)
 
 Theo hướng:
   LONG
-     cả kỳ      n= 311 · thắng  35% · TB +0.231R · tổng   +71.8R · KTC95 [-0.07; +0.53]
-     trong mẫu  n=  36 · thắng  44% · TB +0.590R · tổng   +21.3R · KTC95 [+0.00; +1.18]
-     ngoài mẫu  n= 275 · thắng  34% · TB +0.184R · tổng   +50.5R · KTC95 [-0.15; +0.51]
+     cả kỳ      n= 210 · thắng  36% · TB +0.247R · tổng   +51.9R · KTC95 [-0.12; +0.62]
+     trong mẫu  n=  28 · thắng  46% · TB +0.655R · tổng   +18.3R · KTC95 [-0.04; +1.35]
+     ngoài mẫu  n= 182 · thắng  34% · TB +0.185R · tổng   +33.6R · KTC95 [-0.23; +0.60]
   SHORT
-     cả kỳ      n=  61 · thắng  38% · TB +0.210R · tổng   +12.8R · KTC95 [-0.25; +0.67]
-     trong mẫu  n=  56 · thắng  32% · TB +0.051R · tổng    +2.9R · KTC95 [-0.42; +0.52]
-     ngoài mẫu  n=   5 · thắng 100% · TB +1.984R · tổng    +9.9R · KTC95 [+1.00; +2.97]
+     cả kỳ      n=  53 · thắng  40% · TB +0.259R · tổng   +13.7R · KTC95 [-0.24; +0.76]
+     trong mẫu  n=  47 · thắng  32% · TB +0.021R · tổng    +1.0R · KTC95 [-0.50; +0.54]
+     ngoài mẫu  n=   6 · thắng 100% · TB +2.122R · tổng   +12.7R · KTC95 [+1.26; +2.98]
 
 Theo hạng (thô, trước hiệu chuẩn):
   Hạng A
-     cả kỳ      n=   3 · thắng  33% · TB -0.540R · tổng    -1.6R · KTC95 [-1.36; +0.28]
+     cả kỳ      (không có mẫu)
      trong mẫu  (không có mẫu)
-     ngoài mẫu  n=   3 · thắng  33% · TB -0.540R · tổng    -1.6R · KTC95 [-1.36; +0.28]
+     ngoài mẫu  (không có mẫu)
   Hạng B
-     cả kỳ      n=  39 · thắng  33% · TB -0.004R · tổng    -0.2R · KTC95 [-0.47; +0.46]
-     trong mẫu  n=   7 · thắng  29% · TB +0.108R · tổng    +0.8R · KTC95 [-0.87; +1.09]
-     ngoài mẫu  n=  32 · thắng  34% · TB -0.029R · tổng    -0.9R · KTC95 [-0.55; +0.49]
+     cả kỳ      n=  20 · thắng  40% · TB +0.178R · tổng    +3.6R · KTC95 [-0.49; +0.85]
+     trong mẫu  n=   5 · thắng  20% · TB -0.072R · tổng    -0.4R · KTC95 [-1.08; +0.94]
+     ngoài mẫu  n=  15 · thắng  47% · TB +0.262R · tổng    +3.9R · KTC95 [-0.56; +1.08]
   Hạng C
-     cả kỳ      n= 330 · thắng  36% · TB +0.262R · tổng   +86.3R · KTC95 [-0.03; +0.55]
-     trong mẫu  n=  85 · thắng  38% · TB +0.275R · tổng   +23.4R · KTC95 [-0.12; +0.67]
-     ngoài mẫu  n= 245 · thắng  35% · TB +0.257R · tổng   +63.0R · KTC95 [-0.11; +0.62]
+     cả kỳ      n= 243 · thắng  36% · TB +0.256R · tổng   +62.1R · KTC95 [-0.08; +0.59]
+     trong mẫu  n=  70 · thắng  39% · TB +0.281R · tổng   +19.7R · KTC95 [-0.16; +0.73]
+     ngoài mẫu  n= 173 · thắng  35% · TB +0.245R · tổng   +42.4R · KTC95 [-0.19; +0.68]
 
 Theo kiểu thiết lập:
   khac
-     cả kỳ      n= 197 · thắng  29% · TB +0.023R · tổng    +4.5R · KTC95 [-0.34; +0.38]
-     trong mẫu  n=  45 · thắng  24% · TB -0.142R · tổng    -6.4R · KTC95 [-0.56; +0.28]
-     ngoài mẫu  n= 152 · thắng  31% · TB +0.071R · tổng   +10.9R · KTC95 [-0.38; +0.52]
+     cả kỳ      n= 122 · thắng  33% · TB +0.161R · tổng   +19.6R · KTC95 [-0.38; +0.70]
+     trong mẫu  n=  33 · thắng  27% · TB -0.118R · tổng    -3.9R · KTC95 [-0.61; +0.37]
+     ngoài mẫu  n=  89 · thắng  35% · TB +0.264R · tổng   +23.5R · KTC95 [-0.45; +0.98]
   pha_B
-     cả kỳ      n= 146 · thắng  38% · TB +0.142R · tổng   +20.7R · KTC95 [-0.15; +0.43]
-     trong mẫu  n=  47 · thắng  49% · TB +0.649R · tổng   +30.5R · KTC95 [+0.06; +1.23]
-     ngoài mẫu  n=  99 · thắng  32% · TB -0.099R · tổng    -9.8R · KTC95 [-0.42; +0.22]
+     cả kỳ      n= 121 · thắng  36% · TB +0.172R · tổng   +20.8R · KTC95 [-0.17; +0.51]
+     trong mẫu  n=  42 · thắng  45% · TB +0.553R · tổng   +23.2R · KTC95 [-0.08; +1.18]
+     ngoài mẫu  n=  79 · thắng  32% · TB -0.030R · tổng    -2.4R · KTC95 [-0.42; +0.36]
   Spring
-     cả kỳ      n=  28 · thắng  68% · TB +2.158R · tổng   +60.4R · KTC95 [+0.49; +3.82]
+     cả kỳ      n=  19 · thắng  63% · TB +1.380R · tổng   +26.2R · KTC95 [+0.04; +2.72]
      trong mẫu  (không có mẫu)
-     ngoài mẫu  n=  28 · thắng  68% · TB +2.158R · tổng   +60.4R · KTC95 [+0.49; +3.82]
+     ngoài mẫu  n=  19 · thắng  63% · TB +1.380R · tổng   +26.2R · KTC95 [+0.04; +2.72]
   Đáy cao dần
      cả kỳ      n=   1 · thắng   0% · TB -1.016R · tổng    -1.0R
      trong mẫu  (không có mẫu)
@@ -84,21 +84,21 @@ Theo kiểu thiết lập:
 
 Theo chế độ thị trường:
   khong_ro
-     cả kỳ      n= 187 · thắng  33% · TB +0.106R · tổng   +19.9R · KTC95 [-0.28; +0.49]
-     trong mẫu  n=  51 · thắng  37% · TB +0.110R · tổng    +5.6R · KTC95 [-0.34; +0.56]
-     ngoài mẫu  n= 136 · thắng  32% · TB +0.105R · tổng   +14.2R · KTC95 [-0.40; +0.61]
+     cả kỳ      n= 144 · thắng  35% · TB +0.174R · tổng   +25.0R · KTC95 [-0.30; +0.65]
+     trong mẫu  n=  44 · thắng  41% · TB +0.177R · tổng    +7.8R · KTC95 [-0.32; +0.67]
+     ngoài mẫu  n= 100 · thắng  32% · TB +0.172R · tổng   +17.2R · KTC95 [-0.47; +0.82]
   di_ngang
-     cả kỳ      n= 109 · thắng  39% · TB +0.331R · tổng   +36.0R · KTC95 [-0.15; +0.81]
-     trong mẫu  n=  23 · thắng  48% · TB +0.686R · tổng   +15.8R · KTC95 [-0.07; +1.44]
-     ngoài mẫu  n=  86 · thắng  36% · TB +0.236R · tổng   +20.3R · KTC95 [-0.34; +0.81]
-  xu_huong_tang
-     cả kỳ      n=  39 · thắng  23% · TB -0.168R · tổng    -6.5R · KTC95 [-0.68; +0.34]
-     trong mẫu  n=  10 · thắng  20% · TB +0.267R · tổng    +2.7R · KTC95 [-1.27; +1.80]
-     ngoài mẫu  n=  29 · thắng  24% · TB -0.318R · tổng    -9.2R · KTC95 [-0.74; +0.11]
+     cả kỳ      n=  69 · thắng  35% · TB +0.027R · tổng    +1.8R · KTC95 [-0.35; +0.40]
+     trong mẫu  n=  16 · thắng  44% · TB +0.541R · tổng    +8.7R · KTC95 [-0.38; +1.46]
+     ngoài mẫu  n=  53 · thắng  32% · TB -0.129R · tổng    -6.8R · KTC95 [-0.52; +0.27]
   xu_huong_giam
-     cả kỳ      n=  37 · thắng  51% · TB +0.951R · tổng   +35.2R · KTC95 [+0.08; +1.82]
-     trong mẫu  n=   8 · thắng  25% · TB +0.006R · tổng    +0.0R · KTC95 [-1.07; +1.08]
-     ngoài mẫu  n=  29 · thắng  59% · TB +1.212R · tổng   +35.2R · KTC95 [+0.16; +2.26]
+     cả kỳ      n=  28 · thắng  57% · TB +1.268R · tổng   +35.5R · KTC95 [+0.19; +2.34]
+     trong mẫu  n=   6 · thắng  17% · TB -0.133R · tổng    -0.8R · KTC95 [-1.53; +1.26]
+     ngoài mẫu  n=  22 · thắng  68% · TB +1.650R · tổng   +36.3R · KTC95 [+0.38; +2.92]
+  xu_huong_tang
+     cả kỳ      n=  22 · thắng  27% · TB +0.150R · tổng    +3.3R · KTC95 [-0.70; +1.01]
+     trong mẫu  n=   9 · thắng  22% · TB +0.410R · tổng    +3.7R · KTC95 [-1.27; +2.09]
+     ngoài mẫu  n=  13 · thắng  31% · TB -0.029R · tổng    -0.4R · KTC95 [-0.88; +0.82]
 
-Kết quả thoát lệnh: {'het_gio': 119, 'muc_tieu': 40, 'stop': 213}
-Giữ lệnh trung bình 38.1 giờ; chờ kích hoạt TB 2.3 giờ
+Kết quả thoát lệnh: {'het_gio': 82, 'muc_tieu': 29, 'stop': 152}
+Giữ lệnh trung bình 37.7 giờ; chờ kích hoạt TB 2.3 giờ
