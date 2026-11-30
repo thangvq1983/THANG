@@ -59,7 +59,10 @@ def flat(r, scan_time, cfg):
             "rui_ro_usdt": p.get("rui_ro_usdt"), "tieu_chi_dat": "; ".join(met(s)),
             "xu_huong_1d": a["xu_huong_1d"], "xu_huong_4h": a["xu_huong_4h"], "ho_tro": a["ho_tro"], "khang_cu": a["khang_cu"],
             "long_short_tk": a.get("ls_ratio"), "taker_mua_ban": a.get("taker_ratio"), "vol_1h_x_tb20": a["vol_x_1h"],
-            "volume_24h_usdt": a["volume24h"], "canh_bao": "; ".join(r["canh_bao"])}
+            "volume_24h_usdt": a["volume24h"], "canh_bao": "; ".join(r["canh_bao"]),
+            "trang_thai": r.get("trang_thai"), "ly_do_bo_qua": "; ".join(r.get("bo_qua") or []),
+            "don_bay_goi_y": (r.get("ve") or {}).get("don_bay"), "ky_quy_usdt": (r.get("ve") or {}).get("ky_quy"),
+            "phieu_lenh": " | ".join((r.get("ve") or {}).get("dong") or [])}
 
 
 def terminal(rows, btc, hot, scan_time, cfg, stats=None, console=None):
@@ -74,27 +77,38 @@ def terminal(rows, btc, hot, scan_time, cfg, stats=None, console=None):
     v = cfg["von"]
     t = Table(box=box.SIMPLE_HEAVY, show_lines=False, header_style="bold cyan", pad_edge=False,
               title=f"Coin từ {cfg['cham_diem']['diem_toi_thieu']}/6 điểm (vốn {v['von_usdt']:,} USDT, rủi ro {v['rui_ro_moi_lenh_pct']}%/lệnh)")
-    for c, j in (("Coin", "left"), ("Hướng", "left"), ("Điểm", "center"), ("Giá", "right"), ("%24h", "right"),
-                 ("Funding/8h", "right"), ("ΔOI 24h", "right"), ("RSI 1h/4h", "center"), ("Vùng vào", "right"),
-                 ("SL", "right"), ("TP1", "right"), ("TP2", "right"), ("R:R", "right"), ("KL lệnh", "right"),
-                 ("Tiêu chí đạt", "left")):
+    for c, j in (("Coin", "left"), ("Hướng", "left"), ("Điểm", "center"), ("Trạng thái", "left"), ("Giá", "right"),
+                 ("%24h", "right"), ("Funding/8h", "right"), ("ΔOI 24h", "right"), ("RSI 1h/4h", "center"),
+                 ("Vùng vào", "right"), ("SL", "right"), ("TP1 (1R)", "right"), ("TP2 (2R)", "right"), ("Đòn bẩy", "right"),
+                 ("KL lệnh", "right"), ("Tiêu chí đạt", "left")):
         t.add_column(c, justify=j, no_wrap=c not in ("Tiêu chí đạt",))
     for r in rows:
         a, s, p = r["a"], r["s"], r["s"]["ke_hoach"] or {}
         col = "green" if r["huong"] == "LONG" else "red"
         z = p.get("vung_vao")
         zs = f"{fp(z[0])}–{fp(z[1])}" if z else "–"
-        crit = met_short(s) + ((" ⚠ " + "; ".join(r["canh_bao"])) if r["canh_bao"] else "")
-        t.add_row(a["coin"].replace("USDT", ""), f"[{col}]{r['huong']}[/]", f"[bold]{r['diem']}/6[/]", fp(a["gia"]),
+        notes = r.get("bo_qua", []) + r["canh_bao"]
+        crit = met_short(s) + ((" ⚠ " + "; ".join(notes)) if notes else "")
+        ok = r.get("trang_thai") == "CÓ THỂ VÀO"
+        ve = r.get("ve") or {}
+        t.add_row(a["coin"].replace("USDT", ""), f"[{col}]{r['huong']}[/]", f"[bold]{r['diem']}/6[/]",
+                  "[bold green]CÓ THỂ VÀO[/]" if ok else "[dim]BỎ QUA[/]", fp(a["gia"]),
                   fpc(a["pct24"], 1), fpc(a["funding"], 4), fpc(a["oi24"], 1), f"{fn(a['rsi1h'], 0)}/{fn(a['rsi4h'], 0)}",
-                  zs, fp(p.get("sl")), fp(p.get("tp1")), fp(p.get("tp2")), fn(p.get("rr"), 2),
+                  zs, fp(p.get("sl")), fp(p.get("tp1")), fp(p.get("tp2")), f"{ve['don_bay']}x" if ve else "–",
                   f"{fq(p.get('kl_coin'))} ({fq(p.get('kl_usdt'))}$)" if p else "–", crit)
     if rows:
         con.print(t)
     else:
         con.print(f"[yellow]Không có coin nào đạt từ {cfg['cham_diem']['diem_toi_thieu']}/6 điểm ở lượt quét này.[/]")
     con.print("[dim]Tiêu chí: XH = thuận xu hướng 1d/4h · S/R = giá trong 1 ATR quanh kháng cự/hỗ trợ · OI = OI xác nhận"
-              " · FR = funding · BOS/PK = phá cấu trúc hoặc phân kỳ RSI 1h · RR = R:R ≥ 2. KL lệnh = (vốn × %rủi ro) / khoảng cách SL.[/]")
+              " · FR = funding · BOS/PK = phá cấu trúc hoặc phân kỳ RSI 1h · RR = khoảng tới mức cản ≥ 2R. KL lệnh = (vốn × %rủi ro) / khoảng cách SL.[/]")
+    vao = [r for r in rows if r.get("trang_thai") == "CÓ THỂ VÀO" and r.get("ve")]
+    if vao:
+        con.print(f"\n[bold]PHIẾU LỆNH – {min(len(vao), 5)} tín hiệu đầu (CÓ THỂ VÀO)[/]")
+        for r in vao[:5]:
+            con.print(f"[bold {'green' if r['huong'] == 'LONG' else 'red'}]▶ {r['a']['coin']} {r['huong']} {r['diem']}/6[/]")
+            for ln in r["ve"]["dong"]:
+                con.print("   " + ln)
     if hot:
         h = Table(box=box.SIMPLE, header_style="bold magenta", title="Coin tăng nóng > "
                   f"{cfg['coin_tang_nong']['tang_24h_pct']}%/24h – có nên SHORT?")
@@ -141,14 +155,22 @@ def html_page(rows, btc, hot, scan_time, cfg, stats=None):
         cls = "l" if r["huong"] == "LONG" else "s"
         chips = "".join(f'<span class="c{" ok" if ok else ""}" title="{e(TIEU_CHI[i])}">{e(NGAN[i])}</span>'
                         for i, ok in s["tieu_chi"].items())
-        warn = "".join(f'<div class="w">⚠ {e(x)}</div>' for x in r["canh_bao"])
+        warn = "".join(f'<div class="w b">⛔ {e(x)}</div>' for x in r.get("bo_qua", [])) + \
+            "".join(f'<div class="w">⚠ {e(x)}</div>' for x in r["canh_bao"])
+        ok = r.get("trang_thai") == "CÓ THỂ VÀO"
+        ve = r.get("ve") or {}
+        ticket_html = ""
+        if ve and ok:
+            txt = "\n".join(ve["dong"])
+            ticket_html = (f'<details class="tk"><summary>📋 Phiếu lệnh (đòn bẩy {ve["don_bay"]}x)</summary><pre>{e(txt)}</pre>'
+                           f'<button class="cp" data-t="{e(txt)}">Sao chép</button></details>')
         trs.append(
             f'<tr><td><b>{e(a["coin"].replace("USDT", ""))}</b></td><td class="{cls}">{r["huong"]}</td>'
-            f'<td class="d">{r["diem"]}/6</td><td>{fp(a["gia"])}</td><td class="{"up" if (a["pct24"] or 0) >= 0 else "dn"}">{fpc(a["pct24"], 1)}</td>'
+            f'<td class="d">{r["diem"]}/6</td><td><span class="st {"ok" if ok else "no"}">{"CÓ THỂ VÀO" if ok else "BỎ QUA"}</span></td><td>{fp(a["gia"])}</td><td class="{"up" if (a["pct24"] or 0) >= 0 else "dn"}">{fpc(a["pct24"], 1)}</td>'
             f'<td>{fpc(a["funding"], 4)}</td><td>{fpc(a["oi24"], 1)}</td><td>{fn(a["rsi1h"], 0)} / {fn(a["rsi4h"], 0)}</td>'
             f'<td>{(fp(z[0]) + " – " + fp(z[1])) if z else "–"}</td><td class="s">{fp(p.get("sl"))}</td>'
-            f'<td class="l">{fp(p.get("tp1"))}</td><td class="l">{fp(p.get("tp2"))}</td><td>{fn(p.get("rr"), 2)}</td>'
-            f'<td>{fq(p.get("kl_coin"))}<br><small>≈ {fq(p.get("kl_usdt"))} USDT</small></td><td>{chips}{warn}</td></tr>')
+            f'<td class="l">{fp(p.get("tp1"))}</td><td class="l">{fp(p.get("tp2"))}</td><td>{(str(ve["don_bay"]) + "x") if ve else "–"}</td>'
+            f'<td>{fq(p.get("kl_coin"))}<br><small>≈ {fq(p.get("kl_usdt"))} USDT</small></td><td>{chips}{warn}{ticket_html}</td></tr>')
     hrows = "".join(
         f'<tr><td><b>{e(a["coin"].replace("USDT", ""))}</b></td><td>{fpc(a["pct24"], 1)}</td><td>{fpc(a["funding"], 4)}</td>'
         f'<td>{fpc(a["oi4"], 1)}</td><td>{fpc(a["oi24"], 1)}</td><td class="h{["NGUY HIỂM - KHÔNG SHORT", "THEO DÕI", "ĐỦ ĐIỀU KIỆN"].index(x["nhan"])}">'
@@ -166,12 +188,17 @@ td:first-child,th:first-child,td:last-child,th:last-child{{text-align:left}} td:
 .l{{color:var(--g)}} .s{{color:var(--r)}} .up{{color:var(--g)}} .dn{{color:var(--r)}} .d{{font-weight:700;text-align:center}}
 .c{{display:inline-block;border:1px solid var(--line);color:var(--mut);border-radius:4px;padding:0 5px;margin:1px;font-size:12px}} .c.ok{{background:#1d3b2a;color:var(--g);border-color:#2d6b48}}
 .w{{color:var(--y);font-size:12px;margin-top:3px}} h2{{font-size:16px;margin:22px 0 8px}} .h0{{color:var(--r);font-weight:700}} .h1{{color:var(--y);font-weight:700}} .h2{{color:var(--g);font-weight:700}}
-.hot td,.hot th{{text-align:left}} .note{{color:var(--mut)}} .disc{{margin-top:22px;padding:12px;border:1px solid #6b2d2d;background:#2a1515;border-radius:8px;color:#ffb3b3;font-weight:600}}
+.hot td,.hot th{{text-align:left}} .st{{font-weight:700;font-size:12px;padding:2px 7px;border-radius:6px}} .st.ok{{background:#1d3b2a;color:var(--g)}} .st.no{{background:#262c33;color:var(--mut)}}
+.tk{{margin-top:6px}} .tk summary{{cursor:pointer;color:#7fb3ff}} .tk pre{{white-space:pre-wrap;background:#0b1015;border:1px solid var(--line);border-radius:6px;padding:8px;font:13px/1.6 system-ui,Segoe UI,Roboto,sans-serif;margin:6px 0}}
+.w.b{{color:#ff9b9b}} .cp{{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer}} .note{{color:var(--mut)}} .disc{{margin-top:22px;padding:12px;border:1px solid #6b2d2d;background:#2a1515;border-radius:8px;color:#ffb3b3;font-weight:600}}
 </style></head><body>
 <h1>Quét 6 tiêu chí – Binance USDⓈ-M Futures</h1><div class="mut">Thời điểm quét: {e(scan_time)} · {e(stats or "")}</div>
 <div class="btc"><b>{e(btc_line(btc))}</b></div>
 <div class="mut">Chỉ hiện coin từ {cfg["cham_diem"]["diem_toi_thieu"]}/6 điểm · vốn {v["von_usdt"]:,} USDT · rủi ro {v["rui_ro_moi_lenh_pct"]}%/lệnh · khối lượng = (vốn × %rủi ro) / khoảng cách SL</div>
-<div class="wrap">{('<table><thead><tr><th>Coin</th><th>Hướng</th><th>Điểm</th><th>Giá</th><th>%24h</th><th>Funding/8h</th><th>ΔOI 24h</th><th>RSI 1h/4h</th><th>Vùng vào</th><th>SL</th><th>TP1</th><th>TP2</th><th>R:R</th><th>Khối lượng</th><th>Tiêu chí</th></tr></thead><tbody>' + "".join(trs) + '</tbody></table>') if trs else empty}</div>
-<p class="mut">XH = thuận xu hướng 1d/4h · S/R = giá trong 1 ATR quanh kháng cự/hỗ trợ · OI = OI xác nhận · FR = funding · BOS/PK = phá cấu trúc hoặc phân kỳ RSI 1h · RR = R:R ≥ 2 (ô xanh = đạt)</p>
+<div class="wrap">{('<table><thead><tr><th>Coin</th><th>Hướng</th><th>Điểm</th><th>Trạng thái</th><th>Giá</th><th>%24h</th><th>Funding/8h</th><th>ΔOI 24h</th><th>RSI 1h/4h</th><th>Vùng vào</th><th>SL</th><th>TP1 (1R)</th><th>TP2 (2R)</th><th>Đòn bẩy</th><th>Khối lượng</th><th>Tiêu chí</th></tr></thead><tbody>' + "".join(trs) + '</tbody></table>') if trs else empty}</div>
+<p class="mut">XH = thuận xu hướng 1d/4h · S/R = giá trong 1 ATR quanh kháng cự/hỗ trợ · OI = OI xác nhận · FR = funding · BOS/PK = phá cấu trúc hoặc phân kỳ RSI 1h · RR = khoảng tới mức cản kế tiếp ≥ 2 lần SL gốc (ô xanh = đạt)</p>
 {('<h2>Coin tăng nóng &gt; ' + str(cfg["coin_tang_nong"]["tang_24h_pct"]) + '%/24h – có nên SHORT?</h2><div class="wrap"><table class="hot"><thead><tr><th>Coin</th><th>%24h</th><th>Funding/8h</th><th>ΔOI 4h</th><th>ΔOI 24h</th><th>Đánh giá</th><th>Lý do</th></tr></thead><tbody>' + hrows + '</tbody></table></div>') if hot else ''}
-<div class="disc">⚠ {e(MIEN_TRU)}</div></body></html>"""
+<p class="mut">Trạng thái: <b>CÓ THỂ VÀO</b> = đạt điểm và qua các kiểm tra rủi ro (SL không quá xa, volume đủ lớn, không short coin tăng nóng nguy hiểm) – KHÔNG có nghĩa chắc thắng. Cách đặt lệnh (SL rộng 1.5 lần, chốt 50% ở 1R rồi dời SL về hòa vốn, phần còn lại ở 2R) được chọn bằng kiểm chứng 6 tháng dữ liệu; kiểm chứng cũng cho thấy bộ 6 tiêu chí <b>chưa có lợi thế rõ ràng</b> (kết quả trung bình gần hòa vốn sau phí).</p>
+<div class="disc">⚠ {e(MIEN_TRU)}</div>
+<script>document.addEventListener('click',function(ev){{var b=ev.target.closest('.cp');if(!b)return;var t=b.getAttribute('data-t');
+(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){{b.textContent='Đã chép ✓'}},function(){{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();b.textContent='Đã chép ✓'}});}});</script></body></html>"""

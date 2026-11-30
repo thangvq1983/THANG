@@ -46,12 +46,9 @@ cham_diem:
   funding_short_pct: 0.05                      # (4) short khi funding > +0.05%/8h
   funding_long_pct: -0.05                      #     long khi funding < -0.05%/8h
   vung_vao_atr: 0.25                           #     vùng vào = giá hiện tại tới ±0.25 ATR(1h) về phía dừng lỗ
-  sl_dem_atr: 0.5                              # (6) dừng lỗ sau swing gần nhất + 0.5 ATR(1h)
-  rr_toi_thieu: 2.0                            #     tỷ lệ lời/lỗ tới chốt lời 1 >= 2
-  sl_xa_canh_bao_pct: 8                        #     cảnh báo khi dừng lỗ cách giá hơn 8%
-  tp_xa_toi_thieu_r: 1.0                       # mức hỗ trợ/kháng cự gần hơn 1R không dùng làm chốt lời
-  tp1_mac_dinh_r: 2.0                          # không có mức phù hợp: chốt lời 1 = 2R
-  tp2_mac_dinh_r: 3.0                          #                            chốt lời 2 = 3R (khi đó tiêu chí 6 KHÔNG tính đạt)
+  sl_dem_atr: 0.5                              # (6) dừng lỗ gốc sau swing 1h gần nhất + 0.5 ATR(1h)
+  rr_toi_thieu: 2.0                            #     khoảng tới mức cản kế tiếp >= 2 lần khoảng dừng lỗ gốc
+  tp_xa_toi_thieu_r: 1.0                       #     (6) mức hỗ trợ/kháng cự gần hơn 1R không tính là đích
   diem_toi_thieu: 4                            # chỉ hiện coin từ 4 điểm
 
 coin_tang_nong:
@@ -63,6 +60,20 @@ coin_tang_nong:
 von:
   von_usdt: 1000                               # vốn để tính khối lượng lệnh
   rui_ro_moi_lenh_pct: 1.0                     # % vốn chấp nhận mất nếu dính dừng lỗ
+
+vao_lenh:                                      # phiếu lệnh gợi ý cho mỗi tín hiệu (phần mềm KHÔNG đặt lệnh)
+  # Cách đặt SL/TP dưới đây được chọn bằng kiểm chứng 6 tháng dữ liệu (backtest/KET_QUA_6TC.md):
+  sl_nhan_rong: 1.5                            # cắt lỗ rộng hơn 1.5 lần khoảng gốc (swing + 0.5 ATR) – ít bị quét hơn
+  tp1_r: 1.0                                   # chốt lời 1 = 1R (R = khoảng cắt lỗ)
+  tp2_r: 2.0                                   # chốt lời 2 = 2R
+  sl_xa_canh_bao_pct: 8                        # cảnh báo khi cắt lỗ cách giá hơn 8% (khối lượng đã tự nhỏ lại theo % rủi ro)
+  sl_xa_bo_qua_pct: 25                         # BỎ QUA khi cắt lỗ cách giá hơn 25% (quá cực đoan)
+  volume_canh_bao_usdt: 5000000                # cảnh báo coin volume 24h dưới 5 triệu USDT (dễ trượt giá)
+  volume_bo_qua_usdt: 1000000                  # BỎ QUA coin volume 24h dưới 1 triệu USDT (trượt giá có thể rất lớn)
+  don_bay_toi_da: 20                           # đòn bẩy gợi ý không quá mức này
+  thanh_ly_xa_gap: 2                           # chọn đòn bẩy sao cho giá thanh lý xa hơn ít nhất 2 lần khoảng cắt lỗ
+  chot_tp1_pct: 50                             # chạm TP1: chốt 50% rồi dời cắt lỗ về giá vào
+  het_han_gio: 2                               # chưa khớp sau 2 giờ thì huỷ lệnh chờ
 
 ket_qua:
   thu_muc: ket_qua_6tieuchi                    # nơi lưu CSV + HTML (đường dẫn tương đối tính từ thư mục quet6)

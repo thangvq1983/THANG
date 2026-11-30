@@ -3,7 +3,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(dirname "$HERE")"
-VERSION="${VERSION:-1.15.2}"
+VERSION="${VERSION:-1.16.0}"
 OUT="$HERE/dist"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT

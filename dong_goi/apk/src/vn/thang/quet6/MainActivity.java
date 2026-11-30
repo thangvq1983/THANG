@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
             m.put("nextAt", ScanService.nextAt);
             m.put("settings", ScanService.config(MainActivity.this).toMap());
             m.put("battery", batteryOk());
-            m.put("version", "1.1.0");
+            m.put("version", "1.2.0");
             return Json.write(m);
         }
 
@@ -127,6 +127,20 @@ public class MainActivity extends Activity {
             } catch (RuntimeException e) {
                 return "Lỗi: " + e.getMessage();
             }
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            if (text == null || text.length() > 5000) return;
+            final String t = text;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Phiếu lệnh", t));
+                    android.widget.Toast.makeText(MainActivity.this, "Đã sao chép phiếu lệnh", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
         }
 
         @JavascriptInterface

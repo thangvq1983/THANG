@@ -47,13 +47,18 @@ public final class Scoring {
         return rate * 100 * 8 / (intervalH > 0 ? intervalH : 8);
     }
 
-    /** Kế hoạch lệnh (null nếu không lập được). */
+    /**
+     * Kế hoạch lệnh (null nếu không lập được) – giống quet6/scoring.py plan().
+     * Tiêu chí 6 dùng cắt lỗ GỐC (swing 1h + 0.5 ATR) và mức S/R kế tiếp; lệnh gợi ý dùng cắt lỗ rộng slWiden lần,
+     * TP1 = tp1R × R, TP2 = tp2R × R (đã kiểm chứng 6 tháng dữ liệu – backtest/KET_QUA_6TC.md).
+     */
     public static Map<String, Object> plan(boolean isLong, double price, List<Candle> c1h, double atr1h,
                                            List<Double> sup, List<Double> res, Config cfg) {
         if (Double.isNaN(price) || price == 0 || Double.isNaN(atr1h) || atr1h == 0) return null;
         List<Pt>[] p = Ind.pivots(c1h, cfg.swingK);
         double pad = cfg.slPadAtr * atr1h;
-        double swing, sl, risk;
+        double swing, base;
+        Double near;
         List<Double> targets = new ArrayList<Double>();
         if (!isLong) {
             swing = Double.NaN;
@@ -64,9 +69,9 @@ public final class Scoring {
                 swing = Double.NEGATIVE_INFINITY;
                 for (int j = Math.max(0, c1h.size() - 20); j < c1h.size(); j++) swing = Math.max(swing, c1h.get(j).h);
             }
-            sl = Math.max(swing, price) + pad;
-            risk = sl - price;
-            for (double x : sup) if (price - x >= cfg.tpMinR * risk) targets.add(x);
+            base = Math.max(swing, price) + pad - price;
+            for (double x : sup) if (price - x >= cfg.tpMinR * base) targets.add(x);
+            near = sup.isEmpty() ? null : sup.get(0);
         } else {
             swing = Double.NaN;
             for (int j = p[1].size() - 1; j >= 0; j--) {
@@ -76,22 +81,24 @@ public final class Scoring {
                 swing = Double.POSITIVE_INFINITY;
                 for (int j = Math.max(0, c1h.size() - 20); j < c1h.size(); j++) swing = Math.min(swing, c1h.get(j).l);
             }
-            sl = Math.min(swing, price) - pad;
-            risk = price - sl;
-            for (double x : res) if (x - price >= cfg.tpMinR * risk) targets.add(x);
+            base = price - (Math.min(swing, price) - pad);
+            for (double x : res) if (x - price >= cfg.tpMinR * base) targets.add(x);
+            near = res.isEmpty() ? null : res.get(0);
         }
-        if (!(risk > 0)) return null;
+        if (!(base > 0)) return null;
         int sg = isLong ? 1 : -1;
-        double tp1 = !targets.isEmpty() ? targets.get(0) : price + sg * cfg.tp1R * risk;
-        double tp2 = targets.size() > 1 ? targets.get(1)
-                : price + sg * Math.max(cfg.tp2R * risk, Math.abs(tp1 - price) * 1.5);
-        if ((tp2 - tp1) * sg <= 0) tp2 = tp1 + sg * risk;
-        if (tp1 <= 0) return null;
+        Double rrMuc = targets.isEmpty() ? null : Math.abs(targets.get(0) - price) / base;
+        double risk = base * cfg.slWiden;
+        double sl = price - sg * risk;
+        double tp1 = price + sg * cfg.tp1R * risk;
+        double tp2 = price + sg * cfg.tp2R * risk;
+        if (tp1 <= 0 || sl <= 0) return null;
         if (tp2 <= 0) tp2 = tp1 / 2;
         double w = cfg.entryZoneAtr * atr1h;
         double zLo = isLong ? price - w : price, zHi = isLong ? price : price + w;
         double riskUsdt = cfg.capital * cfg.riskPct / 100;
         double qty = riskUsdt / risk;
+        Double canGan = near != null && Math.abs(near - price) < Math.abs(tp1 - price) ? near : null;
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("vao", price);
         m.put("vungTu", zLo);
@@ -106,6 +113,10 @@ public final class Scoring {
         m.put("klUsdt", qty * price);
         m.put("ruiRoUsdt", riskUsdt);
         m.put("tp1TuMuc", !targets.isEmpty());
+        m.put("rrMuc", rrMuc);
+        m.put("mucTp", targets.isEmpty() ? null : targets.get(0));
+        m.put("canGan", canGan);
+        m.put("slGoc", price - sg * base);
         return m;
     }
 
@@ -199,7 +210,8 @@ public final class Scoring {
             boolean c4 = !Double.isNaN(fund) && (L ? fund < cfg.fundingLong : fund > cfg.fundingShort);
             boolean c5 = L ? (st1h.breakUp || dv1h[1]) : (st1h.breakDown || dv1h[0]);
             Map<String, Object> pl = plan(L, price, c1h, atr1, sup, res, cfg);
-            boolean c6 = pl != null && Boolean.TRUE.equals(pl.get("tp1TuMuc")) && (Double) pl.get("rr") >= cfg.minRR;
+            // tiêu chí 6 (đề bài): khoảng tới mức cản kế tiếp ≥ minRR × rủi ro gốc
+            boolean c6 = pl != null && pl.get("rrMuc") != null && (Double) pl.get("rrMuc") >= cfg.minRR - 1e-9;
             List<Object> crit = new ArrayList<Object>();
             crit.add(c1);
             crit.add(c2);
@@ -278,7 +290,16 @@ public final class Scoring {
         return b.toString();
     }
 
-    /** Dòng kết quả từ minScore điểm, sắp xếp điểm giảm dần. */
+    /** Đòn bẩy gợi ý: ký quỹ cô lập, giá thanh lý (~100/đòn bẩy %) xa hơn liqGap lần khoảng cắt lỗ. */
+    public static int leverage(double slPct, Config cfg) {
+        if (!(slPct > 0)) return 1;
+        return Math.max(1, Math.min(cfg.maxLeverage, (int) (100 / (cfg.liqGap * slPct))));
+    }
+
+    /**
+     * Dòng kết quả từ minScore điểm. Trạng thái "CÓ THỂ VÀO" hoặc "BỎ QUA" (kèm lý do) – giống quet6/scoring.py rows().
+     * Sắp xếp: CÓ THỂ VÀO trước, rồi điểm giảm dần, rồi volume.
+     */
     public static List<Map<String, Object>> rows(List<Map<String, Object>> analyses, Config cfg, double btc4h) {
         List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
         for (Map<String, Object> a : analyses) {
@@ -294,19 +315,36 @@ public final class Scoring {
                 r.put("diem", score);
                 r.put("tieuChi", s.get("tieuChi"));
                 r.put("keHoach", s.get("keHoach"));
-                List<Object> warn = new ArrayList<Object>();
+                List<Object> warn = new ArrayList<Object>(), skip = new ArrayList<Object>();
                 if (side.equals("SHORT") && !Double.isNaN(btc4h) && btc4h > cfg.btcRise4h)
                     warn.add(String.format(java.util.Locale.US, "BTC tăng %+.2f%%/4h", btc4h));
-                Map<String, Object> pl = Json.map(s.get("keHoach"));
-                if (s.get("keHoach") != null && d(pl, "ruiRoPct") > cfg.slFarWarnPct)
-                    warn.add(String.format(java.util.Locale.US, "SL xa %.1f%% giá", d(pl, "ruiRoPct")));
-                if (s.get("keHoach") != null && !b(pl, "tp1TuMuc"))
-                    warn.add("TP theo bội số R (không có mức S/R phù hợp)");
-                if (hot != null && side.equals("SHORT")) warn.add(hot.get("nhan"));
+                Map<String, Object> pl = s.get("keHoach") == null ? null : Json.map(s.get("keHoach"));
+                if (pl != null && pl.get("canGan") != null)
+                    warn.add((side.equals("SHORT") ? "Hỗ trợ" : "Kháng cự") + " gần " + fp(d(pl, "canGan")) + " – trước TP1");
+                double slp = pl == null ? Double.NaN : d(pl, "ruiRoPct");
+                if (pl == null) skip.add("không lập được kế hoạch lệnh");
+                else if (slp > cfg.slSkipPct)
+                    skip.add(String.format(java.util.Locale.US, "SL quá xa %.1f%% giá (> %s%%)", slp, fmtNum(cfg.slSkipPct)));
+                else if (slp > cfg.slFarWarnPct)
+                    warn.add(String.format(java.util.Locale.US, "SL xa %.1f%% giá – coin biến động mạnh, khối lượng đã tự nhỏ lại", slp));
                 double vol = d(a, "volume24h");
-                if (!Double.isNaN(vol) && vol < cfg.lowVolWarn)
-                    warn.add(String.format(java.util.Locale.US, "Volume thấp (%.1fM USDT/24h) – dễ trượt giá", vol / 1e6));
+                if (!Double.isNaN(vol) && vol < cfg.volSkip)
+                    skip.add(String.format(java.util.Locale.US, "volume quá thấp %.2fM USDT/24h – trượt giá có thể rất lớn", vol / 1e6));
+                else if (!Double.isNaN(vol) && vol < cfg.lowVolWarn)
+                    warn.add(String.format(java.util.Locale.US, "Volume thấp %.1fM USDT/24h – dễ trượt giá", vol / 1e6));
+                if (hot != null && side.equals("SHORT")) {
+                    if ("NGUY HIỂM - KHÔNG SHORT".equals(hot.get("nhan")))
+                        skip.add("coin tăng nóng: " + join(Json.list(hot.get("lyDo")), "; "));
+                    else warn.add("coin tăng nóng – " + hot.get("nhan"));
+                }
                 r.put("canhBao", warn);
+                r.put("boQua", skip);
+                r.put("trangThai", skip.isEmpty() ? "CÓ THỂ VÀO" : "BỎ QUA");
+                if (pl != null) {
+                    int lev = leverage(slp, cfg);
+                    r.put("donBay", lev);
+                    r.put("kyQuy", d(pl, "klUsdt") / lev);
+                }
                 r.put("a", a);
                 out.add(r);
             }
@@ -314,15 +352,24 @@ public final class Scoring {
         Collections.sort(out, new Comparator<Map<String, Object>>() {
             @Override
             public int compare(Map<String, Object> x, Map<String, Object> y) {
+                boolean ox = "CÓ THỂ VÀO".equals(x.get("trangThai")), oy = "CÓ THỂ VÀO".equals(y.get("trangThai"));
+                if (ox != oy) return ox ? -1 : 1;
                 int c = Double.compare(d(y, "diem"), d(x, "diem"));
-                if (c != 0) return c;
-                double rx = x.get("keHoach") == null ? 0 : d(Json.map(x.get("keHoach")), "rr");
-                double ry = y.get("keHoach") == null ? 0 : d(Json.map(y.get("keHoach")), "rr");
-                c = Double.compare(ry, rx);
                 if (c != 0) return c;
                 return Double.compare(d(Json.map(y.get("a")), "volume24h"), d(Json.map(x.get("a")), "volume24h"));
             }
         });
         return out;
+    }
+
+    /** Định dạng giá giống bản máy tính (quet6/report.py fp). */
+    public static String fp(double x) {
+        if (Double.isNaN(x)) return "–";
+        double a = Math.abs(x);
+        int dd = a >= 100 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 5 : a >= 0.01 ? 6 : 8;
+        java.text.DecimalFormatSymbols sym = new java.text.DecimalFormatSymbols(java.util.Locale.US);
+        StringBuilder pat = new StringBuilder("#,##0.");
+        for (int i = 0; i < dd; i++) pat.append('0');
+        return new java.text.DecimalFormat(pat.toString(), sym).format(x);
     }
 }

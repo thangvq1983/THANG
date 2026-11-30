@@ -4,8 +4,8 @@
 # Khoá ký: biến KEYSTORE (mặc định ~/.quet6/quet6.jks – tự tạo nếu chưa có). GIỮ file này để các bản sau cài đè được.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-VERSION="${VERSION:-1.1.0}"
-CODE="${VERSION_CODE:-2}"
+VERSION="${VERSION:-1.2.0}"
+CODE="${VERSION_CODE:-3}"
 OUT="${OUT:-$HERE/../dist}"
 ANDROID_JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
 KEYSTORE="${KEYSTORE:-$HOME/.quet6/quet6.jks}"

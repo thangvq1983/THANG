@@ -84,19 +84,47 @@ Mỗi lượt quét mất khoảng 30–60 giây và gửi khoảng 400–450 re
 | 3 | OI xác nhận (4h) | giá↑ OI↑ hoặc giá↓ OI↓ | giá↑ OI↓ hoặc giá↓ OI↑ |
 | 4 | Funding (quy về 8h) | < −0.05% | > +0.05% |
 | 5 | Khung 1h | phá cấu trúc lên **hoặc** phân kỳ RSI tăng | phá cấu trúc xuống **hoặc** phân kỳ RSI giảm |
-| 6 | R:R | lời tới TP1 ≥ 2 × lỗ tới SL | như LONG |
+| 6 | R:R | khoảng tới kháng cự kế tiếp ≥ 2 × khoảng tới SL gốc | khoảng tới hỗ trợ kế tiếp ≥ 2 × khoảng tới SL gốc |
 
 Một số chi tiết:
 - **Tiêu chí 3:** giá phải đổi ít nhất 0.5% và OI ít nhất 1% (`gia_thay_doi_toi_thieu_pct`, `oi_thay_doi_toi_thieu_pct`), để dao động nhỏ không được tính.
 - **Coin mới niêm yết** chưa đủ 200 nến: EMA200 không tính được, tiêu chí 1 chỉ xét EMA50.
-- **Kế hoạch lệnh:**
-  - **SL** đặt sau đỉnh (SHORT) hoặc đáy (LONG) swing 1h gần nhất, cộng thêm **0.5 ATR(1h)**.
-  - **TP1, TP2** là các mức hỗ trợ (SHORT) hoặc kháng cự (LONG) kế tiếp, cách điểm vào ít nhất 1R.
-  - Nếu không có mức phù hợp, TP lấy 2R và 3R. Khi đó **tiêu chí 6 không tính đạt**, vì R:R không dựa trên mức giá thật, và bảng ghi cảnh báo.
-  - **Vùng vào** là từ giá hiện tại tới 0.25 ATR(1h) về phía SL.
-- **Khối lượng lệnh = (vốn × % rủi ro) / khoảng cách SL.** Vốn và % rủi ro (mặc định 1 000 USDT, 1%) đặt ở mục `von`.
-  Ví dụ: vốn 1 000, rủi ro 1% thì nếu dính SL bạn mất khoảng 10 USDT, chưa tính phí và trượt giá.
-- Bảng có thêm cảnh báo **SL xa** khi SL cách giá hơn 8%. Coin biến động mạnh, nên giảm đòn bẩy.
+- **Tiêu chí 6:** SL gốc đặt sau đỉnh (SHORT) hoặc đáy (LONG) swing 1h gần nhất, cộng thêm **0.5 ATR(1h)**. Mức cản kế tiếp là mức hỗ trợ (SHORT) hoặc kháng cự (LONG) gần nhất cách điểm vào ít nhất 1R gốc.
+
+## 6b. Kế hoạch lệnh và phiếu lệnh (từ bản 1.16)
+
+Cách đặt SL/TP dưới đây được **chọn bằng kiểm chứng 6 tháng dữ liệu** (xem `backtest/KET_QUA_6TC.md`).
+Cách này thắng khoảng 50% số lệnh thay vì 38%, và kết quả trung bình bằng hoặc tốt hơn cách cũ ở cả LONG lẫn SHORT, trong cả hai nửa dữ liệu.
+
+| | Cách đặt |
+|---|---|
+| **Vào lệnh** | Limit ở giá hiện tại (hoặc Market nếu giá vẫn trong vùng 0.25 ATR(1h) về phía SL) |
+| **Cắt lỗ (SL)** | rộng **1.5 lần** SL gốc (`vao_lenh.sl_nhan_rong`) – ít bị quét bởi nhiễu giá |
+| **Chốt lời 1** | **1R** – chốt **50%**, rồi **dời SL về giá vào** (hoà vốn) |
+| **Chốt lời 2** | **2R** – chốt phần còn lại |
+| **Khối lượng** | (vốn × % rủi ro) / khoảng cách SL – dính SL thì mất đúng % rủi ro đã đặt (chưa tính phí, trượt giá) |
+| **Đòn bẩy gợi ý** | Ký quỹ cô lập. Đòn bẩy được chọn sao cho giá thanh lý (khoảng 100/đòn bẩy %) xa hơn **2 lần** khoảng SL; tối đa 20x |
+| **Huỷ lệnh chờ** | nếu sau 2 giờ chưa khớp, hoặc giá chạm TP1 trước khi khớp |
+
+Mỗi dòng có **trạng thái**:
+- **CÓ THỂ VÀO:** đạt điểm và qua các kiểm tra rủi ro. **Không có nghĩa là chắc thắng.**
+- **BỎ QUA:** SL quá xa (> 25%), volume quá thấp (< 1 triệu USDT/24h), hoặc short coin tăng nóng ở mức "NGUY HIỂM".
+
+Cảnh báo (vẫn có thể vào):
+- **SL xa** > 8%: coin biến động mạnh. Khối lượng và đòn bẩy đã tự nhỏ lại.
+- **Volume thấp** < 5 triệu USDT/24h.
+- **Kháng cự/hỗ trợ gần trước TP1:** giá có thể bị chặn lại trước khi tới TP1.
+
+Xem phiếu lệnh ở đâu:
+- **Cửa sổ lệnh:** in phiếu lệnh cho 5 tín hiệu "CÓ THỂ VÀO" đầu tiên.
+- **Trang HTML:** mỗi dòng có mục **📋 Phiếu lệnh** và nút **Sao chép**.
+- Các ngưỡng nằm ở mục `vao_lenh` trong `config.yaml`.
+
+> **Kết quả kiểm chứng (05–10/2026, 120 coin):** bộ 6 tiêu chí cho kết quả trung bình **gần hoà vốn sau phí**, nên **chưa có lợi thế rõ ràng**.
+> - Điểm 5–6 không tốt hơn ổn định so với điểm 4.
+> - 2 592 bộ lọc thử nghiệm đều không giữ được hiệu quả khi kiểm tra trên dữ liệu chưa dùng để chọn.
+>
+> Hãy dùng như bộ lọc tham khảo, rủi ro ≤ 1% vốn mỗi lệnh.
 
 ## 7. Cảnh báo SHORT coin tăng nóng (> 30%/24h)
 

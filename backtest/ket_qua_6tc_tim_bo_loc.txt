@@ -1,0 +1,76 @@
+LONG: 12 quy tắc tốt nhất TRONG MẪU (≥40 lệnh) và kết quả NGOÀI MẪU
+  ≥4 điểm, bắt buộc XH
+     trong mẫu  n=  307 thắng   38% R TB -0.017 tổng     -5.3 | giá sau 24h +0.37% đúng hướng 44%
+     ngoài mẫu  n=  925 thắng   39% R TB -0.014 tổng    -13.1 | giá sau 24h +0.51% đúng hướng 45%
+  ≥4 điểm, bắt buộc XH+S/R
+     trong mẫu  n=  303 thắng   39% R TB -0.018 tổng     -5.4 | giá sau 24h +0.29% đúng hướng 44%
+     ngoài mẫu  n=  910 thắng   38% R TB -0.017 tổng    -15.0 | giá sau 24h +0.45% đúng hướng 45%
+  ≥4 điểm, bắt buộc XH, volume ≥ 5M
+     trong mẫu  n=  280 thắng   38% R TB -0.038 tổng    -10.5 | giá sau 24h +0.33% đúng hướng 43%
+     ngoài mẫu  n=  859 thắng   38% R TB -0.013 tổng    -10.9 | giá sau 24h +0.49% đúng hướng 44%
+  ≥4 điểm, bắt buộc XH, RSI 1h không quá mua/bán
+     trong mẫu  n=  261 thắng   37% R TB -0.038 tổng    -10.0 | giá sau 24h +0.26% đúng hướng 44%
+     ngoài mẫu  n=  810 thắng   39% R TB -0.008 tổng     -6.2 | giá sau 24h +0.68% đúng hướng 46%
+  ≥4 điểm, bắt buộc XH+S/R, volume ≥ 5M
+     trong mẫu  n=  276 thắng   38% R TB -0.039 tổng    -10.6 | giá sau 24h +0.25% đúng hướng 42%
+     ngoài mẫu  n=  844 thắng   38% R TB -0.015 tổng    -12.8 | giá sau 24h +0.42% đúng hướng 44%
+  ≥4 điểm, bắt buộc XH+S/R, RSI 1h không quá mua/bán
+     trong mẫu  n=  258 thắng   37% R TB -0.040 tổng    -10.3 | giá sau 24h +0.18% đúng hướng 44%
+     ngoài mẫu  n=  798 thắng   39% R TB -0.010 tổng     -8.2 | giá sau 24h +0.61% đúng hướng 46%
+  ≥4 điểm, bắt buộc XH+S/R, không ngược BTC 4h (±1%)
+     trong mẫu  n=  280 thắng   37% R TB -0.041 tổng    -11.4 | giá sau 24h +0.04% đúng hướng 43%
+     ngoài mẫu  n=  842 thắng   39% R TB -0.011 tổng     -9.3 | giá sau 24h +0.36% đúng hướng 44%
+  ≥4 điểm, bắt buộc XH, không ngược BTC 4h (±1%)
+     trong mẫu  n=  283 thắng   37% R TB -0.045 tổng    -12.7 | giá sau 24h +0.11% đúng hướng 43%
+     ngoài mẫu  n=  857 thắng   39% R TB -0.009 tổng     -7.4 | giá sau 24h +0.43% đúng hướng 45%
+  ≥4 điểm, bắt buộc XH+S/R, volume ≥ 20M
+     trong mẫu  n=  227 thắng   40% R TB -0.051 tổng    -11.5 | giá sau 24h -0.02% đúng hướng 42%
+     ngoài mẫu  n=  702 thắng   38% R TB +0.006 tổng     +4.1 | giá sau 24h +0.51% đúng hướng 44%
+  ≥4 điểm, bắt buộc S/R, volume ≥ 20M
+     trong mẫu  n=  303 thắng   39% R TB -0.052 tổng    -15.9 | giá sau 24h +0.58% đúng hướng 42%
+     ngoài mẫu  n=  744 thắng   37% R TB -0.008 tổng     -5.9 | giá sau 24h +0.48% đúng hướng 44%
+  ≥4 điểm, bắt buộc XH, volume ≥ 20M
+     trong mẫu  n=  229 thắng   39% R TB -0.055 tổng    -12.7 | giá sau 24h +0.08% đúng hướng 42%
+     ngoài mẫu  n=  716 thắng   38% R TB +0.010 tổng     +7.0 | giá sau 24h +0.60% đúng hướng 45%
+  ≥4 điểm, volume ≥ 20M
+     trong mẫu  n=  305 thắng   39% R TB -0.056 tổng    -17.0 | giá sau 24h +0.64% đúng hướng 42%
+     ngoài mẫu  n=  760 thắng   37% R TB +0.001 tổng     +0.8 | giá sau 24h +0.57% đúng hướng 44%
+
+========================================================================================================================
+SHORT: 12 quy tắc tốt nhất TRONG MẪU (≥40 lệnh) và kết quả NGOÀI MẪU
+  ≥4 điểm, bắt buộc XH+S/R, TP là mức thật, SL ≤ 3%, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  111 thắng   40% R TB +0.118 tổng    +13.1 | giá sau 24h +0.39% đúng hướng 54%
+     ngoài mẫu  n=   35 thắng   29% R TB -0.476 tổng    -16.7 | giá sau 24h -1.21% đúng hướng 43%
+  ≥4 điểm, bắt buộc XH+RR, SL ≤ 3%, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=   89 thắng   37% R TB +0.117 tổng    +10.4 | giá sau 24h +0.27% đúng hướng 51%
+     ngoài mẫu  n=   26 thắng   27% R TB -0.477 tổng    -12.4 | giá sau 24h -1.30% đúng hướng 46%
+  ≥4 điểm, bắt buộc XH+RR, TP là mức thật, SL ≤ 3%, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=   89 thắng   37% R TB +0.117 tổng    +10.4 | giá sau 24h +0.27% đúng hướng 51%
+     ngoài mẫu  n=   26 thắng   27% R TB -0.477 tổng    -12.4 | giá sau 24h -1.30% đúng hướng 46%
+  ≥4 điểm, bắt buộc XH+S/R, TP là mức thật, SL ≤ 6%, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  167 thắng   43% R TB +0.103 tổng    +17.2 | giá sau 24h +0.30% đúng hướng 54%
+     ngoài mẫu  n=   46 thắng   26% R TB -0.477 tổng    -21.9 | giá sau 24h -1.22% đúng hướng 41%
+  ≥4 điểm, bắt buộc XH+S/R, SL ≤ 6%, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  179 thắng   42% R TB +0.102 tổng    +18.3 | giá sau 24h +0.32% đúng hướng 54%
+     ngoài mẫu  n=   48 thắng   25% R TB -0.502 tổng    -24.1 | giá sau 24h -1.30% đúng hướng 40%
+  ≥4 điểm, bắt buộc XH+S/R, TP là mức thật, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  188 thắng   43% R TB +0.099 tổng    +18.7 | giá sau 24h +0.35% đúng hướng 54%
+     ngoài mẫu  n=   50 thắng   30% R TB -0.375 tổng    -18.8 | giá sau 24h -0.80% đúng hướng 46%
+  ≥4 điểm, bắt buộc XH, TP là mức thật, SL ≤ 3%, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  113 thắng   39% R TB +0.097 tổng    +10.9 | giá sau 24h +0.29% đúng hướng 53%
+     ngoài mẫu  n=   35 thắng   29% R TB -0.476 tổng    -16.7 | giá sau 24h -1.21% đúng hướng 43%
+  ≥4 điểm, bắt buộc XH+S/R, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  214 thắng   43% R TB +0.096 tổng    +20.6 | giá sau 24h +0.57% đúng hướng 54%
+     ngoài mẫu  n=   53 thắng   28% R TB -0.402 tổng    -21.3 | giá sau 24h -0.94% đúng hướng 43%
+  ≥4 điểm, bắt buộc XH+S/R, SL ≤ 3%, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  113 thắng   39% R TB +0.096 tổng    +10.9 | giá sau 24h +0.36% đúng hướng 53%
+     ngoài mẫu  n=   36 thắng   28% R TB -0.494 tổng    -17.8 | giá sau 24h -1.19% đúng hướng 42%
+  ≥4 điểm, bắt buộc XH+RR, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  124 thắng   39% R TB +0.091 tổng    +11.3 | giá sau 24h +0.11% đúng hướng 50%
+     ngoài mẫu  n=   30 thắng   23% R TB -0.522 tổng    -15.7 | giá sau 24h -1.41% đúng hướng 43%
+  ≥4 điểm, bắt buộc XH+RR, TP là mức thật, volume ≥ 20M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  124 thắng   39% R TB +0.091 tổng    +11.3 | giá sau 24h +0.11% đúng hướng 50%
+     ngoài mẫu  n=   30 thắng   23% R TB -0.522 tổng    -15.7 | giá sau 24h -1.41% đúng hướng 43%
+  ≥4 điểm, bắt buộc XH+RR, SL ≤ 3%, volume ≥ 5M, không ngược BTC 4h (±1%), RSI 1h không quá mua/bán
+     trong mẫu  n=  143 thắng   37% R TB +0.091 tổng    +13.0 | giá sau 24h +0.09% đúng hướng 49%
+     ngoài mẫu  n=   57 thắng   40% R TB +0.047 tổng     +2.7 | giá sau 24h -0.26% đúng hướng 51%

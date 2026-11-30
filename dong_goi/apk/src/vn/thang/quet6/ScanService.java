@@ -254,7 +254,7 @@ public class ScanService extends Service {
         List<Map<String, Object>> fresh = new ArrayList<Map<String, Object>>();
         for (Object o : Json.list(res.get("rows"))) {
             Map<String, Object> r = Json.map(o);
-            if (Json.num(r.get("diem")) < cfg.notifyScore) continue;
+            if (Json.num(r.get("diem")) < cfg.notifyScore || !"CÓ THỂ VÀO".equals(r.get("trangThai"))) continue;
             String k = r.get("coin") + "|" + r.get("huong");
             double last = Json.num(seen.get(k));
             if (!Double.isNaN(last) && now - last < cfg.notifyRepeatHours * 3600000) continue;
@@ -268,8 +268,9 @@ public class ScanService extends Service {
             String title = ("LONG".equals(side) ? "▲ LONG " : "▼ SHORT ") + coin.replace("USDT", "") + " – "
                     + (int) Json.num(r.get("diem")) + "/6 tiêu chí";
             String body = r.get("keHoach") == null ? "Mở ứng dụng để xem chi tiết"
-                    : String.format(Locale.US, "Vào %s · SL %s · TP1 %s · R:R %.1f", fp(Json.num(pl.get("vao"))),
-                    fp(Json.num(pl.get("sl"))), fp(Json.num(pl.get("tp1"))), Json.num(pl.get("rr")));
+                    : String.format(Locale.US, "Vào %s · SL %s · TP1 %s · TP2 %s · đòn bẩy ≤ %dx", fp(Json.num(pl.get("vao"))),
+                    fp(Json.num(pl.get("sl"))), fp(Json.num(pl.get("tp1"))), fp(Json.num(pl.get("tp2"))),
+                    (int) Json.num(r.get("donBay")));
             List<Object> warn = Json.list(r.get("canhBao"));
             if (!warn.isEmpty()) body += " · ⚠ " + warn.get(0);
             Notification n = builder(this, CH_SIGNAL).setContentTitle(title).setContentText(body)

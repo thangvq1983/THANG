@@ -50,12 +50,14 @@ def funding_8h(rate, interval_h=8):
 
 
 def plan(side, price, c1h, atr1h, sup, res, cfg):
-    """Kế hoạch lệnh: vùng vào, dừng lỗ, chốt lời 1/2, R:R.
-    Dừng lỗ: SHORT – trên đỉnh swing 1h gần nhất (cao hơn giá) + sl_dem_atr×ATR(1h);
-             LONG  – dưới đáy swing 1h gần nhất (thấp hơn giá) − sl_dem_atr×ATR(1h).
-    Chốt lời: các mức hỗ trợ (SHORT) / kháng cự (LONG) kế tiếp cách điểm vào ≥ tp_xa_toi_thieu_r × rủi ro;
-              không có thì lấy tp1_mac_dinh_r / tp2_mac_dinh_r × rủi ro."""
+    """Kế hoạch lệnh (đã kiểm chứng lịch sử – xem backtest/KET_QUA_6TC.md).
+    - Tiêu chí 6 (R:R ≥ 2, đúng như đề bài): cắt lỗ GỐC sau swing 1h gần nhất ± sl_dem_atr×ATR(1h);
+      chốt lời là mức hỗ trợ (SHORT) / kháng cự (LONG) kế tiếp cách điểm vào ≥ tp_xa_toi_thieu_r × rủi ro gốc.
+    - Lệnh gợi ý: cắt lỗ rộng hơn sl_nhan_rong lần khoảng gốc; TP1 = tp1_r × R (chốt chot_tp1_pct%, dời cắt lỗ
+      về giá vào), TP2 = tp2_r × R. Trên 6 tháng dữ liệu, cách này luôn bằng/tốt hơn cách đặt TP theo mức S/R xa
+      (cả LONG lẫn SHORT, cả trong mẫu lẫn ngoài mẫu) và thắng ~50% thay vì ~38%."""
     p = cfg["cham_diem"]
+    V = cfg.get("vao_lenh") or {}
     if not price or not atr1h:
         return None
     k = cfg["chi_bao"]["swing_trai_phai"]
@@ -64,35 +66,39 @@ def plan(side, price, c1h, atr1h, sup, res, cfg):
     if side == "SHORT":
         above = [h for _, h in reversed(hs) if h > price]
         swing = above[0] if above else max(c["h"] for c in c1h[-20:])
-        sl = max(swing, price) + pad
-        risk = sl - price
-        targets = [x for x in sup if price - x >= p["tp_xa_toi_thieu_r"] * risk]
+        base = max(swing, price) + pad - price
+        targets = [x for x in sup if price - x >= p["tp_xa_toi_thieu_r"] * base]
+        near = sup[0] if sup else None
     else:
         below = [l for _, l in reversed(ls) if l < price]
         swing = below[0] if below else min(c["l"] for c in c1h[-20:])
-        sl = min(swing, price) - pad
-        risk = price - sl
-        targets = [x for x in res if x - price >= p["tp_xa_toi_thieu_r"] * risk]
-    if risk <= 0:
+        base = price - (min(swing, price) - pad)
+        targets = [x for x in res if x - price >= p["tp_xa_toi_thieu_r"] * base]
+        near = res[0] if res else None
+    if base <= 0:
         return None
     sg = -1 if side == "SHORT" else 1
-    tp1 = targets[0] if targets else price + sg * p["tp1_mac_dinh_r"] * risk
-    tp2 = targets[1] if len(targets) > 1 else price + sg * max(p["tp2_mac_dinh_r"] * risk, abs(tp1 - price) * 1.5)
-    if (tp2 - tp1) * sg <= 0:
-        tp2 = tp1 + sg * risk
-    if tp1 <= 0:
+    rr_muc = abs(targets[0] - price) / base if targets else None
+    risk = base * float(V.get("sl_nhan_rong", 1.5))
+    r1, r2 = float(V.get("tp1_r", 1.0)), float(V.get("tp2_r", 2.0))
+    sl = price - sg * risk
+    tp1 = price + sg * r1 * risk
+    tp2 = price + sg * r2 * risk
+    if tp1 <= 0 or sl <= 0:
         return None
     if tp2 <= 0:
         tp2 = tp1 / 2
-    w = cfg["cham_diem"].get("vung_vao_atr", 0.25) * atr1h
+    w = p.get("vung_vao_atr", 0.25) * atr1h
     zone = (price, price + w) if side == "SHORT" else (price - w, price)
-    rr = abs(tp1 - price) / risk
     v = cfg["von"]
     risk_usdt = v["von_usdt"] * v["rui_ro_moi_lenh_pct"] / 100
     qty = risk_usdt / risk
-    return {"vao": price, "vung_vao": zone, "sl": sl, "tp1": tp1, "tp2": tp2, "rr": rr, "rr2": abs(tp2 - price) / risk,
-            "rui_ro_pct": risk / price * 100, "kl_coin": qty, "kl_usdt": qty * price, "rui_ro_usdt": risk_usdt,
-            "tp1_tu_muc": bool(targets), "swing": swing}
+    # mức cản ngược chiều nằm trước TP1 (giá dễ bị chặn lại trước khi tới TP1)
+    can_gan = near if near is not None and abs(near - price) < abs(tp1 - price) else None
+    return {"vao": price, "vung_vao": zone, "sl": sl, "tp1": tp1, "tp2": tp2, "rr": abs(tp1 - price) / risk,
+            "rr2": abs(tp2 - price) / risk, "rui_ro_pct": risk / price * 100, "kl_coin": qty, "kl_usdt": qty * price,
+            "rui_ro_usdt": risk_usdt, "tp1_tu_muc": bool(targets), "rr_muc": rr_muc,
+            "muc_tp": targets[0] if targets else None, "can_gan": can_gan, "sl_goc": price - sg * base, "swing": swing}
 
 
 def analyze(sym, k, oi_hist, funding_rate, interval_h, ticker, cfg, extra=None):
@@ -146,8 +152,8 @@ def analyze(sym, k, oi_hist, funding_rate, interval_h, ticker, cfg, extra=None):
         c4 = fund is not None and (fund < fl if L else fund > fd)
         c5 = (st1h["pha_len"] or dv1h["tang"]) if L else (st1h["pha_xuong"] or dv1h["giam"])
         pl = plan(side, price, c1h, atr1, sup, res, cfg)
-        # R:R chỉ tính khi chốt lời 1 là một mức hỗ trợ/kháng cự thật (không tính mức mặc định 2R)
-        c6 = bool(pl and pl["tp1_tu_muc"] and pl["rr"] >= cd["rr_toi_thieu"])
+        # tiêu chí 6 (đề bài): khoảng tới mức cản kế tiếp ≥ rr_toi_thieu × rủi ro gốc (SL sau swing + 0.5 ATR)
+        c6 = bool(pl and pl["rr_muc"] is not None and pl["rr_muc"] >= cd["rr_toi_thieu"] - 1e-9)
         crit = {1: c1, 2: c2, 3: bool(c3), 4: c4, 5: bool(c5), 6: c6}
         why = []
         if c5:
@@ -190,7 +196,14 @@ def hot_short(a, cfg, btc_4h=None):
 
 
 def rows(analyses, cfg, btc_4h=None):
-    """Danh sách dòng kết quả (coin + hướng) từ diem_toi_thieu điểm, sắp xếp điểm giảm dần."""
+    """Dòng kết quả (coin + hướng) từ diem_toi_thieu điểm.
+    Mỗi dòng có trạng thái: "CÓ THỂ VÀO" (qua các kiểm tra quản lý rủi ro) hoặc "BỎ QUA" (kèm lý do).
+    Sắp xếp: CÓ THỂ VÀO trước, rồi điểm giảm dần, rồi volume."""
+    V = cfg.get("vao_lenh") or {}
+    sl_max = float(V.get("sl_xa_bo_qua_pct", 25))
+    sl_warn = float(V.get("sl_xa_canh_bao_pct", 8))
+    vol_min = float(V.get("volume_bo_qua_usdt", 1_000_000))
+    vol_warn = float(V.get("volume_canh_bao_usdt", 5_000_000))
     out = []
     for a in analyses:
         hot = hot_short(a, cfg, btc_4h)
@@ -198,19 +211,65 @@ def rows(analyses, cfg, btc_4h=None):
             if s["diem"] < cfg["cham_diem"]["diem_toi_thieu"]:
                 continue
             r = {"a": a, "huong": side, "diem": s["diem"], "s": s, "nong": hot if side == "SHORT" else None,
-                 "canh_bao": []}
+                 "canh_bao": [], "bo_qua": []}
+            pl = s["ke_hoach"]
             if side == "SHORT" and btc_4h is not None and btc_4h > cfg["coin_tang_nong"]["btc_tang_4h_pct"]:
                 r["canh_bao"].append(f"BTC tăng {btc_4h:+.2f}%/4h")
-            pl = s["ke_hoach"]
-            if pl and pl["rui_ro_pct"] > cfg["cham_diem"].get("sl_xa_canh_bao_pct", 8):
-                r["canh_bao"].append(f"SL xa {pl['rui_ro_pct']:.1f}% giá")
-            if pl and not pl["tp1_tu_muc"]:
-                r["canh_bao"].append("TP theo bội số R (không có mức S/R phù hợp)")
+            if pl and pl.get("can_gan") is not None:
+                r["canh_bao"].append(f"{'Hỗ trợ' if side == 'SHORT' else 'Kháng cự'} gần {fmt_p(pl['can_gan'])} – trước TP1")
+            if not pl:
+                r["bo_qua"].append("không lập được kế hoạch lệnh")
+            elif pl["rui_ro_pct"] > sl_max:
+                r["bo_qua"].append(f"SL quá xa {pl['rui_ro_pct']:.1f}% giá (> {sl_max:g}%)")
+            elif pl["rui_ro_pct"] > sl_warn:
+                r["canh_bao"].append(f"SL xa {pl['rui_ro_pct']:.1f}% giá – coin biến động mạnh, khối lượng đã tự nhỏ lại")
+            if a["volume24h"] < vol_min:
+                r["bo_qua"].append(f"volume quá thấp {a['volume24h'] / 1e6:.2f}M USDT/24h – trượt giá có thể rất lớn")
+            elif a["volume24h"] < vol_warn:
+                r["canh_bao"].append(f"Volume thấp {a['volume24h'] / 1e6:.1f}M USDT/24h – dễ trượt giá")
             if hot and side == "SHORT":
-                r["canh_bao"].append(hot["nhan"])
+                if hot["nhan"] == "NGUY HIỂM - KHÔNG SHORT":
+                    r["bo_qua"].append("coin tăng nóng: " + "; ".join(hot["ly_do"]))
+                else:
+                    r["canh_bao"].append("coin tăng nóng – " + hot["nhan"])
+            r["trang_thai"] = "BỎ QUA" if r["bo_qua"] else "CÓ THỂ VÀO"
+            r["ve"] = ticket(r, cfg)
             out.append(r)
-    out.sort(key=lambda r: (-r["diem"], -(r["s"]["ke_hoach"] or {}).get("rr", 0), -r["a"]["volume24h"]))
+    out.sort(key=lambda r: (r["trang_thai"] != "CÓ THỂ VÀO", -r["diem"], -r["a"]["volume24h"]))
     return out
+
+
+def fmt_p(x):
+    from quet6.report import fp
+    return fp(x)
+
+
+def ticket(r, cfg):
+    """Phiếu lệnh gợi ý: đòn bẩy, ký quỹ, lệnh vào, cắt lỗ, chốt lời, cách quản lý lệnh. None nếu không có kế hoạch."""
+    pl = r["s"]["ke_hoach"]
+    if not pl:
+        return None
+    V = cfg.get("vao_lenh") or {}
+    max_lev = int(V.get("don_bay_toi_da", 20))
+    gap = float(V.get("thanh_ly_xa_gap", 2))
+    part = float(V.get("chot_tp1_pct", 50))
+    hours = V.get("het_han_gio", 2)
+    # ký quỹ cô lập: giá thanh lý cách giá vào khoảng (100 / đòn bẩy)% -> chọn đòn bẩy để thanh lý xa hơn gap × khoảng SL
+    lev = max(1, min(max_lev, int(100 / (gap * pl["rui_ro_pct"])))) if pl["rui_ro_pct"] > 0 else 1
+    margin = pl["kl_usdt"] / lev
+    long_ = r["huong"] == "LONG"
+    base = r["a"]["coin"][:-4] if r["a"]["coin"].endswith("USDT") else r["a"]["coin"]
+    from quet6.report import fp, fq   # định dạng số dùng chung với bảng kết quả
+    lines = [
+        f"{'MUA (LONG)' if long_ else 'BÁN (SHORT)'} {r['a']['coin']} · Ký quỹ Cô lập (Isolated) · Đòn bẩy {lev}x",
+        f"Vào lệnh: Limit {fp(pl['vao'])} (hoặc Market nếu giá vẫn trong vùng {fp(pl['vung_vao'][0])}–{fp(pl['vung_vao'][1])})",
+        f"Khối lượng: {fq(pl['kl_coin'])} {base} ≈ {fq(pl['kl_usdt'])} USDT · ký quỹ ≈ {fq(margin)} USDT",
+        f"Cắt lỗ (Stop Market): {fp(pl['sl'])} → nếu dính mất ≈ {fq(pl['rui_ro_usdt'])} USDT ({pl['rui_ro_pct']:.1f}% giá)",
+        f"Chốt lời 1: {fp(pl['tp1'])} (lời {pl['rr']:g}R) – chốt {part:g}%, rồi dời cắt lỗ về giá vào (hòa vốn)",
+        f"Chốt lời 2: {fp(pl['tp2'])} (lời {pl['rr2']:g}R) – chốt phần còn lại",
+        f"Huỷ lệnh chờ nếu sau {hours} giờ chưa khớp, hoặc giá chạm TP1 trước khi khớp",
+    ]
+    return {"don_bay": lev, "ky_quy": margin, "dong": lines}
 
 
 def btc_context(a):

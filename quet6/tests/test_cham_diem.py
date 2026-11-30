@@ -60,36 +60,72 @@ class TestPlan(unittest.TestCase):
 
     def test_short_sl_tp_rr_size(self):
         p = sc.plan("SHORT", 100.0, self.c1h, 2.0, [95, 70, 60], [120], CFG)
-        self.assertAlmostEqual(p["sl"], 111.0)                  # 110 + 0.5 × ATR 2
-        self.assertAlmostEqual(p["tp1"], 70)                    # bỏ 95 vì gần hơn 1R (11)
-        self.assertAlmostEqual(p["tp2"], 60)
-        self.assertAlmostEqual(p["rr"], 30 / 11)
+        # SL gốc = đỉnh 110 + 0.5 × ATR 2 = 111 (rủi ro gốc 11); SL gợi ý rộng 1.5 lần: 100 + 16.5
+        self.assertAlmostEqual(p["sl_goc"], 111.0)
+        self.assertAlmostEqual(p["sl"], 116.5)
+        self.assertAlmostEqual(p["tp1"], 100 - 16.5)            # TP1 = 1R
+        self.assertAlmostEqual(p["tp2"], 100 - 33.0)            # TP2 = 2R
+        self.assertAlmostEqual(p["rr"], 1.0)
+        self.assertAlmostEqual(p["rr2"], 2.0)
+        # tiêu chí 6 (đề bài): mức cản kế tiếp cách ≥ 1R gốc là 70 (bỏ 95) -> 30/11
         self.assertTrue(p["tp1_tu_muc"])
-        # khối lượng = vốn × %rủi ro / khoảng cách SL = 1000 × 1% / 11
-        self.assertAlmostEqual(p["kl_coin"], 10 / 11)
+        self.assertAlmostEqual(p["muc_tp"], 70)
+        self.assertAlmostEqual(p["rr_muc"], 30 / 11)
+        # hỗ trợ 95 nằm trước TP1 (83.5) -> cảnh báo cản gần
+        self.assertAlmostEqual(p["can_gan"], 95)
+        # khối lượng = vốn × %rủi ro / khoảng cách SL = 1000 × 1% / 16.5
+        self.assertAlmostEqual(p["kl_coin"], 10 / 16.5)
         self.assertAlmostEqual(p["kl_coin"] * (p["sl"] - p["vao"]), 10.0)
         self.assertEqual(p["vung_vao"][0], 100.0)
         self.assertGreater(p["vung_vao"][1], 100.0)
 
     def test_long_plan(self):
         p = sc.plan("LONG", 100.0, self.c1h, 2.0, [80], [130, 140], CFG)
-        self.assertAlmostEqual(p["sl"], 89.0)                   # đáy 90 − 1
-        self.assertAlmostEqual(p["tp1"], 130)
-        self.assertAlmostEqual(p["rr"], 30 / 11)
+        self.assertAlmostEqual(p["sl_goc"], 89.0)               # đáy 90 − 1
+        self.assertAlmostEqual(p["sl"], 100 - 16.5)
+        self.assertAlmostEqual(p["tp1"], 116.5)
+        self.assertAlmostEqual(p["rr_muc"], 30 / 11)
+        self.assertIsNone(p["can_gan"])                         # kháng cự 130 xa hơn TP1
         self.assertLess(p["vung_vao"][0], 100.0)
 
-    def test_fallback_targets(self):
+    def test_no_levels(self):
         p = sc.plan("LONG", 100.0, self.c1h, 2.0, [], [], CFG)
         self.assertFalse(p["tp1_tu_muc"])
-        self.assertAlmostEqual(p["tp1"], 100 + 2 * 11)
-        self.assertAlmostEqual(p["tp2"], 100 + 3 * 11)
+        self.assertIsNone(p["rr_muc"])
+        self.assertAlmostEqual(p["tp1"], 116.5)
+        self.assertAlmostEqual(p["tp2"], 133.0)
 
     def test_risk_setting(self):
         cfg = copy.deepcopy(CFG)
         cfg["von"].update(von_usdt=5000, rui_ro_moi_lenh_pct=2)
         p = sc.plan("SHORT", 100.0, self.c1h, 2.0, [70], [], cfg)
         self.assertAlmostEqual(p["rui_ro_usdt"], 100.0)
-        self.assertAlmostEqual(p["kl_coin"], 100 / 11)
+        self.assertAlmostEqual(p["kl_coin"], 100 / 16.5)
+
+    def test_plan_settings(self):
+        cfg = copy.deepcopy(CFG)
+        cfg["vao_lenh"].update(sl_nhan_rong=1.0, tp1_r=1.5, tp2_r=3)
+        p = sc.plan("SHORT", 100.0, self.c1h, 2.0, [70], [], cfg)
+        self.assertAlmostEqual(p["sl"], 111.0)
+        self.assertAlmostEqual(p["tp1"], 100 - 16.5)
+        self.assertAlmostEqual(p["tp2"], 100 - 33.0)
+
+
+class TestTicket(unittest.TestCase):
+    def row(self, sl_pct=2.0, vol=1e8, side="LONG"):
+        pl = {"vao": 100.0, "vung_vao": (99.5, 100.0), "sl": 98.0, "tp1": 102.0, "tp2": 104.0, "rr": 1.0, "rr2": 2.0,
+              "rui_ro_pct": sl_pct, "kl_coin": 5.0, "kl_usdt": 500.0, "rui_ro_usdt": 10.0, "can_gan": None}
+        return {"a": {"coin": "ABCUSDT", "volume24h": vol}, "huong": side, "diem": 4, "s": {"ke_hoach": pl}}
+
+    def test_leverage_and_margin(self):
+        t = sc.ticket(self.row(2.0), CFG)
+        # thanh lý phải xa ≥ 2 lần SL 2% -> đòn bẩy ≤ 100/(2×2) = 25 -> giới hạn 20x
+        self.assertEqual(t["don_bay"], 20)
+        self.assertAlmostEqual(t["ky_quy"], 25.0)
+        t = sc.ticket(self.row(6.0), CFG)
+        self.assertEqual(t["don_bay"], 8)                       # 100/(2×6) = 8.3
+        self.assertTrue(any("Cắt lỗ" in x for x in t["dong"]))
+        self.assertTrue(any("dời cắt lỗ về giá vào" in x for x in t["dong"]))
 
 
 class TestAnalyze(unittest.TestCase):
@@ -131,7 +167,8 @@ class TestAnalyze(unittest.TestCase):
         def fake(sym, ds, dl, vol=1e8):
             crit_s = {i: i <= ds for i in range(1, 7)}
             crit_l = {i: i <= dl for i in range(1, 7)}
-            pl = {"rr": 2.5, "rui_ro_pct": 2, "tp1_tu_muc": True}
+            pl = {"vao": 1.0, "vung_vao": (0.99, 1.0), "sl": 0.98, "tp1": 1.02, "tp2": 1.04, "rr": 1.0, "rr2": 2.0,
+                  "rui_ro_pct": 2, "kl_coin": 500, "kl_usdt": 500, "rui_ro_usdt": 10, "tp1_tu_muc": True, "can_gan": None}
             return {"coin": sym, "pct24": 1.0, "volume24h": vol, "funding": 0.01, "oi24": 0, "oi4": 0,
                     "cau_truc_1h": {"pha_xuong": False, "lh": False, "ll": False},
                     "side": {"SHORT": {"diem": ds, "tieu_chi": crit_s, "ke_hoach": pl},
@@ -139,8 +176,15 @@ class TestAnalyze(unittest.TestCase):
         rs = sc.rows([fake("A", 3, 4), fake("B", 6, 1), fake("C", 5, 0), fake("D", 2, 2)], CFG)
         self.assertEqual([(r["a"]["coin"], r["huong"], r["diem"]) for r in rs],
                          [("B", "SHORT", 6), ("C", "SHORT", 5), ("A", "LONG", 4)])
+        self.assertTrue(all(r["trang_thai"] == "CÓ THỂ VÀO" and r["ve"] for r in rs))
         rs = sc.rows([fake("B", 6, 1)], CFG, btc_4h=2.5)
         self.assertTrue(any("BTC" in w for w in rs[0]["canh_bao"]))
+        # volume thấp -> BỎ QUA và xếp sau
+        rs = sc.rows([fake("LOW", 6, 0, vol=5e5), fake("MID", 5, 0, vol=3e6), fake("OK", 4, 0)], CFG)
+        self.assertEqual([(r["a"]["coin"], r["trang_thai"]) for r in rs],
+                         [("MID", "CÓ THỂ VÀO"), ("OK", "CÓ THỂ VÀO"), ("LOW", "BỎ QUA")])
+        self.assertTrue(any("volume quá thấp" in x for x in rs[2]["bo_qua"]))
+        self.assertTrue(any("Volume thấp" in x for x in rs[0]["canh_bao"]))
 
 
 class TestHotShort(unittest.TestCase):

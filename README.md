@@ -14,7 +14,7 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.15.2)
+### Tóm tắt tính năng (phiên bản 1.16.0)
 
 | Nhóm | Nội dung |
 |---|---|
@@ -30,7 +30,7 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro).
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)**.
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -605,7 +605,13 @@ Công cụ quét thứ hai, độc lập với bộ chấm điểm chính.
 - **Cấu hình:** mọi ngưỡng, vốn và % rủi ro nằm trong `quet6\config.yaml`. File này được giữ nguyên khi cập nhật phần mềm.
 - Hướng dẫn chi tiết: `quet6/README.md`.
 
-> ⚠ Bộ 6 tiêu chí **chưa được kiểm chứng lịch sử**. Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
+**Từ bản 1.16**
+- Mỗi tín hiệu có trạng thái **CÓ THỂ VÀO / BỎ QUA** và **phiếu lệnh** gồm đòn bẩy gợi ý, ký quỹ, lệnh vào, cắt lỗ, chốt lời, cách dời SL và nút sao chép.
+- **Kế hoạch lệnh mới:** SL rộng 1,5 lần, chốt 50% ở 1R rồi dời SL về hoà vốn, chốt nốt 50% ở 2R. Cách này được chọn bằng kiểm chứng 6 tháng dữ liệu. Chi tiết: `quet6/README.md` mục 6b và `backtest/KET_QUA_6TC.md`.
+
+> ⚠ Kiểm chứng 6 tháng (05–10/2026, 120 coin) cho thấy bộ 6 tiêu chí **chưa có lợi thế rõ ràng**: kết quả trung bình gần hoà vốn sau phí.
+> Kế hoạch lệnh mới giúp thắng thường xuyên hơn (khoảng 50%), nhưng không biến bộ tiêu chí thành có lãi chắc chắn.
+> Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
 ## 11. Bản 1.15.1 – kiểm tra toàn bộ và sửa lỗi
 
@@ -642,12 +648,18 @@ Toàn bộ phần mềm đã được kiểm tra lại: lõi phân tích, ứng 
 
 ## 12. Ứng dụng Android (APK) "Binance 6 tiêu chí"
 
-File **`Binance6TieuChi_1.1.0.apk`** là ứng dụng độc lập: cài là chạy, **không cần Termux, không cần Python**.
+File **`Binance6TieuChi_1.2.0.apk`** là ứng dụng độc lập: cài là chạy, **không cần Termux, không cần Python**.
 
 **Ứng dụng làm gì**
 - Chạy công cụ quét 6 tiêu chí (mục 10), viết lại bằng Java cho điện thoại.
 - Đã kiểm tra bằng máy: trên cùng dữ liệu thật của 30 coin, 1 050 giá trị (điểm, tiêu chí, SL, TP, R:R, khối lượng) **khớp 100%** với bản máy tính.
 - Chỉ dùng API công khai: **không cần API key, không đặt lệnh**.
+
+**Phiếu lệnh (từ bản 1.2.0)**
+- Ứng dụng dùng cùng kế hoạch lệnh, trạng thái **CÓ THỂ VÀO / BỎ QUA** và phiếu lệnh như bản máy tính.
+- Bấm **📋 Phiếu lệnh** để xem các bước, rồi bấm **Sao chép**.
+- Thông báo chỉ gửi cho tín hiệu **CÓ THỂ VÀO** từ 5/6 điểm.
+- Đã kiểm tra bằng máy: 62 coin và 79 dòng kết quả (3 082 giá trị) **khớp 100%** với bản Python.
 
 **Quét toàn bộ coin (từ bản 1.1.0)**
 - Mặc định ứng dụng quét **toàn bộ** cặp USDT perpetual đang giao dịch, khoảng 520 coin, không lọc volume.
@@ -666,7 +678,7 @@ File **`Binance6TieuChi_1.1.0.apk`** là ứng dụng độc lập: cài là ch�
 
 **Cài trên Redmi 12 / Xiaomi**
 1. Trên điện thoại, mở trình duyệt và tải file:
-   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.1.0.apk
+   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.2.0.apk
 2. Mở file vừa tải. Nếu máy hỏi, cho phép **"Cài đặt ứng dụng không rõ nguồn gốc"** cho trình duyệt.
    - Nếu MIUI/HyperOS hoặc Play Protect cảnh báo, chọn **Vẫn cài đặt**. Cảnh báo này xuất hiện vì ứng dụng không phát hành qua CH Play.
 3. Mở ứng dụng, cho phép **thông báo**, rồi bấm **Quét ngay**.

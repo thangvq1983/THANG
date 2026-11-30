@@ -37,6 +37,10 @@ label.f{display:block;margin:10px 0 4px;font-size:13.5px}input[type=number]{widt
 .disc{border:1px solid #6b2d2d;background:#2a1515;color:#ffb3b3;border-radius:12px;padding:11px;font-size:13px;font-weight:600;margin-top:14px}
 .ok{color:var(--up)}ol,ul{padding-left:20px;margin:6px 0}li{margin:5px 0}.fix{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .fix button{padding:7px 10px;font-size:13px;flex:none}
+.stt{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:6px;margin-left:4px}.stt.ok{background:var(--upbg);color:var(--up)}.stt.no{background:#262c33;color:var(--mut)}
+.sig.off{opacity:.62}.skip{color:#ff9b9b;font-size:12.5px;margin:0 0 6px}.plan span.k{display:block}
+button.pri2{background:var(--accbg);border-color:var(--acc);color:#fff;font-weight:600}
+.tk pre{white-space:pre-wrap;background:#0b1015;border:1px solid var(--line);border-radius:10px;padding:10px;font:13.5px/1.6 system-ui,Roboto,sans-serif;margin:9px 0 6px}.tk button{width:100%}
 .flt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.flt button{padding:6px 12px;font-size:13px;border-radius:999px}
 .flt button.on{background:var(--accbg);border-color:var(--acc);color:#fff;font-weight:600}.flt label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:5px;margin-left:auto}
 </style>
@@ -55,7 +59,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const A=window.App;
 let tab='sig',R=null,S=null,lastResultText=null,hl=null;
-let F={side:'all',hideLow:false};try{F=Object.assign(F,JSON.parse(localStorage.getItem('flt')||'{}'))}catch(e){}
+let F={side:'all',hideLow:false,hideSkip:true};try{F=Object.assign(F,JSON.parse(localStorage.getItem('flt')||'{}'))}catch(e){}
 function saveF(){try{localStorage.setItem('flt',JSON.stringify(F))}catch(e){}}
 const isLow=r=>(r.canhBao||[]).some(w=>String(w).indexOf('Volume thấp')===0);
 const TC=['Xu hướng 1d/4h','Sát hỗ trợ/kháng cự','OI xác nhận','Funding','Phá cấu trúc/phân kỳ 1h','R:R ≥ 2'];
@@ -89,25 +93,37 @@ function btcCard(){const b=R&&R.btc;if(!b)return '';
    <div><span class="k">Giá</span><br>${fp(b.gia)}</div><div><span class="k">24h · 4h</span><br><span class="${cl(b.pct24)}">${pc(b.pct24)}</span> · <span class="${cl(b.pct4h)}">${pc(b.pct4h)}</span></div>
    <div><span class="k">Xu hướng 1d · 4h</span><br>${esc(b.xuHuong1d)} · ${esc(b.xuHuong4h)}</div><div><span class="k">Funding/8h · ΔOI 24h</span><br>${pc(b.funding,4)} · ${pc(b.oi24,1)}</div></div></div>`}
 
-function sigCard(r){
-  const a=r.a||{},p=r.keHoach,s=r.huong==='SHORT',tc=r.tieuChi||[];
+function ticketText(r){
+  const a=r.a||{},p=r.keHoach;if(!p)return '';const L=r.huong==='LONG',base=String(r.coin).replace(/USDT$/,'');
+  return [(L?'MUA (LONG) ':'BÁN (SHORT) ')+r.coin+' · Ký quỹ Cô lập (Isolated) · Đòn bẩy '+r.donBay+'x',
+   'Vào lệnh: Limit '+fp(p.vao)+' (hoặc Market nếu giá vẫn trong vùng '+fp(p.vungTu)+'–'+fp(p.vungDen)+')',
+   'Khối lượng: '+fq(p.klCoin)+' '+base+' ≈ '+fq(p.klUsdt)+' USDT · ký quỹ ≈ '+fq(r.kyQuy)+' USDT',
+   'Cắt lỗ (Stop Market): '+fp(p.sl)+' → nếu dính mất ≈ '+fq(p.ruiRoUsdt)+' USDT ('+(+p.ruiRoPct).toFixed(1)+'% giá)',
+   'Chốt lời 1: '+fp(p.tp1)+' (lời 1R) – chốt 50%, rồi dời cắt lỗ về giá vào (hòa vốn)',
+   'Chốt lời 2: '+fp(p.tp2)+' (lời 2R) – chốt phần còn lại',
+   'Huỷ lệnh chờ nếu sau 2 giờ chưa khớp, hoặc giá chạm TP1 trước khi khớp'].join('\n')}
+function sigCard(r,idx){
+  const a=r.a||{},p=r.keHoach,s=r.huong==='SHORT',tc=r.tieuChi||[],ok=r.trangThai!=='BỎ QUA';
   const chips=tc.map((ok,i)=>`<span class="chip${ok?' ok':''}">${NG[i]}</span>`).join('');
   const why=tc.map((ok,i)=>ok?TC[i]:null).filter(Boolean).join(' · ');
   const plan=p?`<div class="plan">
-    <div><span class="k">Vùng vào</span><b>${fp(p.vungTu)}<br>${fp(p.vungDen)}</b></div>
+    <div><span class="k">Vào lệnh</span><b>${fp(p.vao)}</b><span class="k">vùng ${fp(p.vungTu)}–${fp(p.vungDen)}</span></div>
     <div><span class="k">Cắt lỗ (SL)</span><b class="dn">${fp(p.sl)}</b><span class="k">−${(+p.ruiRoPct).toFixed(1)}%</span></div>
-    <div><span class="k">R:R (TP1)</span><b class="${p.rr>=2?'up':'dn'}">${(+p.rr).toFixed(2)}</b></div>
-    <div><span class="k">TP1</span><b class="up">${fp(p.tp1)}</b></div>
-    <div><span class="k">TP2</span><b class="up">${fp(p.tp2)}</b></div>
+    <div><span class="k">Đòn bẩy gợi ý</span><b>${r.donBay}x</b><span class="k">ký quỹ ≈ ${fq(r.kyQuy)}$</span></div>
+    <div><span class="k">TP1 · chốt 50%</span><b class="up">${fp(p.tp1)}</b><span class="k">+1R, dời SL hòa vốn</span></div>
+    <div><span class="k">TP2 · phần còn lại</span><b class="up">${fp(p.tp2)}</b><span class="k">+2R</span></div>
     <div><span class="k">Khối lượng</span><b>${fq(p.klCoin)}</b><span class="k">≈ ${fq(p.klUsdt)} USDT</span></div></div>`:'<div class="mut">Không lập được kế hoạch lệnh.</div>';
+  const skip=(r.boQua||[]).map(w=>`<div class="skip">⛔ ${esc(w)}</div>`).join('');
   const warn=(r.canhBao||[]).map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('');
-  return `<div class="card sig${s?' s':''}" id="c_${esc(r.coin)}_${r.huong}">
-   <div class="h"><span class="side">${r.huong}</span><span class="sym">${esc(String(r.coin).replace(/USDT$/,''))}</span><span class="sc">${r.diem}<small>/6</small></span></div>
+  return `<div class="card sig${s?' s':''}${ok?'':' off'}" id="c_${esc(r.coin)}_${r.huong}">
+   <div class="h"><span class="side">${r.huong}</span><span class="sym">${esc(String(r.coin).replace(/USDT$/,''))}</span>
+    <span class="stt ${ok?'ok':'no'}">${ok?'CÓ THỂ VÀO':'BỎ QUA'}</span><span class="sc">${r.diem}<small>/6</small></span></div>
    <div class="meta"><span>Giá <b>${fp(a.gia)}</b></span><span class="${cl(a.pct24)}">${pc(a.pct24,1)} 24h</span><span>Funding ${pc(a.funding,4)}</span>
     <span>ΔOI 24h ${pc(a.oi24,1)}</span><span>RSI 1h/4h ${a.rsi1h!=null?Math.round(a.rsi1h):'–'}/${a.rsi4h!=null?Math.round(a.rsi4h):'–'}</span></div>
    <div class="chips">${chips}</div><div class="k" style="margin:-2px 0 8px">Đạt: ${esc(why)}</div>
-   ${plan}${warn}
-   <div class="row"><button data-bn="${esc(r.coin)}">Mở trên Binance</button></div></div>`}
+   ${skip}${plan}${warn}
+   <div class="row">${p&&ok?`<button class="pri2" data-tk="${idx}">📋 Phiếu lệnh</button>`:''}<button data-bn="${esc(r.coin)}">Mở trên Binance</button></div>
+   <div class="tk" id="tk_${idx}" style="display:none"><pre>${esc(ticketText(r))}</pre><button data-cp="${idx}">Sao chép phiếu lệnh</button></div></div>`}
 
 function render(){
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
@@ -115,13 +131,14 @@ function render(){
   if(tab==='sig'){
     if(!R){m.innerHTML='<div class="empty">Chưa có kết quả.<br>Bấm <b>Quét ngay</b> để quét lần đầu.<br><br>Lần đầu quét <b>toàn bộ ~520 coin</b> mất khoảng 3–5 phút và ~20 MB dữ liệu (nên dùng Wi-Fi). Các lượt sau chỉ tải phần mới: vài chục giây, khoảng 1 MB.</div>'+disc();return}
     const all=R.rows||[],c=R.cfg||{};
-    const rows=all.filter(r=>(F.side==='all'||r.huong===F.side)&&!(F.hideLow&&isLow(r)));
+    const rows=all.filter(r=>(F.side==='all'||r.huong===F.side)&&!(F.hideLow&&isLow(r))&&!(F.hideSkip&&r.trangThai==='BỎ QUA'));
+    const nSkip=all.filter(r=>r.trangThai==='BỎ QUA').length;window.__rows=rows;
     const nL=all.filter(r=>r.huong==='LONG').length,nS=all.length-nL;
     const scope=R.scanAll?'toàn bộ cặp USDT perpetual':'top tăng + top giảm 24h';
     m.innerHTML=btcCard()+`<div class="k" style="margin:2px 2px 8px">Đã phân tích ${R.nAnalyzed}/${R.nPicked} coin (${scope}${c.minVolume>0?', volume ≥ '+(c.minVolume/1e6)+'M USDT':''}) · ${R.seconds!=null?Math.round(R.seconds)+' giây':''}${R.kb!=null?' · '+(R.kb>=1024?(R.kb/1024).toFixed(1)+' MB':R.kb+' KB'):''} · hiện coin từ ${c.minScore!=null?c.minScore:4}/6 điểm · vốn ${fq(c.capital)} USDT, rủi ro ${c.riskPct}%/lệnh</div>
       <div class="flt"><button data-f="all" class="${F.side==='all'?'on':''}">Tất cả ${all.length}</button><button data-f="LONG" class="${F.side==='LONG'?'on':''}">LONG ${nL}</button><button data-f="SHORT" class="${F.side==='SHORT'?'on':''}">SHORT ${nS}</button>
-      <label><input type="checkbox" id="hideLow" ${F.hideLow?'checked':''}>Ẩn volume thấp</label></div>`
-      +(rows.length?rows.map(sigCard).join(''):`<div class="empty">${all.length?'Không có coin nào khớp bộ lọc.':'Không có coin nào đạt từ '+(c.minScore!=null?c.minScore:4)+'/6 điểm ở lượt quét này.'}</div>`)
+      <label><input type="checkbox" id="hideSkip" ${F.hideSkip?'checked':''}>Ẩn BỎ QUA (${nSkip})</label><label style="margin-left:0"><input type="checkbox" id="hideLow" ${F.hideLow?'checked':''}>Ẩn volume thấp</label></div>`
+      +(rows.length?rows.map((r,i)=>sigCard(r,i)).join(''):`<div class="empty">${all.length?'Không có coin nào khớp bộ lọc.':'Không có coin nào đạt từ '+(c.minScore!=null?c.minScore:4)+'/6 điểm ở lượt quét này.'}</div>`)
       +'<div class="k">XH = thuận xu hướng 1d/4h · S/R = giá trong 1 ATR quanh kháng cự/hỗ trợ · OI = OI xác nhận · FR = funding · BOS/PK = phá cấu trúc/phân kỳ RSI 1h · RR = R:R ≥ 2. Ô xanh = đạt.</div>'+disc();
   }else if(tab==='hot'){
     const h=(R&&R.hot)||[];
@@ -160,21 +177,29 @@ function renderHelp(){
   $('#main').innerHTML=`<div class="card"><b>Ứng dụng làm gì?</b><p class="hint" style="font-size:13.5px">Quét <b>toàn bộ</b> cặp USDT perpetual đang giao dịch trên Binance Futures (~520 coin; có thể đổi sang chỉ top tăng/giảm 24h trong Cài đặt), chấm <b>6 tiêu chí</b> riêng cho LONG và SHORT, mỗi tiêu chí 1 điểm. Chỉ dùng dữ liệu công khai – <b>không cần API key, không đặt lệnh</b>.</p>
   <ol style="font-size:13.5px"><li><b>XH</b> – thuận xu hướng 1d và 4h (giá so với EMA50/EMA200)</li><li><b>S/R</b> – giá cách kháng cự (short) / hỗ trợ (long) gần nhất ≤ 1 ATR(4h)</li>
   <li><b>OI</b> – SHORT: giá↑ OI↓ hoặc giá↓ OI↑; LONG: giá↑ OI↑ hoặc giá↓ OI↓ (4 giờ)</li><li><b>FR</b> – funding SHORT > +0.05%/8h, LONG < −0.05%/8h</li>
-  <li><b>BOS/PK</b> – khung 1h phá cấu trúc hoặc phân kỳ RSI cùng chiều</li><li><b>RR</b> – lời tới TP1 ≥ 2 lần lỗ tới SL (SL sau swing 1h gần nhất + 0.5 ATR; TP là mức hỗ trợ/kháng cự thật)</li></ol></div>
+  <li><b>BOS/PK</b> – khung 1h phá cấu trúc hoặc phân kỳ RSI cùng chiều</li><li><b>RR</b> – khoảng tới mức hỗ trợ/kháng cự kế tiếp ≥ 2 lần khoảng tới SL gốc (sau swing 1h gần nhất + 0.5 ATR)</li></ol></div>
+  <div class="card"><b>Vào lệnh thế nào?</b><ol style="font-size:13.5px"><li>Chọn coin có nhãn <b>CÓ THỂ VÀO</b> (ứng dụng chỉ báo thông báo cho loại này).</li>
+  <li>Bấm <b>📋 Phiếu lệnh</b> → làm theo từng dòng trên Binance: chọn Ký quỹ Cô lập + đòn bẩy gợi ý, đặt lệnh Limit (hoặc Market), nhập khối lượng.</li>
+  <li>Đặt ngay <b>Cắt lỗ (Stop Market)</b> và <b>Chốt lời 1</b> (50% khối lượng). Khi chạm TP1: dời cắt lỗ về giá vào; phần còn lại chốt ở TP2.</li>
+  <li>Huỷ lệnh chờ nếu sau 2 giờ chưa khớp.</li></ol>
+  <div class="hint">Cách đặt SL/TP này (SL rộng 1.5 lần swing, 50% ở 1R + hòa vốn, 50% ở 2R) được chọn bằng kiểm chứng 6 tháng dữ liệu của 120 coin: thắng ~50% thay vì ~38% với cách cũ, kết quả trung bình bằng hoặc tốt hơn. <b>BỎ QUA</b> = SL quá xa (>25%), volume quá thấp (<1M USDT) hoặc short coin tăng nóng nguy hiểm.</div></div>
   <div class="card"><b>Đọc kết quả</b><ul style="font-size:13.5px"><li><b>Vùng vào</b>: từ giá hiện tại tới 0.25 ATR(1h) về phía SL.</li><li><b>Khối lượng</b> = (vốn × % rủi ro) / khoảng cách SL – dính SL thì mất đúng % rủi ro đã đặt (chưa tính phí, trượt giá).</li>
-  <li><b>⚠ SL xa</b>: dừng lỗ cách giá hơn 8% – coin biến động mạnh, giảm đòn bẩy.</li><li><b>⚠ Volume thấp</b>: coin giao dịch dưới 5 triệu USDT/24h – dễ trượt giá, sổ lệnh mỏng; có thể ẩn bằng ô "Ẩn volume thấp".</li>
+  <li><b>⚠ SL xa</b>: dừng lỗ cách giá hơn 8% – coin biến động mạnh; khối lượng và đòn bẩy gợi ý đã tự nhỏ lại.</li><li><b>⚠ Volume thấp</b>: coin giao dịch dưới 5 triệu USDT/24h – dễ trượt giá, sổ lệnh mỏng; có thể ẩn bằng ô "Ẩn volume thấp".</li>
   <li><b>Dữ liệu</b>: lần quét đầu tải ~20 MB (200 nến × 4 khung × ~520 coin) và lưu lại trong máy; các lượt sau chỉ tải nến mới (~1 MB).</li><li><b>Coin nóng</b>: coin tăng hơn 30%/24h – đánh giá có nên short hay không (NGUY HIỂM / THEO DÕI / ĐỦ ĐIỀU KIỆN).</li>
   <li>Thông báo: khi bật <b>Tự động</b>, ứng dụng quét theo chu kỳ và báo coin đạt từ 5/6 điểm (chỉnh trong Cài đặt).</li></ul></div>
   <div class="card"><b>Trước khi vào lệnh</b><ul style="font-size:13.5px"><li>Xem lại biểu đồ trên Binance, kiểm tra BTC.</li><li>Luôn đặt SL ngay khi vào lệnh; rủi ro ≤ 1% vốn/lệnh; đòn bẩy thấp.</li>
-  <li>Bộ 6 tiêu chí chưa được kiểm chứng lịch sử – điểm cao không có nghĩa giá chắc chắn đi đúng hướng.</li></ul></div>
+  <li><b>Kiểm chứng 6 tháng (05–10/2026, 120 coin)</b>: bộ 6 tiêu chí cho kết quả trung bình <b>gần hòa vốn sau phí</b> – chưa có lợi thế rõ ràng; điểm 5–6 không tốt hơn ổn định so với điểm 4. Hãy coi đây là bộ lọc tham khảo, rủi ro ≤ 1% vốn mỗi lệnh.</li></ul></div>
   <div class="k">Phiên bản ${esc(S&&S.version)} · cùng logic công cụ quet6 của phần mềm Binance Futures Scanner trên máy tính.</div>`+disc();
 }
-window.goCoin=function(c){tab='sig';const r=R&&(R.rows||[]).find(x=>x.coin===c);hl=r?'c_'+c+'_'+r.huong:null;render()};
+window.goCoin=function(c){tab='sig';F.side='all';F.hideSkip=false;F.hideLow=false;const r=R&&(R.rows||[]).find(x=>x.coin===c);hl=r?'c_'+c+'_'+r.huong:null;render()};
 window.back=function(){if(tab!=='sig'){tab='sig';render();return true}return false};
 $('#nav').onclick=e=>{const t=e.target.closest('a');if(!t)return;tab=t.dataset.t;render();window.scrollTo(0,0)};
 $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-bn]');if(b)A.openBinance(b.dataset.bn);
   const f=e.target.closest('[data-f]');if(f){F.side=f.dataset.f;saveF();render()}});
-$('#main').addEventListener('change',e=>{if(e.target.id==='hideLow'){F.hideLow=e.target.checked;saveF();render()}});
+$('#main').addEventListener('change',e=>{if(e.target.id==='hideLow'){F.hideLow=e.target.checked;saveF();render()}
+  if(e.target.id==='hideSkip'){F.hideSkip=e.target.checked;saveF();render()}});
+$('#main').addEventListener('click',e=>{const t=e.target.closest('[data-tk]');if(t){const d=$('#tk_'+t.dataset.tk);d.style.display=d.style.display==='none'?'':'none'}
+  const c=e.target.closest('[data-cp]');if(c){const r=(window.__rows||[])[+c.dataset.cp];if(r){A.copy(ticketText(r));c.textContent='Đã sao chép ✓'}}});
 $('#bScan').onclick=()=>{A.scanNow();setTimeout(()=>{loadState();head()},300)};
 $('#bAuto').onclick=()=>{const on=!(S&&S.auto);if(on&&!confirm('Bật quét tự động? Ứng dụng sẽ chạy nền, quét toàn bộ coin theo chu kỳ trong Cài đặt (mỗi lượt ~1 MB) và báo thông báo khi có coin mạnh. Nên cho phép "Pin: Không giới hạn" trong tab Cài đặt.'))return;
   A.setAuto(on);setTimeout(()=>{loadState();head()},400)};

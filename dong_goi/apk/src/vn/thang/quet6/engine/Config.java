@@ -43,10 +43,18 @@ public final class Config {
     public double entryZoneAtr = 0.25;
     public double slPadAtr = 0.5;
     public double minRR = 2.0;
-    public double slFarWarnPct = 8;
     public double tpMinR = 1.0;
-    public double tp1R = 2.0;
-    public double tp2R = 3.0;
+    // kế hoạch lệnh (đã kiểm chứng 6 tháng – backtest/KET_QUA_6TC.md)
+    public double slWiden = 1.5;            // cắt lỗ rộng hơn 1.5 lần khoảng gốc (swing + 0.5 ATR)
+    public double tp1R = 1.0;               // TP1 = 1R: chốt tp1Part%, dời cắt lỗ về giá vào
+    public double tp2R = 2.0;               // TP2 = 2R
+    public double tp1Part = 50;
+    public double slFarWarnPct = 8;         // cảnh báo SL xa
+    public double slSkipPct = 25;           // BỎ QUA khi SL quá xa
+    public double volSkip = 1000000;        // BỎ QUA khi volume 24h dưới mức này
+    public int maxLeverage = 20;
+    public double liqGap = 2;               // đòn bẩy sao cho giá thanh lý xa hơn liqGap lần khoảng cắt lỗ
+    public int expiryHours = 2;
     public int minScore = 4;
     // coin tăng nóng
     public double hotPct = 30;
