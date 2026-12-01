@@ -1,17 +1,17 @@
-# Bộ cài Binance Futures Scanner 1.21.0
+# Bộ cài Binance Futures Scanner 1.22.0 (bản chính thức)
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.21.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.21.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.22.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.22.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
-1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.0.apk**:
-   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.2.0.apk
+1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.1.apk**:
+   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.2.1.apk
 2. Mở file vừa tải → cho phép **cài ứng dụng không rõ nguồn gốc** → nếu máy cảnh báo, chọn **Vẫn cài đặt** (ứng dụng không qua CH Play).
 3. Mở ứng dụng → cho phép **thông báo** → bấm **Quét ngay**.
 4. Muốn tự quét và báo khi tắt màn hình: bấm **Tự động: BẬT**, rồi vào tab **Cài đặt** làm 3 bước: Pin **Không giới hạn**, bật **Tự khởi động**, cho phép **thông báo**.
 
-Bản 1.2.0 có **phiếu lệnh** và **kế hoạch lệnh mới** (xem mục "Mới trong 1.16.0" bên dưới). Cài đè lên bản cũ được.
+Bản 1.2.1 tính khối lượng **đã trừ phí** (lỗ ở SL đúng % rủi ro) và hướng dẫn dời SL về hòa vốn sau phí. Từ 1.2.0 có **phiếu lệnh** và **kế hoạch lệnh mới** (xem mục "Mới trong 1.16.0" bên dưới). Cài đè lên bản cũ được.
 
 Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, khoảng 520 cặp USDT perpetual.
 - Lần đầu mất 3–4 phút và khoảng 20 MB (nên dùng Wi-Fi). Các lượt sau chỉ tải phần mới: vài chục giây, khoảng 1 MB.
@@ -29,7 +29,31 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.21.0: **luôn có kết luận LONG / SHORT kèm cắt lỗ (SL) và chốt lời (TP)** cho **Vàng, BTC, ETH, BNB, SOL**.
+Mới trong 1.22.0 (bản chính thức – **nên cập nhật**): **kiểm tra tổng thể** bởi chuyên gia tin học và chuyên gia tài chính.
+
+**Sửa 11 lỗi có thể dẫn tới quyết định vào lệnh sai:**
+1. **Phiếu lệnh của tín hiệu được giữ nguyên giá vào, SL, TP lúc tín hiệu xuất hiện.** Trước đây chúng trôi theo giá mỗi 5 phút. Nếu giá đã chạy quá 0,5 ATR, phần mềm báo **"ĐÃ CHẠY XA – KHÔNG ĐUỔI LỆNH"**; nếu đã chạm SL thì báo **"BỎ"**.
+2. Tín hiệu xuất hiện sát giờ tin lớn không còn hiện là "có thể vào".
+3. **Giá thanh lý tính đúng công thức của Binance.** Trước đây lệnh SHORT bị báo thanh lý xa hơn thực tế.
+4. **Khối lượng đã trừ phí** ở mọi bộ, kể cả app điện thoại. Lỗ khi chạm SL nay đúng bằng % rủi ro bạn đặt; trước đây lỗ nhiều hơn khoảng 14%.
+5. Bước "dời SL về hòa vốn" đổi thành dời về giá vào ± 0,12%, tức hòa vốn thật sau phí.
+6. Khi SL quá hẹp, khối lượng tự giảm để ký quỹ không vượt giới hạn, và phiếu báo rõ.
+7. Funding tính đúng kỳ của từng hợp đồng (vàng 4 giờ, coin 8 giờ) và đúng 7 ngày.
+8. Giờ đóng/mở cửa của vàng tính theo giờ New York, có giờ mùa hè.
+9. **Kiểm chứng dùng đúng luật như khi chạy thật:** trượt giá khi giá nhảy qua SL, tránh cả tin NFP, có tính funding.
+10. **Chỉ bật thiết lập nào lãi trong giai đoạn kiểm chứng gốc.** Vì vậy các thiết lập của **vàng đều tắt**: kết luận vàng chỉ còn là hướng nghiêng, độ tin cậy thấp. Độ tin cậy "TRUNG BÌNH" chỉ dành cho thiết lập lãi cả hai giai đoạn.
+11. Kết luận gộp ở trang chính: nếu một bộ đang nghiêng ngược chiều thì không còn ra MẠNH/KHÁ.
+
+**Sửa 11 lỗi phần mềm**, đáng chú ý nhất:
+- Bộ thu thập dữ liệu chậm dần sau vài ngày chạy.
+- Luồng phân tích vàng/coin có thể dừng hẳn.
+- Khi trang của Fed lỗi thì mất cả lịch tin bạn nhập tay.
+- Gửi thông báo trùng.
+- Kết quả cũ hiện như kết quả mới (nay có cảnh báo).
+
+**Đã kiểm tra:** 219 test tự động (trên cả Python 3.12 của bản Windows); app điện thoại khớp 100% với bản máy tính; chạy thật đủ 5 tài sản và 3 bộ quét. Chi tiết: `vang/KET_QUA_KIEM_CHUNG.md` mục 6.
+
+1.21.0: **luôn có kết luận LONG / SHORT kèm cắt lỗ (SL) và chốt lời (TP)** cho **Vàng, BTC, ETH, BNB, SOL**.
 - Bấm nút **Au Vàng & coin lớn** trên trang chính, rồi chọn tài sản ở thanh trên cùng.
 - **Kết luận:**
   - Mỗi tài sản luôn có kết luận LONG hoặc SHORT.
