@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.17.1 (bản chính thức)
+# Bộ cài Binance Futures Scanner 1.18.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.17.1.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.17.1.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.18.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.18.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.0.apk**:
@@ -29,7 +29,22 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.17.1 (bản chính thức – **nên cập nhật**): kiểm tra lại toàn bộ phần mềm.
+Mới trong 1.18.0: **gom tất cả thành MỘT KẾT LUẬN CUỐI CÙNG** – giao diện trang chính mới.
+- **Một nút Quét ngay** chạy cùng lúc cả 3 bộ: Bộ quét chính, 6 tiêu chí, Long/Short. Mỗi bộ bỏ một phiếu cho mỗi coin.
+- **Kết luận cho từng coin:**
+  - **MẠNH**: 3/3 bộ cùng hướng.
+  - **KHÁ**: 2/3 bộ cùng hướng.
+  - **THEO DÕI**: chỉ 1 bộ ủng hộ, hoặc có rủi ro chung (BTC chặn hướng, sắp có tin lớn, biến động cực đoan, cờ đỏ).
+  - **MÂU THUẪN**: các bộ trái chiều.
+  - **ĐỨNG NGOÀI**: không bộ nào bỏ phiếu.
+- **Thẻ kết luận** cho coin MẠNH/KHÁ: phiếu từng bộ, điểm tổng hợp, vùng vào, cắt lỗ, mục tiêu, lý do và nút **Sao chép phiếu lệnh**.
+- **Bảng toàn bộ coin** có lọc và sắp xếp. Bấm vào một coin để xem chi tiết của cả 3 bộ.
+- **Thanh trên cùng gọn hơn:** chỉ còn **Quét ngay**, **Tự động** và **⚙ Thêm**. Các trang riêng của từng bộ và các công cụ khác nằm trong **⚙ Thêm**. Có giao diện sáng/tối, dùng tốt trên điện thoại.
+- **Thông báo** (Windows, Telegram, Google Calendar, bảng tín hiệu) chỉ gửi khi một coin mới đạt **MẠNH hoặc KHÁ**.
+- **Lưu ý trung thực:** từng bộ đã được kiểm chứng riêng, nhưng **kết luận gộp chưa được kiểm chứng trên dữ liệu quá khứ**. Hãy dùng MẠNH/KHÁ làm danh sách ưu tiên để tự xem biểu đồ, không phải lệnh tự động.
+- **Đã kiểm tra:** 179 test tự động; chạy thật cả 3 bộ (124 coin); giao diện trên máy tính và điện thoại. Ứng dụng APK vẫn là bản 1.2.0 (không đổi).
+
+1.17.1 (bản chính thức): kiểm tra lại toàn bộ phần mềm.
 - **Đã kiểm tra:** 167 test tự động; chạy thật cả 3 bộ quét; mọi trang giao diện trên máy tính và điện thoại; bản cài Windows, portable và Android; app APK khớp 100% với bản máy tính.
 - **Sửa 4 lỗi của bộ quyết định Long/Short:**
   - vùng Wyckoff đã thất bại vẫn được cộng điểm;
@@ -39,7 +54,7 @@ Mới trong 1.17.1 (bản chính thức – **nên cập nhật**): kiểm tra l
 - **Chạy lại backtest 6 tháng:** 263 tín hiệu, +0,25R/lệnh sau phí (trong mẫu +0,26R, ngoài mẫu +0,25R). Kết quả vẫn **chưa có ý nghĩa thống kê**; hãy chạy thử trên giấy 4–8 tuần trước khi dùng tiền thật.
 - Ứng dụng điện thoại APK vẫn là bản 1.2.0 (không đổi).
 
-1.17.0: **bộ quyết định Long / Short / Đứng ngoài** theo tài liệu kiến trúc 7 tầng. Mở bằng nút **Long/Short** trên trang chính.
+1.17.0: **bộ quyết định Long / Short / Đứng ngoài** theo tài liệu kiến trúc 7 tầng. Từ 1.18 mở trong menu **⚙ Thêm → Long/Short**.
 - **5 module chấm điểm độc lập:** Bối cảnh BTC, Wyckoff (tự nhận diện SC/AR/ST/Spring/SOS/LPS), Phái sinh, Order flow, Coin tăng nóng.
 - **Bộ quyết định** có phủ quyết và đồng thuận đa khung. Vượt ngưỡng chỉ tạo thiết lập; tín hiệu chỉ phát khi có nến H1 kích hoạt.
 - **Hạng A/B/C:** A vào đủ, B vào nửa khối lượng, C chỉ theo dõi. Mỗi tín hiệu có thống kê nhóm cùng loại trong quá khứ và phần phản biện.
