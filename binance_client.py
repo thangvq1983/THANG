@@ -76,7 +76,8 @@ def kline_weight(limit):
 
 class BinanceFutures:
     def __init__(self, base_url="https://fapi.binance.com", timeout=15, max_retries=5,
-                 weight_safety=0.8, data_limit_per_5m=900, funding_limit_per_5m=450, fallback_url=None):
+                 weight_safety=0.8, data_limit_per_5m=900, funding_limit_per_5m=450, fallback_url=None,
+                 stop_on_418=False):
         self.base_url = base_url.rstrip("/")
         # HTTP 451 (chặn theo khu vực): chuyển sang địa chỉ dự phòng phục vụ cùng API công khai (vd www.binance.com)
         self.fallback_url = fallback_url.rstrip("/") if fallback_url else None
@@ -93,6 +94,9 @@ class BinanceFutures:
         self.data_limiter = WindowLimiter(data_limit_per_5m, 300)
         self.funding_limiter = WindowLimiter(funding_limit_per_5m, 300)
         self.request_count = 0
+        # stop_on_418: bị cấm IP (HTTP 418) thì KHÔNG gửi thêm request nào tới khi hết hạn cấm (báo lỗi ngay, không thử lại)
+        self.stop_on_418 = stop_on_418
+        self.banned_until = 0.0
 
     # ---------------- hạ tầng gọi API ----------------
     def _reserve_weight(self, weight):
@@ -131,6 +135,9 @@ class BinanceFutures:
     def get(self, path, params=None, weight=1, limiter=None):
         last_err = None
         for attempt in range(1, self.max_retries + 1):
+            if self.stop_on_418 and time.time() < self.banned_until:
+                raise BinanceError(f"IP đang bị Binance cấm tạm thời (HTTP 418) thêm "
+                                   f"{self.banned_until - time.time():.0f} giây – bỏ qua, không gửi request")
             if limiter is not None:
                 limiter.acquire()
             self._reserve_weight(weight)
@@ -176,6 +183,10 @@ class BinanceFutures:
                     self.pause_until = max(self.pause_until, time.time() + wait)
                 if status == 418:
                     log.error("IP bị Binance cấm tạm thời (HTTP 418) trong %d giây.", wait)
+                    if self.stop_on_418:
+                        with self.lock:
+                            self.banned_until = max(self.banned_until, time.time() + wait)
+                        raise BinanceError(f"IP bị cấm {wait} giây (HTTP 418) – dừng gửi request tới khi hết hạn cấm")
                     if wait > 900:
                         raise BinanceError(f"IP bị cấm {wait} giây (HTTP 418). Hãy chạy lại sau.")
                 else:

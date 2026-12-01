@@ -58,6 +58,16 @@ TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực t
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
 đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)** · **1.17 bộ quyết định Long/Short theo tài liệu kiến trúc 7 tầng (mục 13)** · 1.17.1 kiểm tra toàn bộ, sửa 4 lỗi của bộ Long/Short (Wyckoff thất bại vẫn có điểm, tín hiệu lặp khi chạy trực tiếp, chạy thử trên giấy, phản biện phạt hai lần), chạy lại backtest · **1.18 gom cả 3 bộ thành một KẾT LUẬN CUỐI CÙNG trên trang chính, giao diện mới (một trang, thẻ kết luận, bảng lọc/sắp xếp, ngăn chi tiết, menu ⚙ Thêm), thông báo theo kết luận gộp MẠNH/KHÁ**.
 
+### Module thu thập dữ liệu thị trường (thư mục `collector/`)
+
+Module chạy riêng, chỉ dùng endpoint công khai. Nó thu thập dữ liệu cho tất cả cặp USDT perpetual (danh sách coin, ticker, premiumIndex), và với top 30 + danh sách theo dõi + BTC/ETH thì lấy thêm nến 15m/1h/4h/1d, OI, tỷ lệ long/short, taker, sổ lệnh, funding và thanh lý. Mọi thứ được ghi vào SQLite và xuất thành snapshot JSON cho mỗi coin.
+
+Lệnh chạy:
+- `python collect.py loop`
+- `python collect.py --symbol SOLUSDT`
+
+Chi tiết xem [collector/README.md](collector/README.md).
+
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
 

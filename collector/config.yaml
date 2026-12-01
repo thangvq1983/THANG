@@ -1,0 +1,78 @@
+# ==========================================================================================
+#  MODULE THU THẬP DỮ LIỆU THỊ TRƯỜNG – Binance USDⓈ-M Futures (USDT perpetual)
+#  Chỉ dùng endpoint CÔNG KHAI: không cần API key, không đặt lệnh.
+#  Mọi ngưỡng / khung thời gian / danh sách coin nằm ở file này.
+#  Endpoint, weight và giới hạn đã đối chiếu thư viện chính thức binance-connector-python (30/11/2026)
+#  và gọi thử thật – xem collector/README.md mục "Endpoint".
+# ==========================================================================================
+
+api:
+  base_url: https://fapi.binance.com
+  du_phong_url: https://www.binance.com      # fapi bị chặn theo khu vực (HTTP 451) thì tự chuyển sang (cùng API công khai)
+  timeout_giay: 15
+  thu_lai_toi_da: 5                          # lỗi mạng / 5xx / 429: thử lại có giãn cách (backoff)
+  weight_toi_da_phan_tram: 70                # đọc header X-MBX-USED-WEIGHT-1m; vượt 70% của 2400/phút thì tự chờ phút mới
+  futures_data_moi_5_phut: 900               # /futures/data/*: Binance cho 1000 lần / 5 phút / IP – chừa 10%
+  funding_moi_5_phut: 450                    # /fapi/v1/fundingRate + fundingInfo: 500 lần / 5 phút / IP
+  # HTTP 418 (IP bị cấm): luôn dừng gửi request tới khi hết hạn cấm – không cấu hình được, cố ý.
+
+ws_thanh_ly: wss://fstream.binance.com/market/stream?streams=!forceOrder@arr
+# Lưu ý: địa chỉ cũ wss://fstream.binance.com/ws/!forceOrder@arr vẫn kết nối được nhưng không còn đẩy dữ liệu (kiểm tra 12/2026).
+
+boi_canh:
+  fear_greed_url: https://api.alternative.me/fng/
+  coingecko_global_url: https://api.coingecko.com/api/v3/global
+
+thu_muc: du_lieu_thi_truong                  # DB + snapshot JSON + log (đường dẫn tương đối tính từ thư mục phần mềm)
+db: du_lieu_thi_truong.db
+
+# ---------------------------------------------------------------- chu kỳ
+chu_ky:
+  nhanh_phut: 5                              # quét nhanh: danh sách coin + ticker 24h + premiumIndex cho TẤT CẢ cặp
+  chi_tiet_phut: 15                          # quét chi tiết: klines, OI, long/short, taker, depth cho nhóm được chọn
+  boi_canh_phut: 15                          # Fear & Greed + CoinGecko (CoinGecko công khai giới hạn chặt)
+  exchange_info_phut: 60                     # danh sách coin ít đổi: làm mới mỗi giờ
+  stale_he_so: 2                             # dữ liệu cũ hơn 2 chu kỳ của chính nó -> đánh dấu stale
+
+# ---------------------------------------------------------------- chọn coin cho quét chi tiết
+chon_coin:
+  top: 30                                    # top 30 theo biến động + volume
+  volume_24h_toi_thieu_usdt: 20000000        # bỏ coin thanh khoản thấp khi xếp hạng
+  luon_lay: [BTCUSDT, ETHUSDT]               # tham chiếu thị trường: luôn lấy đầy đủ
+  theo_doi: []                               # danh sách theo dõi của bạn, vd [SOLUSDT, DOGEUSDT]
+
+# ---------------------------------------------------------------- dữ liệu chi tiết
+chi_tiet:
+  klines_khung: ["15m", "1h", "4h", "1d"]
+  klines_so_nen: 500                         # lần đầu 500 nến (weight 5); các lần sau chỉ tải nến mới (weight 1)
+  oi_hist_khung: ["5m", "1h", "4h"]
+  ty_le_khung: ["1h"]                        # topLongShortAccountRatio, topLongShortPositionRatio, globalLongShortAccountRatio
+  taker_khung: ["1h"]                        # takerlongshortRatio
+  futures_data_so_diem: 500                  # lần đầu tối đa 500 điểm; các lần sau chỉ tải phần mới
+  funding_lich_su_so_ky: 100                 # lần đầu ~33 ngày với kỳ 8h; sau đó chỉ tải kỳ mới
+  depth_limit: 100                           # weight 5. Lưu ý: với coin rất thanh khoản 100 mức giá có thể chưa phủ tới ±1%
+  depth_bien_pct: [1, 2]                     # tổng bid / ask trong ±1% và ±2% quanh giá giữa
+
+# ---------------------------------------------------------------- chỉ số
+chi_so:
+  so_nen_snapshot: 200                       # 200 nến gần nhất mỗi khung trong snapshot JSON
+  pump:
+    tang_24h_pct: 20                         # tăng > 20% trong 24h
+    tang_7d_pct: 40                          # hoặc > 40% trong 7 ngày
+    oi_24h_tang_pct: 10                      # kèm OI 24h tăng >= 10%
+    funding_toi_thieu: 0.0005                # và funding hiện tại >= 0.05% (quy về kỳ 8h)
+
+# ---------------------------------------------------------------- lưu trữ
+luu_tru:
+  giu_ngay:                                  # xoá dữ liệu cũ hơn N ngày (0 = giữ mãi). /futures/data Binance chỉ giữ 30 ngày,
+    ticker: 14                               #   nên các bảng đó giữ mãi để có lịch sử dài hơn
+    premium: 14
+    depth: 30
+    oi: 30
+    klines: 0
+    oi_hist: 0
+    ratio: 0
+    taker: 0
+    funding: 0
+    liq: 0
+    market: 0
