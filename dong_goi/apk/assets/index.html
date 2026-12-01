@@ -50,7 +50,7 @@ button.pri2{background:var(--accbg);border-color:var(--acc);color:#fff;font-weig
   <h1><span class="dot" id="dot"></span>Binance 6 tiêu chí</h1>
   <div class="st" id="st">Đang mở…</div>
   <div class="bar"><button class="pri" id="bScan">Quét ngay</button><button class="tog" id="bAuto">Tự động: TẮT</button></div>
-  <nav id="nav"><a data-t="sig" class="on">Tín hiệu</a><a data-t="hot">Coin nóng</a><a data-t="set">Cài đặt</a><a data-t="help">Hướng dẫn</a></nav>
+  <nav id="nav"><a data-t="cg">🧠 Chuyên gia</a><a data-t="sig" class="on">Tín hiệu</a><a data-t="hot">Coin nóng</a><a data-t="set">Cài đặt</a><a data-t="help">Hướng dẫn</a></nav>
 </header>
 <main id="main"></main>
 <script>
@@ -58,7 +58,7 @@ button.pri2{background:var(--accbg);border-color:var(--acc);color:#fff;font-weig
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const A=window.App;
-let tab='sig',R=null,S=null,lastResultText=null,hl=null;
+let tab='cg',R=null,S=null,lastResultText=null,hl=null,X=null,lastX=null;
 let F={side:'all',hideLow:false,hideSkip:true};try{F=Object.assign(F,JSON.parse(localStorage.getItem('flt')||'{}'))}catch(e){}
 function saveF(){try{localStorage.setItem('flt',JSON.stringify(F))}catch(e){}}
 const isLow=r=>(r.canhBao||[]).some(w=>String(w).indexOf('Volume thấp')===0);
@@ -73,7 +73,34 @@ function tm(ms){if(!ms)return '';const d=new Date(ms);return d.toLocaleTimeStrin
 function dt(ms){const d=new Date(ms);return d.toLocaleDateString('vi-VN')+' '+tm(ms)}
 
 function loadState(){try{S=JSON.parse(A.state())}catch(e){S=null}
-  const t=A.result(); if(t&&t!==lastResultText){lastResultText=t;try{R=JSON.parse(t)}catch(e){R=null} if(tab!=='set')render();}}
+  const t=A.result(); if(t&&t!==lastResultText){lastResultText=t;try{R=JSON.parse(t)}catch(e){R=null} if(tab!=='set')render();}
+  const x=A.expert(); if(x&&x!==lastX){lastX=x;try{X=JSON.parse(x)}catch(e){X=null} if(tab==='cg')render();}}
+function cgTicket(r){const p=r.ke_hoach;if(!p)return'';const b=String(r.sym).replace(/USDT$/,'');return `${r.sym} ${p.huong} – Chuyên gia thường trực (độ tin cậy ${r.do_tin_cay})
+${r.ket_luan}
+Vào: ${fp(p.vao)}${r.trang_thai==='CHỜ KÍCH HOẠT'?' (chỉ khi nến 4h đóng qua mức này)':''}
+Cắt lỗ: ${fp(p.sl)} (${(+p.rui_ro_pct_gia).toFixed(2)}%)
+Chốt lời (2R): ${fp(p.tp)}
+Khối lượng: ${p.kl} ${b} (~${fq(p.gia_tri_usdt)} USDT) · đòn bẩy x${p.don_bay} · ký quỹ ~${fq(p.ky_quy_usdt)} USDT
+Rủi ro ~${fq(p.rui_ro_usdt)} USDT · lời mục tiêu ~${fq(p.loi_muc_tieu_usdt)} USDT
+Chỉ vào MỘT lệnh ưu tiên. Tham khảo – không phải khuyến nghị đầu tư.`}
+function renderExpert(m){
+  if(!X){m.innerHTML='<div class="empty">Chưa có nhận định.<br>Bấm <b>Quét ngay</b>: sau lượt quét, chuyên gia phân tích Vàng, BTC, ETH, BNB, SOL (khoảng 15 giây).</div>'+disc();return}
+  const rows=X.rows||[];const stc=s=>s==='CÓ THỂ VÀO'?'lb2':s==='CHỜ KÍCH HOẠT'?'lb1':'lb0';
+  m.innerHTML=`<div class="card"><div class="h"><span class="sym">🧠 Chuyên gia thường trực</span><span class="k" style="margin-left:auto">${dt(X.time)}</span></div>
+   <div style="font-weight:700;margin:6px 0">${esc(X.tom_tat||'')}</div>
+   <div class="k">Quy tắc: theo xu hướng lớn (khung ngày), chỉ vào khi nhịp hồi thất bại (nến 4h đóng lại qua EMA50 4h). Cắt lỗ sau đỉnh/đáy 24h, chốt lời 2R, rủi ro theo % trong Cài đặt. Độ tin cậy theo kiểm chứng 2020–2026.</div></div>`
+   +rows.map((r,i)=>{const p=r.ke_hoach,kc=(r.kiem_chung||[]).map(x=>`${esc(String(x[0]).replace(r.sym+' ',''))}: ${x[1].so_lenh} lệnh, ${x[1].tb_R>0?'+':''}${x[1].tb_R}R`).join(' · ');
+    return `<div class="card" ${r.sym===X.chon?'style="border:2px solid #8a5cf6"':''}><div class="h"><span class="sym">${esc(r.ten)}</span>${r.sym===X.chon?'<span class="lb lb2" style="margin-left:6px">⭐ ƯU TIÊN</span>':''}
+     <span style="margin-left:auto;font-weight:700" class="${r.huong==='LONG'?'up':r.huong==='SHORT'?'dn':''}">${esc(r.huong||'–')}</span></div>
+     <div class="lb ${stc(r.trang_thai)}" style="margin:6px 0">${esc(r.trang_thai)} · tin cậy ${esc(r.do_tin_cay||'–')}</div>
+     <div style="margin:4px 0">${esc(r.ket_luan)}</div>
+     ${p?`<div class="plan"><div><span class="k">Vào</span><b>${fp(p.vao)}</b></div><div><span class="k">Cắt lỗ</span><b class="dn">${fp(p.sl)}</b></div><div><span class="k">Chốt lời</span><b class="up">${fp(p.tp)}</b></div>
+       <div><span class="k">Khối lượng</span><b>${p.kl}</b></div><div><span class="k">Đòn bẩy</span><b>x${p.don_bay}</b></div><div><span class="k">Rủi ro</span><b>${fq(p.rui_ro_usdt)}$</b></div></div>`:''}
+     ${(r.ghi_chu||[]).concat(r.canh_bao||[]).map(x=>`<div class="k">• ${esc(x)}</div>`).join('')}
+     <div class="k">Kiểm chứng: ${kc||'chưa có'}</div>
+     <div class="row">${p?`<button class="pri2" data-cgc="${i}">📋 Sao chép phiếu</button>`:''}<button data-bn="${esc(r.sym)}">Mở trên Binance</button></div></div>`}).join('')
+   +(X.loi&&X.loi.length?`<div class="k">⚠ ${esc(X.loi.join(' · '))}</div>`:'')+disc();
+  m.querySelectorAll('[data-cgc]').forEach(b=>b.onclick=()=>{A.copy(cgTicket(rows[+b.dataset.cgc]))});}
 function head(){
   if(!S)return;
   $('#dot').className='dot'+(S.busy?' run':S.auto?' on':'');
@@ -128,7 +155,8 @@ function sigCard(r,idx){
 function render(){
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
   const m=$('#main');
-  if(tab==='sig'){
+  if(tab==='cg'){renderExpert(m);}
+  else if(tab==='sig'){
     if(!R){m.innerHTML='<div class="empty">Chưa có kết quả.<br>Bấm <b>Quét ngay</b> để quét lần đầu.<br><br>Lần đầu quét <b>toàn bộ ~520 coin</b> mất khoảng 3–5 phút và ~20 MB dữ liệu (nên dùng Wi-Fi). Các lượt sau chỉ tải phần mới: vài chục giây, khoảng 1 MB.</div>'+disc();return}
     const all=R.rows||[],c=R.cfg||{};
     const rows=all.filter(r=>(F.side==='all'||r.huong===F.side)&&!(F.hideLow&&isLow(r))&&!(F.hideSkip&&r.trangThai==='BỎ QUA'));
@@ -191,8 +219,8 @@ function renderHelp(){
   <li><b>Kiểm chứng 6 tháng (05–10/2026, 120 coin)</b>: bộ 6 tiêu chí cho kết quả trung bình <b>gần hòa vốn sau phí</b> – chưa có lợi thế rõ ràng; điểm 5–6 không tốt hơn ổn định so với điểm 4. Hãy coi đây là bộ lọc tham khảo, rủi ro ≤ 1% vốn mỗi lệnh.</li></ul></div>
   <div class="k">Phiên bản ${esc(S&&S.version)} · cùng logic công cụ quet6 của phần mềm Binance Futures Scanner trên máy tính.</div>`+disc();
 }
-window.goCoin=function(c){tab='sig';F.side='all';F.hideSkip=false;F.hideLow=false;const r=R&&(R.rows||[]).find(x=>x.coin===c);hl=r?'c_'+c+'_'+r.huong:null;render()};
-window.back=function(){if(tab!=='sig'){tab='sig';render();return true}return false};
+window.goCoin=function(c){if(c==='@chuyengia'){tab='cg';render();return}tab='sig';F.side='all';F.hideSkip=false;F.hideLow=false;const r=R&&(R.rows||[]).find(x=>x.coin===c);hl=r?'c_'+c+'_'+r.huong:null;render()};
+window.back=function(){if(tab!=='cg'){tab='cg';render();return true}return false};
 $('#nav').onclick=e=>{const t=e.target.closest('a');if(!t)return;tab=t.dataset.t;render();window.scrollTo(0,0)};
 $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-bn]');if(b)A.openBinance(b.dataset.bn);
   const f=e.target.closest('[data-f]');if(f){F.side=f.dataset.f;saveF();render()}});

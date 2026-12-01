@@ -171,3 +171,35 @@ Kết luận:
 - Ghi số liệu thanh lý lỗi làm mất số liệu của phút đó.
 - Nến bị thiếu làm lệnh trên giấy treo mãi.
 - `Content-Length` sai làm treo luồng xử lý của máy chủ cục bộ.
+
+
+## 7. Bản 1.23: Chuyên gia thường trực (`vang/chuyen_gia.py`, chạy lại: `python -m vang.chuyen_gia`)
+
+**Quy tắc:**
+- Theo xu hướng lớn: điểm khung ngày = 2×(EMA50 > EMA200) + dấu động lực 20 ngày + dấu động lực 60 ngày; cần |điểm| ≥ 3.
+- Chỉ vào khi **nhịp hồi thất bại**: nến 4h trước đóng phía ngược, nến 4h vừa đóng quay lại qua EMA50 (4h).
+- Cắt lỗ sau đỉnh/đáy 24 nến 1h + 0,5 ATR (tối thiểu 1 ATR); chốt lời 2R.
+- Đã tính phí, trượt giá, funding, luật tin và luật cuối tuần.
+- Không có tham số nào được tối ưu: mọi con số chọn trước, giống cách đọc tay. Vì vậy số liệu dưới đây không bị thổi phồng do chọn tham số.
+
+| Tài sản | Giai đoạn | Lệnh | Thắng | TB/lệnh | t |
+|---|---|---|---|---|---|
+| XAUUSDT | PAXG 2020–23 | 44 | 34.1% | **-0.268R** | -1.6 |
+| XAUUSDT | PAXG 2024→ | 57 | 52.6% | **+0.199R** | 1.19 |
+| XAUUSDT | XAUUSDT | 10 | 40.0% | **-0.152R** | -0.42 |
+| BTCUSDT | BTCUSDT 2020–23 | 77 | 39.0% | **-0.177R** | -1.5 |
+| BTCUSDT | BTCUSDT 2024→ | 69 | 40.6% | **+0.032R** | 0.21 |
+| ETHUSDT | ETHUSDT 2020–23 | 89 | 51.7% | **+0.174R** | 1.42 |
+| ETHUSDT | ETHUSDT 2024→ | 51 | 47.1% | **+0.173R** | 1.01 |
+| BNBUSDT | BNBUSDT 2020–23 | 73 | 43.8% | **-0.139R** | -1.16 |
+| BNBUSDT | BNBUSDT 2024→ | 79 | 40.5% | **+0.027R** | 0.21 |
+| SOLUSDT | SOLUSDT 2020–23 | 64 | 40.6% | **-0.025R** | -0.17 |
+| SOLUSDT | SOLUSDT 2024→ | 67 | 35.8% | **-0.204R** | -1.57 |
+
+**Kết luận trung thực:**
+- Chỉ **ETH** lãi ở cả hai giai đoạn: khoảng +0,17R/lệnh, t ≈ 1,0–1,4, vẫn chưa có ý nghĩa thống kê.
+- BTC lỗ trong giai đoạn 2020–2023 và chỉ hơn hòa vốn từ 2024. SOL lỗ từ 2024. Vàng không ổn định.
+- Phần mềm vì vậy:
+  - Chấm độ tin cậy TRUNG BÌNH chỉ cho tài sản lãi ở mọi giai đoạn (hiện chỉ ETH); còn lại THẤP.
+  - Chọn **một** lệnh ưu tiên theo trạng thái, rồi theo độ tin cậy kiểm chứng, rồi theo cắt lỗ hẹp. Không mặc định chọn BTC.
+- **Bản điện thoại (APK 1.3.0)** dùng đúng logic này, viết lại bằng Java. Test so khớp: 300 thời điểm thật, 4.086 giá trị, sai 0. Lịch FOMC/NFP: 60 mốc, khớp.

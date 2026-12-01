@@ -618,4 +618,28 @@ public final class Scanner {
         res.put("cfg", cf);
         return res;
     }
+
+    // ---------------------------------------------------------------- dùng cho Chuyên gia thường trực (Expert)
+    /** Nến thô của một khung (đi qua bộ giới hạn tần suất / dự phòng 451 như mọi request khác). */
+    public Object fetch(String path, String sym, String interval, int limit, int weight) throws IOException, InterruptedException {
+        return get(path, p("symbol", sym, "interval", interval, "limit", String.valueOf(limit)), weight, 0);
+    }
+
+    public double lastPrice(String sym) throws IOException, InterruptedException {
+        return Json.num(Json.map(get("/fapi/v1/ticker/price", p("symbol", sym), 1, 0)).get("price"));
+    }
+
+    /** Bước khối lượng (LOT_SIZE.stepSize) của mọi hợp đồng – exchangeInfo được lưu đệm 1 giờ. */
+    public Map<String, Double> stepSizes() throws IOException, InterruptedException {
+        Map<String, Double> out = new java.util.HashMap<String, Double>();
+        Map<String, Object> info = Json.map(get("/fapi/v1/exchangeInfo", null, 1, 3600000));
+        for (Object o : Json.list(info.get("symbols"))) {
+            Map<String, Object> s = Json.map(o);
+            for (Object f : Json.list(s.get("filters"))) {
+                Map<String, Object> fm = Json.map(f);
+                if ("LOT_SIZE".equals(fm.get("filterType"))) out.put((String) s.get("symbol"), Json.num(fm.get("stepSize")));
+            }
+        }
+        return out;
+    }
 }

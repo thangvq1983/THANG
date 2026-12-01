@@ -91,13 +91,18 @@ public class MainActivity extends Activity {
             m.put("nextAt", ScanService.nextAt);
             m.put("settings", ScanService.config(MainActivity.this).toMap());
             m.put("battery", batteryOk());
-            m.put("version", "1.2.1");
+            m.put("version", "1.3.0");
             return Json.write(m);
         }
 
         @JavascriptInterface
         public String result() {
             return ScanService.readResult(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String expert() {
+            return ScanService.readExpert(MainActivity.this);
         }
 
         @JavascriptInterface

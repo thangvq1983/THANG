@@ -563,6 +563,38 @@ class Engine:
         return d if sym == "XAUUSDT" else None
 
 
+def load_expert_stats():
+    try:
+        with open(os.path.join(HERE, "ket_qua_chuyen_gia.json"), encoding="utf-8") as f:
+            return json.load(f).get("tai_san") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _closed(raw, now_ms):
+    return [{"t": int(k[0]), "o": float(k[1]), "h": float(k[2]), "l": float(k[3]), "c": float(k[4])}
+            for k in raw or [] if int(k[6]) < now_ms]
+
+
+def expert_for(eng, out):
+    """Nhận định chuyên gia cho tài sản của engine (nến 1h / 4h / ngày lấy trực tiếp từ Binance – giống bản điện thoại)."""
+    from . import chuyen_gia as CG
+    now = int(time.time() * 1000)
+    k1h = _closed(eng.cli.klines(eng.sym, "1h", limit=500), now)
+    k4h = _closed(eng.cli.klines(eng.sym, "4h", limit=500), now)
+    k1d = _closed(eng.cli.klines(eng.sym, "1d", limit=1000), now)
+    info = eng.store.kv_get("hop_dong") or {}
+    ev = [tuple(x) for x in eng.events(now)]
+    r = CG.analyze(eng.sym, k1h, k4h, k1d, out.get("gia") or k1h[-1]["c"], now, ev, eng.cfg["luat"], eng.cfg["rui_ro"],
+                   step=_f(info.get("step")) or 0.001, mmr=(info.get("mmr") or 2.5) / 100, name=eng.cfg.get("ten"))
+    rows = load_expert_stats().get(eng.sym) or []
+    r["kiem_chung"] = rows
+    r["do_tin_cay"] = CG.confidence(rows)
+    r["boi_canh"] = {"ls_long_pct": ((out.get("vi_the") or {}).get("ls_toan_thi_truong") or {}).get("long_pct"),
+                     "funding": (out.get("thi_truong") or {}).get("funding"), "pct24": (out.get("thi_truong") or {}).get("pct24")}
+    return r
+
+
 def notify_row(sig, symbol="XAUUSDT", name="Vàng"):
     """Dòng giả lập cho signals.message/notify (dùng chung kênh báo của app)."""
     p = sig["ke_hoach"]

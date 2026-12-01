@@ -98,6 +98,10 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}td.rs{white-space:
 details{padding:12px 16px}summary{cursor:pointer;font-weight:600}.meth{font-size:13px;color:var(--mut)}.meth table{font-size:12px;margin:8px 0}
 .meth td,.meth th{padding:5px 8px;white-space:normal;cursor:default}
 .disc{font-size:12px;color:var(--mut);text-align:center;margin-top:18px}
+.cg{padding:14px 16px;margin-bottom:12px;border-left:5px solid #8a5cf6}.cg h3{margin:0 0 4px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cg .sum{font-weight:600;margin:4px 0 10px}.cgt{width:100%;border-collapse:collapse;font-size:13px}.cgt td,.cgt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.cgt th{font-size:12px;color:var(--mut);font-weight:600}.cgt tr.pick{background:color-mix(in srgb,#8a5cf6 10%,transparent)}.cgw{overflow-x:auto}
+.st{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--soft);color:var(--mut)}.st.ok{background:var(--longbg);color:var(--long)}.st.wait{background:#efe8ff;color:#6b3fd1}.st.no{background:var(--shortbg);color:var(--short)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 .toast div{background:var(--ink);color:var(--card);padding:9px 14px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);max-width:92vw;pointer-events:auto}
 .stale{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px;display:none}
@@ -128,6 +132,7 @@ details{padding:12px 16px}summary{cursor:pointer;font-weight:600}.meth{font-size
 </div></header>
 <main class="wrap">
  <div class="stale" id="stale"></div>
+ <section class="card cg" id="cgPanel"><h3>🧠 Chuyên gia thường trực</h3><div class="sum">Đang phân tích…</div></section>
  <section class="hero">
   <div class="card mkt" id="mkt"><div class="k">Bối cảnh thị trường · BTC</div><div class="v">–</div><div class="row">Chưa có dữ liệu – bấm “Quét ngay”.</div></div>
   <div class="counts" id="counts"></div>
@@ -355,6 +360,18 @@ function renderStatus(){const s=ST;const busy=s.busy||s.q6_busy||s.ls_busy;
  const st=$('#stale');const old=D&&D.time&&Date.now()-D.time>3*3600e3;
  st.style.display=s.failed||old?'block':'none';
  st.textContent=s.failed?'Lượt quét gần nhất gặp lỗi – kết quả bên dưới có thể đã cũ. Kiểm tra mạng rồi bấm “Quét ngay”.':old?`Kết quả đã cũ (${ago(D.time)}) – bấm “Quét ngay” để cập nhật.`:'';}
+function cgStCls(s){return s==='CÓ THỂ VÀO'?'ok':s==='CHỜ KÍCH HOẠT'?'wait':/HỦY|KHÔNG|LỖI/.test(s)?'no':'';}
+function cgFmt(v){if(v==null||isNaN(v))return'–';v=+v;const a=Math.abs(v);return v.toLocaleString('en-US',{maximumFractionDigits:a>=100?2:a>=1?3:5});}
+async function loadCG(){try{const d=await (await fetch('/api/chuyengia')).json();const el=document.getElementById('cgPanel');if(!el)return;
+ const rows=d.rows||[];
+ el.innerHTML=`<h3>🧠 Chuyên gia thường trực <span class="st">Vàng · BTC · ETH · BNB · SOL · cập nhật mỗi 5 phút</span></h3>
+ <div class="sum">${esc(d.tom_tat||'')}</div>
+ ${rows.length?`<div class="cgw"><table class="cgt"><tr><th>Tài sản</th><th>Quyết định</th><th>Trạng thái</th><th>Độ tin cậy</th><th>Vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th></th></tr>
+ ${rows.map(r=>{const p=r.ke_hoach||{};return `<tr class="${r.sym===d.chon?'pick':''}"><td><b>${esc(r.ten)}</b>${r.sym===d.chon?' ⭐':''}</td>
+ <td style="white-space:normal;min-width:220px">${esc(r.ket_luan)}</td><td><span class="st ${cgStCls(r.trang_thai)}">${esc(r.trang_thai)}</span></td>
+ <td>${esc(r.do_tin_cay||'–')}</td><td>${cgFmt(p.vao)}</td><td class="dn">${cgFmt(p.sl)}</td><td class="up">${cgFmt(p.tp)}</td>
+ <td><a href="/vang?s=${r.sym}">Chi tiết →</a></td></tr>`;}).join('')}</table></div>`:''}
+ <div class="small" style="font-size:12px;color:var(--mut);margin-top:6px">Quy tắc: theo xu hướng lớn (khung ngày), chỉ vào khi nhịp hồi thất bại (nến 4h đóng lại qua EMA50 4h); cắt lỗ sau đỉnh/đáy 24h, chốt lời 2R, rủi ro 1% vốn. Chỉ vào MỘT lệnh ⭐. Độ tin cậy theo kiểm chứng 2020–2026 – xem Chi tiết. Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div>`;}catch(e){}}
 async function loadGold(){try{const g=await (await fetch('/api/vang')).json();if(g&&g.gia){const v=g.ket_luan;
  $('#goldMini').innerHTML=` ${(+g.gia).toFixed(0)} · <b class="${v==='LONG'?'up':v==='SHORT'?'dn':''}">${v==='CHỜ THIẾT LẬP'?'chờ':v==='ĐỨNG NGOÀI'?'đứng ngoài':v}</b>`;}}catch(e){}}
 async function loadTM(){try{TM=await (await fetch('/api/thitruong')).json();renderMkt2();renderStatus();}catch(e){}}
@@ -384,5 +401,5 @@ $$('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k;F.dir=F.k===k?-F.
 $('#ov').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeD();$('#menu').classList.remove('open');}});
 (async()=>{await loadData();await loadStatus();renderTop();renderTable();
  const u=new URLSearchParams(location.search);const c=(u.get('coin')||'').toUpperCase();if(c)openD(c);
- loadTM();loadGold();setInterval(loadGold,60000);setInterval(loadStatus,3000);setInterval(loadData,20000);setInterval(loadTM,15000);})();
+ loadTM();loadGold();loadCG();setInterval(loadCG,30000);setInterval(loadGold,60000);setInterval(loadStatus,3000);setInterval(loadData,20000);setInterval(loadTM,15000);})();
 </script></body></html>"""

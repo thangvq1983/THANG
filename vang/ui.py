@@ -71,6 +71,7 @@ details{padding:12px 16px;margin-top:12px}summary{cursor:pointer;font-weight:600
  <button class="btn pri" id="bRun">Phân tích ngay</button>
 </div><nav class="tabs" id="tabs"></nav></div></header>
 <main class="wrap">
+ <section class="card sec" id="cgOne" style="margin-bottom:12px;border-left:5px solid #8a5cf6"><h3>🧠 Chuyên gia thường trực</h3><div class="mut">Đang tải…</div></section>
  <section class="hero">
   <div class="card verdict" id="vd"><div class="mut">Đang tải…</div></div>
   <div class="card kpis" id="kpis"></div>
@@ -298,8 +299,19 @@ function render(){if(!G||G.error){$('#vd').innerHTML=`<div class="mut">${esc((G&
  $('#kSum').textContent=gold?'Kiến thức giao dịch vàng trên Binance & phương pháp':`Kiến thức giao dịch ${G.ten||SYM} & phương pháp`;
  renderVerdict();renderKpis();renderSetups();renderMacro();renderPos();renderEvents();renderRefs();renderJournal();drawChart();
  $('#sub').textContent=`Cập nhật ${vn(G.time)} (giờ VN) · ${G.trang_thai.so_nen} nến 1h · ${G.trang_thai.loi.length?G.trang_thai.loi.length+' nguồn lỗi':'mọi nguồn OK'}${gold?' · 1 hợp đồng = 1 ounce':''}`;}
+async function loadCGOne(){try{const d=await (await fetch('/api/chuyengia')).json();const r=(d.rows||[]).find(x=>x.sym===SYM);const el=$('#cgOne');
+ if(!r){el.innerHTML='<h3>🧠 Chuyên gia thường trực</h3><div class="mut">Đang phân tích…</div>';return;}
+ const p=r.ke_hoach;const kc=(r.kiem_chung||[]).map(([n,x])=>`${esc(n.replace(SYM+' ',''))}: ${x.so_lenh} lệnh, <b class="${x.tb_R>0?'up':'dn'}">${x.tb_R>0?'+':''}${x.tb_R}R</b>/lệnh`).join(' · ');
+ el.innerHTML=`<h3>🧠 Chuyên gia thường trực ${r.sym===d.chon?'<span class="tag on">⭐ LỆNH ƯU TIÊN</span>':''}<span class="tag">${esc(r.trang_thai)}</span><span class="tag">Độ tin cậy: ${esc(r.do_tin_cay||'–')}</span></h3>
+ <div style="font-weight:700;font-size:16px;margin:4px 0">${esc(r.ket_luan)}</div>
+ ${p?`<div class="ticket num"><div><div class="k">Vào</div><div class="v">${px(p.vao)}</div></div><div><div class="k">Cắt lỗ (${(+p.rui_ro_pct_gia).toFixed(2)}%)</div><div class="v dn">${px(p.sl)}</div></div>
+ <div><div class="k">Chốt lời (2R)</div><div class="v up">${px(p.tp)}</div></div><div><div class="k">Khối lượng · đòn bẩy</div><div class="v">${p.kl} ${BASEA()} · x${p.don_bay}</div></div>
+ <div class="full">Rủi ro ~${usd(p.rui_ro_usdt)} · lời mục tiêu ~${usd(p.loi_muc_tieu_usdt)} · ký quỹ ~${usd(p.ky_quy_usdt)} · thanh lý ước tính ${px(p.gia_thanh_ly_uoc_tinh)}${p.giam_khoi_luong?' · ⚠ đã giảm khối lượng':''}</div></div>`:''}
+ ${(r.ghi_chu||[]).map(x=>`<div class="small mut" style="margin-top:4px">• ${esc(x)}</div>`).join('')}
+ ${(r.canh_bao||[]).map(x=>`<div class="block">⚠ ${esc(x)}</div>`).join('')}
+ <div class="small mut" style="margin-top:6px">Kiểm chứng quy tắc này với ${esc(r.ten)}: ${kc||'chưa có'}. Điểm xu hướng lớn ${r.diem>0?'+':''}${r.diem}/4.</div>`;}catch(e){}}
 async function loadTabs(){try{const L=await (await fetch('/api/taisan')).json();$('#tabs').innerHTML=L.map(a=>`<a class="tab ${a.sym===SYM?'on':''}" href="/vang?s=${a.sym}">${esc(a.ten)}<small>${a.gia?pxd(a.gia):''} ${a.ket_luan?`<b class="${a.ket_luan==='LONG'?'up':'dn'}">${a.ket_luan}</b>`:''}</small></a>`).join('');}catch(e){}}
-async function load(){try{const r=await fetch('/api/vang?s='+SYM);G=await r.json();render();}catch(e){}loadTabs();}
+async function load(){try{const r=await fetch('/api/vang?s='+SYM);G=await r.json();render();}catch(e){}loadTabs();loadCGOne();}
 $('#bRun').onclick=async()=>{$('#bRun').disabled=true;$('#bRun').textContent='Đang phân tích…';try{await fetch('/api/vang/run?s='+SYM,{method:'POST'});
  for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,1500));const s=await (await fetch('/api/vang/status')).json();if(!s.busy)break;}await load();toast('Đã cập nhật');}
  finally{$('#bRun').disabled=false;$('#bRun').textContent='Phân tích ngay';}};

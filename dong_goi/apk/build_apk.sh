@@ -4,8 +4,8 @@
 # Khoá ký: biến KEYSTORE (mặc định ~/.quet6/quet6.jks – tự tạo nếu chưa có). GIỮ file này để các bản sau cài đè được.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-VERSION="${VERSION:-1.2.1}"
-CODE="${VERSION_CODE:-4}"
+VERSION="${VERSION:-1.3.0}"
+CODE="${VERSION_CODE:-5}"
 OUT="${OUT:-$HERE/../dist}"
 ANDROID_JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
 KEYSTORE="${KEYSTORE:-$HOME/.quet6/quet6.jks}"
@@ -22,12 +22,19 @@ echo "[1/5] Tài nguyên (aapt)"
 aapt package -f -m -J "$W/gen" -M "$W/AndroidManifest.xml" -S "$HERE/res" -I "$ANDROID_JAR"
 echo "[2/5] Biên dịch Java"
 find "$HERE/src" "$W/gen" -name '*.java' > "$W/srcs.txt"
-javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$ANDROID_JAR" -classpath "$ANDROID_JAR" \
-  -d "$W/obj" @"$W/srcs.txt" 2>&1 | grep -v "Picked up" || true
-test -f "$W/obj/vn/thang/quet6/MainActivity.class"
+rm -rf "$W/obj" "$W/dex" && mkdir -p "$W/obj" "$W/dex"          # không dùng lại .class cũ
+if ! javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$ANDROID_JAR" -classpath "$ANDROID_JAR" \
+  -d "$W/obj" @"$W/srcs.txt" 2> "$W/javac.log"; then
+  grep -v "Picked up" "$W/javac.log"; echo "LỖI BIÊN DỊCH – dừng"; exit 1
+fi
+for c in MainActivity ScanService engine/Scanner engine/Scoring engine/Expert; do
+  test -f "$W/obj/vn/thang/quet6/$c.class" || { echo "Thiếu $c.class – dừng"; exit 1; }
+done
 echo "[3/5] Chuyển sang mã Android (dex)"
 dalvik-exchange --dex --min-sdk-version=24 --output="$W/dex/classes.dex" "$W/obj"
 echo "[4/5] Đóng gói"
+# kết quả kiểm chứng của Chuyên gia (vang/ket_qua_chuyen_gia.json) -> assets
+[ -f "$HERE/../../vang/ket_qua_chuyen_gia.json" ] && cp "$HERE/../../vang/ket_qua_chuyen_gia.json" "$HERE/assets/chuyen_gia_kiem_chung.json"
 aapt package -f -M "$W/AndroidManifest.xml" -S "$HERE/res" -A "$HERE/assets" -I "$ANDROID_JAR" -F "$W/app.unsigned.apk"
 (cd "$W/dex" && aapt add "$W/app.unsigned.apk" classes.dex >/dev/null)
 zipalign -f -p 4 "$W/app.unsigned.apk" "$W/app.aligned.apk"

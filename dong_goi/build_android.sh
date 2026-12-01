@@ -3,7 +3,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(dirname "$HERE")"
-VERSION="${VERSION:-1.22.0}"
+VERSION="${VERSION:-1.23.0}"
 OUT="$HERE/dist"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -23,7 +23,7 @@ cp "$SRC"/collector/*.py "$SRC/collector/README.md" "$STAGE/collector/"
 cp "$SRC"/collector/tests/*.py "$STAGE/collector/tests/"
 cp "$SRC/collector/config.yaml" "$STAGE/collector/config.mau.yaml"   # không ghi đè config.yaml bạn đã sửa
 mkdir -p "$STAGE/vang/tests"
-cp "$SRC"/vang/*.py "$SRC/vang/KET_QUA_KIEM_CHUNG.md" "$SRC/vang/ket_qua_kiem_chung.json" "$STAGE/vang/"
+cp "$SRC"/vang/*.py "$SRC/vang/KET_QUA_KIEM_CHUNG.md" "$SRC/vang/ket_qua_kiem_chung.json" "$SRC/vang/ket_qua_chuyen_gia.json" "$STAGE/vang/"
 cp "$SRC"/vang/tests/*.py "$STAGE/vang/tests/"
 cp "$SRC/vang/config.yaml" "$STAGE/vang/config.mau.yaml"   # không ghi đè config.yaml bạn đã sửa
 mkdir -p "$STAGE/quet6/tests"

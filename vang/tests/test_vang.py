@@ -259,3 +259,76 @@ class TestReviewFixes(unittest.TestCase):
         self.assertNotEqual(A.session(utc("2026-11-27 22:30"), weekend=False)[0], "cuoi_tuan")
         self.assertEqual(A.session(utc("2026-11-27 22:30"))[0], "cuoi_tuan")         # vàng: đã đóng cửa (22h UTC mùa đông)
         self.assertNotEqual(A.session(utc("2026-11-27 21:30"))[0], "cuoi_tuan")      # vàng: chưa đóng
+
+
+class TestChuyenGia(unittest.TestCase):
+    def _data(self, down=True, bounce_now=True, crossed=False):
+        """Ngày: giảm đều 260 ngày; 4h: 120 nến quanh EMA50 với 2 nến cuối điều khiển trạng thái."""
+        from vang import chuyen_gia as CG  # noqa: F401
+        sgn = -1 if down else 1
+        k1d = [{"t": utc("2025-01-01 00:00") + i * 24 * H, "o": 0, "h": 0, "l": 0, "c": 1000 + sgn * i * 2.0} for i in range(260)]
+        base = k1d[-1]["c"]
+        k4h = [{"t": utc("2026-01-01 00:00") + i * 4 * H, "o": base, "h": base + 5, "l": base - 5, "c": base} for i in range(120)]
+        up = -sgn                                   # phía của nhịp hồi (ngược xu hướng)
+        if crossed:                                 # nến trước ở phía hồi, nến vừa đóng quay lại phía xu hướng
+            k4h[-2]["c"] = base + up * 30
+            k4h[-1]["c"] = base - up * 30
+        elif bounce_now:
+            k4h[-1]["c"] = base + up * 30
+        else:
+            k4h[-1]["c"] = base - up * 30
+            k4h[-2]["c"] = base - up * 30
+        k1h = [{"t": utc("2026-01-20 00:00") + i * H, "o": base, "h": base + 4, "l": base - 4, "c": base} for i in range(100)]
+        return k1h, k4h, k1d, base
+
+    def test_states_and_plan(self):
+        from vang import chuyen_gia as CG
+        k1h, k4h, k1d, base = self._data(crossed=True)
+        r = CG.analyze("BTCUSDT", k1h, k4h, k1d, base - 30, utc("2026-01-21 10:00"), [], RULES, RISK)
+        self.assertEqual(r["huong"], "SHORT")
+        self.assertEqual(r["trang_thai"], "CÓ THỂ VÀO")
+        p = r["ke_hoach"]
+        self.assertGreater(p["sl"], p["vao"])
+        self.assertLess(p["tp"], p["vao"])
+        self.assertAlmostEqual(p["vao"] - p["tp"], 2 * (p["sl"] - p["vao"]))
+        self.assertLessEqual(p["rui_ro_usdt"], 10.0001)
+        far = CG.analyze("BTCUSDT", k1h, k4h, k1d, base - 30 - 10 * r["atr_1h"], utc("2026-01-21 10:00"), [], RULES, RISK)
+        self.assertEqual(far["trang_thai"], "ĐÃ CHẠY XA")
+        k1h, k4h, k1d, base = self._data(bounce_now=True)
+        w = CG.analyze("BTCUSDT", k1h, k4h, k1d, base + 30, utc("2026-01-21 10:00"), [], RULES, RISK)
+        self.assertEqual(w["trang_thai"], "CHỜ KÍCH HOẠT")
+        self.assertIsNotNone(w["kich_hoat"])
+        k1h, k4h, k1d, base = self._data(bounce_now=False)
+        n = CG.analyze("BTCUSDT", k1h, k4h, k1d, base - 30, utc("2026-01-21 10:00"), [], RULES, RISK)
+        self.assertEqual(n["trang_thai"], "CHỜ NHỊP HỒI")
+        self.assertIsNone(n["ke_hoach"])
+        k1h, k4h, k1d, base = self._data(down=False, crossed=True)
+        self.assertEqual(CG.analyze("X", k1h, k4h, k1d, base + 30, utc("2026-01-21 10:00"), [], RULES, RISK)["huong"], "LONG")
+
+    def test_blocked_and_pick(self):
+        from vang import chuyen_gia as CG
+        k1h, k4h, k1d, base = self._data(crossed=True)
+        ev = [(utc("2026-01-21 11:00"), "FOMC – quyết định lãi suất")]
+        r = CG.analyze("BTCUSDT", k1h, k4h, k1d, base - 30, utc("2026-01-21 10:00"), ev, RULES, RISK)
+        self.assertEqual(r["trang_thai"], "KHÔNG VÀO LÚC NÀY")
+        self.assertTrue(any("FOMC trong 72" in x for x in r["canh_bao"]))
+        a = {"sym": "A", "trang_thai": "CHỜ KÍCH HOẠT", "do_tin_cay": "THẤP", "ke_hoach": {"rui_ro_pct_gia": 1.0}}
+        b = {"sym": "B", "trang_thai": "CHỜ KÍCH HOẠT", "do_tin_cay": "TRUNG BÌNH", "ke_hoach": {"rui_ro_pct_gia": 3.0}}
+        c = {"sym": "C", "trang_thai": "CÓ THỂ VÀO", "do_tin_cay": "THẤP", "ke_hoach": {"rui_ro_pct_gia": 2.0}}
+        self.assertEqual(CG.pick([a, b]), "B")                    # độ tin cậy kiểm chứng trước, cắt lỗ hẹp sau
+        self.assertEqual(CG.pick([a, b, c]), "C")                 # có thể vào ngay luôn được ưu tiên
+        self.assertIsNone(CG.pick([{"sym": "D", "trang_thai": "CHỜ NHỊP HỒI", "ke_hoach": None}]))
+        self.assertEqual(CG.confidence([["x", {"tb_R": 0.1, "so_lenh": 50}], ["y", {"tb_R": 0.2, "so_lenh": 40}]]), "TRUNG BÌNH")
+        self.assertEqual(CG.confidence([["x", {"tb_R": 0.1, "so_lenh": 50}], ["y", {"tb_R": -0.2, "so_lenh": 40}]]), "THẤP")
+
+    def test_backtest_runs(self):
+        from vang import chuyen_gia as CG
+        c = []
+        p = 1000.0
+        for i in range(24 * 400):                                   # giảm dài rồi dao động: phải có giao dịch, R hữu hạn
+            p *= 0.9995 if (i // 120) % 3 else 1.0012
+            c.append({"t": utc("2024-01-01 00:00") + i * H, "o": p, "h": p * 1.003, "l": p * 0.997, "c": p, "qv": 1})
+        tr = CG.backtest(c, dict(RULES, dong_truoc_cuoi_tuan_gio_utc=None, khong_vao_cuoi_tuan=False,
+                                 khong_vao_sau_thu6_gio_utc=None, khong_vao_dau_tuan_gio_utc=None), [])
+        self.assertTrue(tr)
+        self.assertTrue(all(math.isfinite(x["R"]) for x in tr))

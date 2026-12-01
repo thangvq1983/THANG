@@ -373,7 +373,7 @@ def ls_maybe_auto(cfg):
 
 # ---------------------------------------------------------------- VÀNG + COIN LỚN (vang/: XAUUSDT, BTC, ETH, BNB, SOL – mỗi 5 phút)
 VG = {"engines": {}, "busy": False, "msg": "Chưa chạy", "err": {}, "kick": threading.Event(), "cfg": None,
-      "lock": threading.Lock(), "on": False}
+      "lock": threading.Lock(), "on": False, "expert": {}, "expert_out": None}
 NOTIFY_LOCK = threading.Lock()          # một luồng gửi thông báo tại một thời điểm: chống báo trùng + hỏng file chống trùng
 
 
@@ -409,6 +409,12 @@ def vg_run(only=None):
                 client = eng.cli                              # dùng chung một client (chung bộ đếm giới hạn tần suất)
                 out = eng.run()
                 VG["err"].pop(sym, None)
+                try:
+                    VG["expert"][sym] = VE.expert_for(eng, out)          # nhận định chuyên gia thường trực
+                except Exception as e:
+                    log.exception("Chuyên gia %s lỗi", sym)
+                    VG["expert"][sym] = {"sym": sym, "ten": out.get("ten") or sym, "trang_thai": "LỖI", "ke_hoach": None,
+                                         "ket_luan": f"Không phân tích được: {type(e).__name__}", "canh_bao": [], "ghi_chu": []}
             except Exception as e:
                 VG["err"][sym] = f"{type(e).__name__}: {e}"
                 log.exception("Phân tích %s lỗi", sym)
@@ -435,10 +441,52 @@ def vg_run(only=None):
                 except Exception:
                     log.exception("Lỗi khi gửi thông báo tín hiệu %s", sym)
         VG["msg"] = f"Cập nhật {datetime.now():%H:%M:%S}" + (f" · lỗi: {', '.join(VG['err'])}" if VG["err"] else "")
+        cg_update()
         return True
     finally:
         VG["busy"] = False
         VG["lock"].release()
+
+
+def cg_update():
+    """Gộp nhận định chuyên gia của mọi tài sản -> một lệnh ưu tiên; báo khi một tài sản chuyển sang CÓ THỂ VÀO."""
+    from vang import chuyen_gia as CG
+    rows = [VG["expert"][s] for s in vg_assets() if s in VG["expert"]]
+    chon = CG.pick(rows)
+    VG["expert_out"] = {"time": int(time.time() * 1000), "rows": rows, "chon": chon, "tom_tat": CG.summary(rows, chon)}
+    ready = [r for r in rows if r.get("trang_thai") == "CÓ THỂ VÀO" and r.get("ke_hoach")]
+    if not ready:
+        return
+    try:
+        cfg = cfg_now()
+    except Exception:
+        cfg = {}
+    with NOTIFY_LOCK:
+        dd = signals.Deduper(os.path.join(BASE_DIR, "ket_qua_vang", "chuyen_gia_da_bao.json"), hours=8)
+        items = []
+        for r in ready:
+            p = r["ke_hoach"]
+            items.append(({"symbol": r["sym"], "score": 0, "huong": None, "duong_dan": f"/vang?s={r['sym']}",
+                           "ket_luan": f"CHUYÊN GIA – {r['ket_luan']} (độ tin cậy {r.get('do_tin_cay')})",
+                           "plan": {"entry_lo": p["vao"], "entry_hi": p["vao"], "entry": p["vao"], "sl": p["sl"],
+                                    "sl_pct": p["rui_ro_pct_gia"], "tp1": p["tp"], "tp2": p["tp"], "rr1": p["rr"], "rr2": p["rr"]},
+                           "price": p["vao"]}, p["huong"]))
+        fresh = dd.fresh(items, time.time(), commit=False)
+        if not fresh:
+            return
+        now = time.time()
+        for r, side in fresh:
+            title, lines = signals.message(r, side)
+            S.alert_id += 1
+            S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "chuyen_gia", "title": "CHUYÊN GIA – " + title,
+                             "body": " · ".join(lines), "symbol": r["symbol"], "side": side})
+        try:
+            reload_env()
+            tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+            signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+        except Exception:
+            log.exception("Lỗi khi gửi thông báo chuyên gia")
+        dd.commit(fresh, now)
 
 
 def vg_loop(every_min):
@@ -1068,6 +1116,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, vg_result((q.get("s") or ["XAUUSDT"])[0]))
         if p == "/api/vang/status":
             return self._send(200, json.dumps({"busy": VG["busy"], "message": VG["msg"]}, ensure_ascii=False))
+        if p == "/api/chuyengia":
+            return self._send(200, json.dumps(VG["expert_out"] or {"rows": [], "tom_tat": "Đang phân tích lần đầu…"},
+                                              ensure_ascii=False, default=str))
         if p == "/api/thitruong":
             return self._send(200, json.dumps(td_status(), ensure_ascii=False, default=str))
         if p == "/api/thitruong/coin":

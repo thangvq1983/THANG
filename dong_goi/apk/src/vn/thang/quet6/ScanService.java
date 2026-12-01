@@ -224,6 +224,7 @@ public class ScanService extends Service {
                 cacheFile(this).delete();
             }
             notifySignals(res, cfg);
+            runExpert(cfg);
         } catch (Exception e) {
             lastError = "Lượt quét lỗi: " + e.getMessage();
         } finally {
@@ -239,6 +240,84 @@ public class ScanService extends Service {
             }
             if (wl.isHeld()) wl.release();
         }
+    }
+
+    static File expertFile(Context c) {
+        return new File(c.getFilesDir(), "chuyen_gia.json");
+    }
+
+    static String readExpert(Context c) {
+        File f = expertFile(c);
+        if (!f.exists()) return null;
+        try {
+            FileInputStream in = new FileInputStream(f);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            return new String(bo.toByteArray(), "UTF-8");
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** Chuyên gia thường trực: Vàng, BTC, ETH, BNB, SOL (logic khớp 100% bản máy tính). Lỗi không làm hỏng lượt quét. */
+    private void runExpert(Config cfg) {
+        try {
+            progress = "Chuyên gia đang phân tích Vàng, BTC, ETH, BNB, SOL…";
+            Map<String, Object> stats = null;
+            try {
+                java.io.InputStream in = getAssets().open("chuyen_gia_kiem_chung.json");
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                in.close();
+                stats = Json.map(Json.map(Json.parse(new String(bo.toByteArray(), "UTF-8"))).get("tai_san"));
+            } catch (IOException ignored) {
+            }
+            Map<String, Object> ex = vn.thang.quet6.engine.Expert.runAll(scanner, cfg, stats);
+            File tmp = new File(getFilesDir(), "chuyen_gia.tmp");
+            FileOutputStream out = new FileOutputStream(tmp);
+            out.write(Json.write(ex).getBytes("UTF-8"));
+            out.close();
+            if (!tmp.renameTo(expertFile(this))) throw new IOException("Không lưu được nhận định chuyên gia");
+            notifyExpert(ex);
+        } catch (Exception e) {
+            lastError = "Chuyên gia lỗi: " + e.getMessage();
+        }
+    }
+
+    /** Báo khi một tài sản chuyển sang CÓ THỂ VÀO (mỗi tài sản + hướng báo lại sau 8 giờ). */
+    private void notifyExpert(Map<String, Object> ex) {
+        SharedPreferences p = prefs(this);
+        Map<String, Object> seen;
+        try {
+            seen = Json.map(Json.parse(p.getString("cg_da_bao", "{}")));
+        } catch (RuntimeException e) {
+            seen = Json.map(null);
+        }
+        long now = System.currentTimeMillis();
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        for (Object o : Json.list(ex.get("rows"))) {
+            Map<String, Object> r = Json.map(o);
+            if (!"CÓ THỂ VÀO".equals(r.get("trang_thai")) || r.get("ke_hoach") == null) continue;
+            String sym = String.valueOf(r.get("sym")), side = String.valueOf(r.get("huong"));
+            double last = Json.num(seen.get(sym + "|" + side));
+            if (!Double.isNaN(last) && now - last < 8 * 3600000L) continue;
+            Map<String, Object> pl = Json.map(r.get("ke_hoach"));
+            String title = "🧠 CHUYÊN GIA: " + side + " " + r.get("ten") + " (tin cậy " + r.get("do_tin_cay") + ")";
+            String body = String.format(Locale.US, "Vào %s · SL %s · TP %s · %s", fp(Json.num(pl.get("vao"))), fp(Json.num(pl.get("sl"))),
+                    fp(Json.num(pl.get("tp"))), String.valueOf(r.get("ket_luan")));
+            Notification n = builder(this, CH_SIGNAL).setContentTitle(title).setContentText(body)
+                    .setStyle(new Notification.BigTextStyle().bigText(body + "\nTham khảo – không phải khuyến nghị đầu tư."))
+                    .setAutoCancel(true).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH)
+                    .setContentIntent(openApp(this, "@chuyengia")).build();
+            nm.notify(k(sym, "CG" + side), n);
+            seen.put(sym + "|" + side, (double) now);
+        }
+        p.edit().putString("cg_da_bao", Json.write(seen)).apply();
     }
 
     /** Báo các coin đạt từ notifyScore điểm; mỗi coin + hướng chỉ báo lại sau notifyRepeatHours giờ. */
