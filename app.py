@@ -371,46 +371,65 @@ def ls_maybe_auto(cfg):
         ls_job()
 
 
-# ---------------------------------------------------------------- VÀNG (vang/: XAUUSDT chạy nền mỗi 5 phút)
-VG = {"engine": None, "busy": False, "msg": "Chưa chạy", "err": None, "kick": threading.Event()}
+# ---------------------------------------------------------------- VÀNG + COIN LỚN (vang/: XAUUSDT, BTC, ETH, BNB, SOL – mỗi 5 phút)
+VG = {"engines": {}, "busy": False, "msg": "Chưa chạy", "err": {}, "kick": threading.Event(), "cfg": None}
 
 
-def vg_run():
-    """Một lượt phân tích vàng; tín hiệu mới -> thông báo trên trang + Windows/Telegram/Calendar (dùng chung cài đặt)."""
+def vg_cfg():
+    if VG["cfg"] is None:
+        from vang.engine import load_config as _vl
+        VG["cfg"] = _vl()
+    return VG["cfg"]
+
+
+def vg_assets():
+    try:
+        return list((vg_cfg().get("tai_san") or {"XAUUSDT": {}}).keys())
+    except Exception:
+        return ["XAUUSDT"]
+
+
+def vg_run(only=None):
+    """Một lượt phân tích cho mọi tài sản (hoặc một). Tín hiệu mới -> thông báo trên trang + Windows/Telegram/Calendar."""
     if VG["busy"]:
         return False
     VG["busy"] = True
-    VG["msg"] = "Đang phân tích vàng…"
     try:
         from vang import engine as VE
-        if VG["engine"] is None:
-            VG["engine"] = VE.Engine()
-        out = VG["engine"].run()
-        VG["err"] = None
-        VG["msg"] = f"Cập nhật {datetime.now():%H:%M:%S}: {out['ket_luan']}"
-        new = out.get("tin_hieu_moi") or []
-        vcfg = VG["engine"].cfg.get("thong_bao") or {}
-        if new and vcfg.get("bat", True):
-            cfg = cfg_now()
-            items = [(VE.notify_row(sg), "LONG" if sg["huong"] > 0 else "SHORT") for sg in new]
-            now = time.time()
-            for r, side in items:
-                title, lines = signals.message(r, side)
-                S.alert_id += 1
-                S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "vang", "title": "VÀNG – " + title,
-                                 "body": " · ".join(lines), "symbol": "XAUUSDT", "side": side})
+        client = None
+        for sym in ([only] if only else vg_assets()):
+            VG["msg"] = f"Đang phân tích {sym}…"
             try:
-                reload_env()
-                tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
-                signals.notify(items, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
-            except Exception:
-                log.exception("Lỗi khi gửi thông báo tín hiệu vàng")
+                eng = VG["engines"].get(sym)
+                if eng is None:
+                    eng = VE.Engine(vg_cfg(), symbol=sym, client=client)
+                    VG["engines"][sym] = eng
+                client = eng.cli                              # dùng chung một client (chung bộ đếm giới hạn tần suất)
+                out = eng.run()
+                VG["err"].pop(sym, None)
+            except Exception as e:
+                VG["err"][sym] = f"{type(e).__name__}: {e}"
+                log.exception("Phân tích %s lỗi", sym)
+                continue
+            new = out.get("tin_hieu_moi") or []
+            if new and (eng.cfg.get("thong_bao") or {}).get("bat", True):
+                cfg = cfg_now()
+                items = [(VE.notify_row(sg, sym, out.get("ten") or sym), "LONG" if sg["huong"] > 0 else "SHORT") for sg in new]
+                now = time.time()
+                for r, side in items:
+                    title, lines = signals.message(r, side)
+                    S.alert_id += 1
+                    S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "tai_san",
+                                     "title": f"{(out.get('ten') or sym).upper()} – " + title,
+                                     "body": " · ".join(lines), "symbol": sym, "side": side})
+                try:
+                    reload_env()
+                    tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+                    signals.notify(items, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+                except Exception:
+                    log.exception("Lỗi khi gửi thông báo tín hiệu %s", sym)
+        VG["msg"] = f"Cập nhật {datetime.now():%H:%M:%S}" + (f" · lỗi: {', '.join(VG['err'])}" if VG["err"] else "")
         return True
-    except Exception as e:
-        VG["err"] = f"{type(e).__name__}: {e}"
-        VG["msg"] = f"Lỗi: {VG['err'][:200]}"
-        log.exception("Phân tích vàng lỗi")
-        return False
     finally:
         VG["busy"] = False
 
@@ -428,22 +447,38 @@ def vg_start(app_cfg):
         VG["msg"] = "Đã tắt trong config.yaml (app.vang: false)"
         return
     try:
-        from vang.engine import load_config as vg_cfg
         every = float(vg_cfg().get("chu_ky_phut", 5))
     except Exception:
         every = 5.0
     threading.Thread(target=vg_loop, args=(every,), daemon=True, name="vang").start()
 
 
-def vg_result():
-    eng = VG["engine"]
+def vg_result(sym):
+    sym = (sym or "XAUUSDT").upper()
+    if sym not in vg_assets():
+        return json.dumps({"error": f"{sym} chưa có trong mục tai_san của vang/config.yaml"}, ensure_ascii=False)
+    eng = VG["engines"].get(sym)
     if eng and eng.last:
         return json.dumps(eng.last, ensure_ascii=False, default=str)
-    f = os.path.join(BASE_DIR, "ket_qua_vang", "moi_nhat.json")      # lần mở trước (khi lượt đầu chưa chạy xong)
+    f = os.path.join(BASE_DIR, "ket_qua_vang", f"moi_nhat_{sym}.json")      # kết quả lần mở trước
     if os.path.exists(f):
         with open(f, encoding="utf-8") as fh:
             return fh.read()
-    return json.dumps({"error": VG["err"] or "Đang phân tích lần đầu (tải lịch sử nến vàng) – chờ khoảng 30 giây"}, ensure_ascii=False)
+    err = VG["err"].get(sym)
+    return json.dumps({"error": f"Lỗi: {err}" if err else "Đang phân tích lần đầu (tải lịch sử nến) – chờ khoảng 1 phút"},
+                      ensure_ascii=False)
+
+
+def vg_list():
+    out = []
+    cfg = vg_cfg()
+    for sym in vg_assets():
+        eng = VG["engines"].get(sym)
+        last = eng.last if eng else None
+        out.append({"sym": sym, "ten": (cfg.get("tai_san") or {}).get(sym, {}).get("ten", sym),
+                    "gia": last and last.get("gia"), "ket_luan": last and last.get("ket_luan"),
+                    "do_tin_cay": last and last.get("do_tin_cay"), "nguon": last and last.get("nguon_ket_luan")})
+    return out
 
 
 # ---------------------------------------------------------------- DỮ LIỆU THỊ TRƯỜNG (collector/ chạy nền)
@@ -1005,8 +1040,12 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/vang":
             from vang.ui import PAGE as VG_PAGE
             return self._send(200, VG_PAGE, "text/html; charset=utf-8")
-        if p == "/api/vang":
-            return self._send(200, vg_result())
+        if p in ("/api/vang", "/api/taisan"):
+            import urllib.parse
+            q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+            if p == "/api/taisan":
+                return self._send(200, json.dumps(vg_list(), ensure_ascii=False, default=str))
+            return self._send(200, vg_result((q.get("s") or ["XAUUSDT"])[0]))
         if p == "/api/vang/status":
             return self._send(200, json.dumps({"busy": VG["busy"], "message": VG["msg"]}, ensure_ascii=False))
         if p == "/api/thitruong":
@@ -1075,7 +1114,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"started": job("review")}))
         if p == "/api/quet6":
             return self._send(200, json.dumps({"started": q6_job()}))
-        if p == "/api/vang/run":
+        if p.split("?")[0] == "/api/vang/run":
             VG["kick"].set()
             if not any(t.name == "vang" for t in threading.enumerate()):
                 threading.Thread(target=vg_run, daemon=True).start()

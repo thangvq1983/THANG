@@ -59,3 +59,45 @@ Cách chọn tham số: thử SL ∈ {1; 1,5; 2; 3} × ATR(1h, 14) và R:R ∈ {
 - **Nhật ký chạy thử trên giấy:** mỗi tín hiệu được ghi lại và tự tính kết quả theo đúng luật. Đây là cách duy nhất để biết hệ thống có hiệu quả **từ nay về sau** hay không. Nên theo dõi vài tháng trước khi dùng tiền thật.
 
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
+
+
+## 5. Bổ sung (bản 1.21): kết luận LONG/SHORT luôn có sẵn kèm SL/TP, và mở rộng cho BTC, ETH, BNB, SOL
+
+### 5.1 Kết luận LONG/SHORT
+- **Thiết lập kích hoạt:** nếu có thiết lập (đã kiểm chứng) kích hoạt ở nến 1h vừa đóng, kết luận theo thiết lập đó. Độ tin cậy **TRUNG BÌNH**, trạng thái **CÓ THỂ VÀO**.
+- **Hướng nghiêng:** nếu không có thiết lập nào kích hoạt, kết luận theo **hướng nghiêng**. Điểm hướng từ −5 tới +5, gồm xu hướng D1 (±2), xu hướng H4 (±1), động lực 20 ngày (±1) và 60 ngày (±1). Độ tin cậy **THẤP**, và **RẤT THẤP** khi |điểm| < 2 hoặc khi nến H4 gần nhất đã đóng sai phía EMA50 (H4). Trạng thái **CHỈ THAM KHẢO**.
+- **Phương án lệnh:**
+  - Phương án 1 – vào ngay: SL và TP theo ATR(1h), với tham số của thiết lập.
+  - Phương án 2 – lệnh chờ ở EMA20 (1h), khi giá đang cách EMA20 hơn 0,3 ATR về phía thuận lợi.
+  - Điểm sai: nến 4 giờ đóng sai phía EMA50 (H4).
+- **Kiểm chứng hướng nghiêng** (vào lúc 13h UTC mỗi ngày làm việc khi |điểm| ≥ 2):
+  - Vàng: PAXG 2020–23 **−0,18R (t = −2,38)**, PAXG 2024→ +0,05R, XAUUSDT −0,05R.
+  - Kết luận: **không có lợi thế**, vì vậy chỉ ghi nhật ký và không gửi thông báo.
+
+### 5.2 BTC, ETH, BNB, SOL
+- **Dữ liệu và cách làm:** futures USDⓈ-M 1h của chính từng coin, 01/2020 → 10/2026 (SOL từ 09/2020). Chọn tham số trên 2020–2023, kiểm tra trên 2024 → nay. Luật crypto: không có luật cuối tuần, vẫn tránh ±3 giờ quanh FOMC.
+
+| Coin | Thiết lập | Tham số chọn | Trong mẫu 2020–23 | Ngoài mẫu 2024 → |
+|---|---|---|---|---|
+| BTCUSDT | Theo xu hướng khi giá hồi | SL 3.0×ATR, R:R 2.0 | 327 lệnh, +0.04R, t = 0.57 | 265 lệnh, **-0.01R**, t = -0.1 |
+| BTCUSDT | Phá đỉnh/đáy 20 ngày | SL 3.0×ATR, R:R 3.0 | 141 lệnh, +0.20R, t = 1.48 | 115 lệnh, **+0.06R**, t = 0.38 |
+| BTCUSDT | Phá biên phiên Á | SL 2.0×ATR, R:R 3.0 | 499 lệnh, +0.01R, t = 0.07 | 375 lệnh, **+0.08R**, t = 0.85 |
+| BTCUSDT | Hướng nghiêng hằng ngày | SL 3.0×ATR, R:R 2.0 | 409 lệnh, +0.02R, t = 0.36 | 299 lệnh, **-0.00R**, t = -0.04 |
+| ETHUSDT | Theo xu hướng khi giá hồi | SL 3.0×ATR, R:R 3.0 | 317 lệnh, +0.07R, t = 0.89 | 237 lệnh, **-0.12R**, t = -1.32 |
+| ETHUSDT | Phá đỉnh/đáy 20 ngày | SL 3.0×ATR, R:R 3.0 | 148 lệnh, +0.26R, t = 1.97 | 105 lệnh, **+0.04R**, t = 0.28 |
+| ETHUSDT | Phá biên phiên Á | SL 2.0×ATR, R:R 3.0 | 495 lệnh, +0.09R, t = 1.12 | 375 lệnh, **-0.03R**, t = -0.33 |
+| ETHUSDT | Hướng nghiêng hằng ngày | SL 3.0×ATR, R:R 3.0 | 383 lệnh, +0.13R, t = 1.7 | 257 lệnh, **-0.04R**, t = -0.41 |
+| BNBUSDT | Theo xu hướng khi giá hồi | SL 2.0×ATR, R:R 3.0 | 360 lệnh, +0.12R, t = 1.32 | 346 lệnh, **-0.07R**, t = -0.77 |
+| BNBUSDT | Phá đỉnh/đáy 20 ngày | SL 2.0×ATR, R:R 3.0 | 162 lệnh, +0.35R, t = 2.43 | 130 lệnh, **+0.02R**, t = 0.1 |
+| BNBUSDT | Phá biên phiên Á | SL 3.0×ATR, R:R 3.0 | 431 lệnh, -0.02R, t = -0.22 | 311 lệnh, **+0.06R**, t = 0.63 |
+| BNBUSDT | Hướng nghiêng hằng ngày | SL 3.0×ATR, R:R 3.0 | 377 lệnh, +0.11R, t = 1.37 | 278 lệnh, **+0.06R**, t = 0.65 |
+| SOLUSDT | Theo xu hướng khi giá hồi | SL 2.0×ATR, R:R 3.0 | 330 lệnh, +0.21R, t = 2.23 | 316 lệnh, **-0.11R**, t = -1.26 |
+| SOLUSDT | Phá đỉnh/đáy 20 ngày | SL 2.0×ATR, R:R 3.0 | 163 lệnh, +0.32R, t = 2.29 | 133 lệnh, **-0.03R**, t = -0.23 |
+| SOLUSDT | Phá biên phiên Á | SL 3.0×ATR, R:R 3.0 | 364 lệnh, +0.04R, t = 0.55 | 312 lệnh, **+0.03R**, t = 0.31 |
+| SOLUSDT | Hướng nghiêng hằng ngày | SL 2.0×ATR, R:R 3.0 | 473 lệnh, +0.15R, t = 1.9 | 367 lệnh, **-0.13R**, t = -1.58 |
+
+**Kết luận trung thực:**
+- Với coin, các chiến lược theo xu hướng **có lãi trong giai đoạn 2020–2023**. Rõ nhất là phá đỉnh/đáy 20 ngày: +0,20 tới +0,35R/lệnh, t tới 2,4.
+- Nhưng **lợi thế gần như biến mất từ 2024**: đa số kết quả ngoài mẫu quanh 0, một số âm (SOL −0,11 tới −0,13R).
+- Không thiết lập nào có kết quả ngoài mẫu đạt ý nghĩa thống kê.
+- Thiết lập nào lỗ ngay trong mẫu thì tắt sẵn (BNB: phá biên phiên Á).

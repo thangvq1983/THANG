@@ -38,6 +38,34 @@ def load_config(path=None):
         return yaml.safe_load(f)
 
 
+def asset_config(cfg, sym):
+    """Cấu hình đã gộp cho một tài sản: luật (vàng / crypto), tham chiếu, ghi đè thiet_lap / rui_ro / luat."""
+    import copy
+    sym = sym.upper()
+    ts = (cfg.get("tai_san") or {}).get(sym)
+    if ts is None:
+        raise KeyError(f"{sym} không có trong mục tai_san của vang/config.yaml")
+    c = copy.deepcopy(cfg)
+    c["hop_dong"] = sym
+    c["ten"] = ts.get("ten", sym)
+    c["loai"] = ts.get("loai", "crypto")
+    c["tham_chieu"] = ts.get("tham_chieu") or []
+    if c["loai"] != "vang":
+        c["luat"] = dict(cfg.get("luat_crypto") or {})
+    for k in ("luat", "rui_ro"):
+        c[k].update(ts.get(k) or {})
+    for k, v in (ts.get("thiet_lap") or {}).items():
+        c["thiet_lap"].setdefault(k, {}).update(v)
+    return c
+
+
+def db_name(cfg, sym):
+    return cfg["luu_tru"]["db"] if sym == "XAUUSDT" else f"lich_su_tai_san_{sym}.db"
+
+
+_SHARED = {"fred": (0.0, None), "fomc": (0.0, None)}      # dùng chung giữa các tài sản (tránh tải lặp)
+
+
 def _f(x):
     try:
         v = float(x)
@@ -90,12 +118,16 @@ class Store:
 
 
 class Engine:
-    def __init__(self, cfg=None, db_path=None, client=None):
-        self.cfg = cfg or load_config()
+    def __init__(self, cfg=None, db_path=None, client=None, symbol=None):
+        cfg = cfg or load_config()
+        if symbol or cfg.get("tai_san"):
+            cfg = asset_config(cfg, symbol or cfg.get("hop_dong", "XAUUSDT"))
+        self.cfg = cfg
+        self.sym = cfg.get("hop_dong", "XAUUSDT")
         d = os.path.join(BASE, self.cfg["luu_tru"]["thu_muc"])
         os.makedirs(d, exist_ok=True)
         self.dir = d
-        self.store = Store(db_path or os.path.join(BASE, self.cfg["luu_tru"]["db"]))
+        self.store = Store(db_path or os.path.join(BASE, db_name(self.cfg, self.sym)))
         a = self.cfg["api"]
         self.cli = client or BinanceFutures(base_url=a["base_url"], fallback_url=a.get("du_phong_url"),
                                             timeout=a["timeout_giay"], weight_safety=0.7, stop_on_418=True)
@@ -124,8 +156,9 @@ class Engine:
             self.store.kv_set("hop_dong", {"tick": next((f["tickSize"] for f in s["filters"] if f["filterType"] == "PRICE_FILTER"), None),
                                            "step": next((f["stepSize"] for f in s["filters"] if f["filterType"] == "LOT_SIZE"), None),
                                            "mmr": _f(s.get("maintMarginPercent")), "niem_yet": s.get("onboardDate"),
-                                           "loai": s.get("contractType"), "trang_thai": s.get("status")})
-            start = int(s.get("onboardDate") or (time.time() * 1000 - 400 * 24 * H)) // H * H
+                                           "loai": s.get("contractType"), "trang_thai": s.get("status"),
+                                           "ky_funding_gio": self._funding_hours(sym)})
+            start = max(int(s.get("onboardDate") or 0), int(time.time() * 1000) - 500 * 24 * H) // H * H
         else:
             start = last                                   # tải lại nến cuối (có thể khi đó chưa đóng)
         n = 0
@@ -141,6 +174,15 @@ class Engine:
                 break
             start = int(raw[-1][0]) + H
         return n
+
+    def _funding_hours(self, sym):
+        try:
+            for x in self.cli.funding_info() or []:
+                if x.get("symbol") == sym:
+                    return _f(x.get("fundingIntervalHours")) or 8.0
+        except Exception:
+            pass
+        return 8.0                                  # fundingInfo chỉ liệt kê cặp có kỳ khác 8 giờ
 
     def market(self):
         sym = self.cfg["hop_dong"]
@@ -200,6 +242,9 @@ class Engine:
 
     # ---------------------------------------------------------------- vĩ mô (FRED + FOMC)
     def fred(self):
+        t, v = _SHARED["fred"]
+        if v and time.time() - t < self.cfg["vi_mo"]["lam_moi_gio"] * 3600:
+            return v
         cached = self.store.kv_get("fred", self.cfg["vi_mo"]["lam_moi_gio"] * 3600)
         if cached:
             return cached
@@ -224,10 +269,13 @@ class Engine:
                 return old
             raise
         self.store.kv_set("fred", out)
+        _SHARED["fred"] = (time.time(), out)
         return out
 
     def events(self, now_ms):
-        fomc = self.store.kv_get("fomc", 24 * 3600)
+        t, fomc = _SHARED["fomc"]
+        if fomc is None or time.time() - t > 24 * 3600:
+            fomc = self.store.kv_get("fomc", 24 * 3600)
         if fomc is None:
             r = self.http.get(self.cfg["vi_mo"]["fomc_url"], timeout=60)
             r.raise_for_status()
@@ -235,6 +283,7 @@ class Engine:
             if not fomc:
                 raise RuntimeError("không đọc được lịch FOMC (trang của Fed có thể đã đổi cấu trúc)")
             self.store.kv_set("fomc", fomc)
+        _SHARED["fomc"] = (time.time(), fomc)
         ev = [tuple(x) for x in fomc]
         ev += A.parse_manual_events(self.cfg["vi_mo"].get("tin_them"))
         if self.cfg["vi_mo"].get("uoc_tinh_nfp", True):
@@ -312,7 +361,7 @@ class Engine:
         new_signals = []
         for k in A.SETUPS:
             sc = cfg["thiet_lap"][k]
-            sig = A.SIG[k](B, i)
+            sig = A.SIG[k](B, i, sc.get("diem_toi_thieu", 2)) if k == "huong_nghieng" else A.SIG[k](B, i)
             st = {"ten": sc["ten"], "bat": bool(sc.get("bat", True)), "tin_hieu": sig}
             if k == "xu_huong_hoi":
                 st["dieu_kien"] = {"xu_huong_d1": d1, "xu_huong_h4": h4, "ema20_1h": B["e1"][i],
@@ -321,6 +370,9 @@ class Engine:
                 st["dieu_kien"] = {"dinh_20n": B["hi20"][jd] if jd >= 0 else None, "day_20n": B["lo20"][jd] if jd >= 0 else None,
                                    "cach_dinh_pct": A.pct(price, B["hi20"][jd]) if jd >= 0 else None,
                                    "cach_day_pct": A.pct(price, B["lo20"][jd]) if jd >= 0 else None}
+            elif k == "huong_nghieng":
+                score, parts = A.bias_score(B, i)
+                st["dieu_kien"] = {"diem": score, "thanh_phan": parts, "diem_toi_thieu": sc.get("diem_toi_thieu", 2)}
             else:
                 k_day = now // A.D
                 rng = B["asia"].get(k_day)
@@ -336,30 +388,57 @@ class Engine:
                                         "VALUES (?,?,?,?,?,?,?,?, 'MỞ')",
                                         (k, x["t"], sig, c[i]["c"], st["ke_hoach"]["sl"], st["ke_hoach"]["tp"],
                                          sc["sl_atr"] * atr1, json.dumps(st["ke_hoach"])))
-                    if ins.rowcount:
+                    if ins.rowcount and k != "huong_nghieng":     # hướng nghiêng: chỉ ghi nhật ký, không báo (tín hiệu yếu, mỗi ngày)
                         new_signals.append({"setup": k, "ten": sc["ten"], "huong": sig, "ke_hoach": st["ke_hoach"], "t": x["t"]})
             setups[k] = st
         self.paper_update(c, rules)
 
-        # kết luận
-        active = {k: v["tin_hieu"] for k, v in setups.items() if v["bat"] and v["tin_hieu"]}
+        # kết luận: LUÔN đưa ra LONG hoặc SHORT + SL/TP.
+        #   1) có thiết lập (đã kiểm chứng) kích hoạt ở nến 1h vừa đóng -> theo thiết lập (độ tin cậy: TRUNG BÌNH)
+        #   2) không -> theo hướng nghiêng (điểm xu hướng D1/H4 + động lực 20/60 ngày) (độ tin cậy: THẤP)
+        risk_cfg, step, mmr = cfg["rui_ro"], _f(info.get("step")) or 0.001, (info.get("mmr") or 2.5) / 100
+        score, parts = A.bias_score(B, i)
+        bias = 1 if score > 0 else -1 if score < 0 else (h4 or d1 or (1 if price >= B["e1"][i] else -1))
+        active = {k: v["tin_hieu"] for k, v in setups.items() if v["bat"] and v["tin_hieu"] and k != "huong_nghieng"}
         dirs = set(active.values())
-        if why_now:
-            verdict, plan_v = "ĐỨNG NGOÀI", None
-            note = "Không mở lệnh mới: " + "; ".join(why_now)
-        elif len(dirs) == 1:
+        if len(dirs) == 1:
             dd = dirs.pop()
-            verdict = "LONG" if dd > 0 else "SHORT"
             first = next(k for k in A.SETUPS if k in active)
-            plan_v = setups[first]["ke_hoach"]
-            note = f"{len(active)} thiết lập kích hoạt ở nến 1h vừa đóng: " + ", ".join(setups[k]["ten"] for k in active)
-            if (dd > 0 and d1 < 0) or (dd < 0 and d1 > 0):
-                note += " · lưu ý: ngược xu hướng D1"
-        elif len(dirs) > 1:
-            verdict, plan_v, note = "ĐỨNG NGOÀI", None, "Các thiết lập cho tín hiệu trái chiều"
+            plan_v, nguon, tin_cay = setups[first]["ke_hoach"], "THIẾT LẬP", "TRUNG BÌNH"
+            note = "Thiết lập kích hoạt ở nến 1h vừa đóng: " + ", ".join(setups[k]["ten"] for k in active)
+            if dd != bias:
+                note += " · lưu ý: ngược hướng nghiêng chung"
         else:
-            verdict, plan_v = "CHỜ THIẾT LẬP", None
-            note = "Chưa có thiết lập nào kích hoạt ở nến 1h vừa đóng – xem các mức kích hoạt bên dưới"
+            dd = bias
+            hc = cfg["thiet_lap"]["huong_nghieng"]
+            plan_v = A.plan(dd, price, atr1, hc, risk_cfg, step=step, mmr=mmr)
+            nguon, tin_cay = "HƯỚNG NGHIÊNG", "THẤP" if abs(score) >= 2 else "RẤT THẤP"
+            note = (f"Chưa có thiết lập nào kích hoạt – kết luận theo hướng nghiêng {score:+d}/5 "
+                    f"(D1 {parts['xu_huong_d1']:+d}, H4 {parts['xu_huong_h4']:+d}, động lực 20 ngày {parts['dong_luc_20n']:+d}, 60 ngày {parts['dong_luc_60n']:+d})")
+            if len(dirs) > 1:
+                note = "Các thiết lập trái chiều nhau – " + note
+        verdict = "LONG" if dd > 0 else "SHORT"
+        # lệnh chờ giá tốt hơn: hồi về EMA20 (1h) nếu giá đang ở phía thuận lợi và cách đủ xa (> 0,3 ATR)
+        e20 = B["e1"][i]
+        plan_wait = None
+        if (price - e20) * dd > 0.3 * atr1:
+            plan_wait = A.plan(dd, e20, atr1, cfg["thiet_lap"]["huong_nghieng"] if nguon == "HƯỚNG NGHIÊNG"
+                               else cfg["thiet_lap"][first], risk_cfg, step=step, mmr=mmr)
+        ema50_h4 = B["e4s"][B["i4"][i]]
+        h4_close = B["h4"][B["i4"][i]]["c"]
+        violated = (h4_close - ema50_h4) * dd < 0                      # nến H4 gần nhất đã đóng sai phía
+        diem_sai = {"gia": ema50_h4, "da_vi_pham": violated,
+                    "mo_ta": f"Hướng {verdict} sai nếu nến 4 giờ đóng {'dưới' if dd > 0 else 'trên'} EMA50 (H4) ≈ {ema50_h4:,.2f}"
+                             + (" – nến H4 gần nhất ĐÃ đóng sai phía: hướng này đang yếu" if violated else "")}
+        if violated and nguon == "HƯỚNG NGHIÊNG":
+            tin_cay = "RẤT THẤP"
+        if why_now:
+            vao = "KHÔNG VÀO LÚC NÀY"
+            note = "Không mở lệnh mới: " + "; ".join(why_now) + " · " + note
+        elif nguon == "THIẾT LẬP":
+            vao = "CÓ THỂ VÀO"
+        else:
+            vao = "CHỈ THAM KHẢO"
 
         # vĩ mô
         macro = None
@@ -379,12 +458,14 @@ class Engine:
             macro["du_lieu_cu"] = stale
         upcoming = [{"t": t, "ten": n} for t, n in ev if t >= now - 3 * H][:8]
         ref = mk.get("tham_chieu") or {}
-        gold_silver = price / ref["XAGUSDT"]["gia"] if ref.get("XAGUSDT", {}).get("gia") else None
-        ses = A.session(now)
+        gold_silver = price / ref["XAGUSDT"]["gia"] if self.sym == "XAUUSDT" and ref.get("XAGUSDT", {}).get("gia") else None
+        ses = A.session(now, weekend=self.cfg.get("loai", "vang") == "vang")
         cl24 = [y["c"] for y in c[-24 * 30:]]
         out = {
-            "time": now, "hop_dong": cfg["hop_dong"], "thong_tin_hop_dong": info, "gia": price, "thi_truong": mk,
-            "ket_luan": verdict, "ghi_chu": note, "ke_hoach": plan_v, "chan": why_now, "chan_nen_vua_dong": why_block,
+            "time": now, "hop_dong": cfg["hop_dong"], "ten": cfg.get("ten", "Vàng"), "loai": cfg.get("loai", "vang"),
+            "ky_funding_gio": info.get("ky_funding_gio") or (4.0 if self.sym == "XAUUSDT" else 8.0), "thong_tin_hop_dong": info, "gia": price, "thi_truong": mk,
+            "ket_luan": verdict, "ghi_chu": note, "ke_hoach": plan_v, "ke_hoach_cho": plan_wait, "nguon_ket_luan": nguon,
+            "do_tin_cay": tin_cay, "trang_thai_vao": vao, "diem_sai": diem_sai, "diem_huong": score, "thanh_phan_huong": parts, "chan": why_now, "chan_nen_vua_dong": why_block,
             "xu_huong": {"d1": d1, "h4": h4, "ema50_d1": B["edf"][jd] if jd >= 0 else None, "ema200_d1": B["eds"][jd] if jd >= 0 else None,
                          "ema20_h4": B["e4f"][B["i4"][i]], "ema50_h4": B["e4s"][B["i4"][i]], "ema20_1h": B["e1"][i],
                          "dong_luc_20n_pct": A.pct(price, d_bars[jd - 20]["c"]) if jd >= 20 else None,
@@ -397,30 +478,34 @@ class Engine:
             "ty_le_vang_bac": gold_silver,
             "nen": [[y["t"], y["o"], y["h"], y["l"], y["c"]] for y in c[-24 * 20:]],
             "ema_1h": [round(v, 3) for v in B["e1"][-24 * 20:]],
-            "nhat_ky": self.journal(), "kiem_chung": self.backtest_summary(),
+            "nhat_ky": self.journal(), "kiem_chung": self.backtest_summary(self.sym),
             "trang_thai": {"giay": round(time.time() - t0, 1), "nen_moi": n_new, "so_nen": len(c), "loi": list(self.errors),
                            "nguon": self.cli.base_url},
         }
-        tmp = os.path.join(self.dir, "moi_nhat.json.tmp")
+        tmp = os.path.join(self.dir, f"moi_nhat_{self.sym}.json.tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, default=str)
-        os.replace(tmp, os.path.join(self.dir, "moi_nhat.json"))
+        os.replace(tmp, os.path.join(self.dir, f"moi_nhat_{self.sym}.json"))
         self.last = out
-        log.info("Vàng: %s – %s (%.1fs, %d lỗi)", verdict, note, time.time() - t0, len(self.errors))
+        log.info("%s: %s – %s (%.1fs, %d lỗi)", self.sym, verdict, note, time.time() - t0, len(self.errors))
         return out
 
     @staticmethod
-    def backtest_summary():
+    def backtest_summary(sym="XAUUSDT"):
         try:
             with open(os.path.join(HERE, "ket_qua_kiem_chung.json"), encoding="utf-8") as f:
-                return json.load(f)
+                d = json.load(f)
         except (OSError, ValueError):
             return None
+        if "tai_san" in d:
+            return d["tai_san"].get(sym)
+        return d if sym == "XAUUSDT" else None
 
 
-def notify_row(sig, port_path="/vang"):
+def notify_row(sig, symbol="XAUUSDT", name="Vàng"):
     """Dòng giả lập cho signals.message/notify (dùng chung kênh báo của app)."""
     p = sig["ke_hoach"]
-    return {"symbol": "XAUUSDT", "score": 0, "ket_luan": f"VÀNG – {sig['ten']}", "huong": None, "duong_dan": port_path,
+    return {"symbol": symbol, "score": 0, "ket_luan": f"{name.upper()} – {sig['ten']}", "huong": None,
+            "duong_dan": f"/vang?s={symbol}",
             "plan": {"entry_lo": p["vao"], "entry_hi": p["vao"], "entry": p["vao"], "sl": p["sl"], "sl_pct": p["rui_ro_pct_gia"],
                      "tp1": p["tp"], "tp2": p["tp"], "rr1": p["rr"], "rr2": p["rr"]}, "price": p["vao"]}

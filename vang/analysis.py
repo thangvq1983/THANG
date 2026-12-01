@@ -14,7 +14,7 @@ import time
 
 H = 3_600_000
 D = 24 * H
-SETUPS = ("xu_huong_hoi", "pha_dinh_day_20n", "pha_bien_phien_a")
+SETUPS = ("xu_huong_hoi", "pha_dinh_day_20n", "pha_bien_phien_a", "huong_nghieng")
 
 
 # ---------------------------------------------------------------- chỉ báo
@@ -150,7 +150,28 @@ def _asia_hit(B, i):
     return 0
 
 
-SIG = {"xu_huong_hoi": sig_xu_huong_hoi, "pha_dinh_day_20n": sig_pha_dinh_day_20n, "pha_bien_phien_a": sig_pha_bien_phien_a}
+def bias_score(B, i):
+    """Điểm hướng nghiêng −5..+5 từ dữ liệu ĐÃ ĐÓNG: xu hướng D1 (±2), xu hướng H4 (±1), động lực 20 ngày (±1), 60 ngày (±1).
+    Vĩ mô / vị thế KHÔNG tính vào (kiểm chứng cho thấy không dự báo được)."""
+    d1, h4 = trend(B, i)
+    jd = B["id"][i]
+    d = B["d1"]
+    m20 = 0 if jd < 20 else (1 if d[jd]["c"] > d[jd - 20]["c"] else -1)
+    m60 = 0 if jd < 60 else (1 if d[jd]["c"] > d[jd - 60]["c"] else -1)
+    parts = {"xu_huong_d1": 2 * d1, "xu_huong_h4": h4, "dong_luc_20n": m20, "dong_luc_60n": m60}
+    return sum(parts.values()), parts
+
+
+def sig_huong_nghieng(B, i, min_abs=2):
+    """Mỗi ngày làm việc một lần, lúc 13h UTC (20h giờ VN – đầu phiên Mỹ): vào theo hướng nghiêng nếu |điểm| >= 2."""
+    x = B["c"][i]
+    if (x["t"] // H) % 24 != 12:                      # nến 12:00–13:00 UTC vừa đóng
+        return 0
+    sc, _ = bias_score(B, i)
+    return (1 if sc > 0 else -1) if abs(sc) >= min_abs else 0
+
+
+SIG = {"huong_nghieng": sig_huong_nghieng, "xu_huong_hoi": sig_xu_huong_hoi, "pha_dinh_day_20n": sig_pha_dinh_day_20n, "pha_bien_phien_a": sig_pha_bien_phien_a}
 
 
 # ---------------------------------------------------------------- lịch: giờ Mỹ, FOMC, NFP, luật thời gian
@@ -221,9 +242,11 @@ def blocked(t_ms, events, rules):
     why = []
     if rules.get("khong_vao_cuoi_tuan", True) and w.tm_wday >= 5:
         why.append("cuối tuần – thị trường vàng thế giới đóng cửa, giá Binance gần như đứng yên rồi nhảy khi mở cửa")
-    if w.tm_wday == 4 and w.tm_hour >= rules.get("khong_vao_sau_thu6_gio_utc", 17):
+    fri = rules.get("khong_vao_sau_thu6_gio_utc", 17)          # None = không áp dụng (coin giao dịch 24/7 thật)
+    if fri is not None and w.tm_wday == 4 and w.tm_hour >= fri:
         why.append("chiều tối thứ 6 – sắp đóng cửa cuối tuần")
-    if w.tm_wday == 0 and w.tm_hour < rules.get("khong_vao_dau_tuan_gio_utc", 1):
+    mon = rules.get("khong_vao_dau_tuan_gio_utc", 1)
+    if mon is not None and w.tm_wday == 0 and w.tm_hour < mon:
         why.append("vừa mở cửa đầu tuần – giá còn nhảy")
     hrs = rules.get("tranh_tin_gio", 3)
     for et, name in events:
@@ -234,13 +257,18 @@ def blocked(t_ms, events, rules):
 
 
 def must_close(t_ms, rules):
+    hr = rules.get("dong_truoc_cuoi_tuan_gio_utc", 20)
+    if hr is None:                                              # coin: không đóng lệnh vì cuối tuần
+        return False
     w = time.gmtime(t_ms / 1000)
-    return w.tm_wday == 4 and w.tm_hour >= rules.get("dong_truoc_cuoi_tuan_gio_utc", 20) or w.tm_wday >= 5
+    return w.tm_wday == 4 and w.tm_hour >= hr or w.tm_wday >= 5
 
 
-def session(t_ms):
+def session(t_ms, weekend=True):
     w = time.gmtime(t_ms / 1000)
-    if w.tm_wday == 5 or (w.tm_wday == 6 and w.tm_hour < 23) or (w.tm_wday == 4 and w.tm_hour >= 21):
+    if not weekend and w.tm_wday >= 5:
+        return "cuoi_tuan", "Cuối tuần – coin vẫn giao dịch nhưng thanh khoản mỏng hơn"
+    if weekend and w.tm_wday == 5 or (w.tm_wday == 6 and w.tm_hour < 23) or (w.tm_wday == 4 and w.tm_hour >= 21):
         return "cuoi_tuan", "Cuối tuần – thị trường vàng thế giới đóng cửa"
     h = w.tm_hour
     if 12 <= h < 21:
@@ -251,6 +279,8 @@ def session(t_ms):
 
 
 def next_weekend_close(t_ms, rules):
+    if rules.get("dong_truoc_cuoi_tuan_gio_utc", 20) is None:
+        return None
     d = dt.datetime.fromtimestamp(t_ms / 1000, dt.timezone.utc)
     fri = d.date() + dt.timedelta(days=(4 - d.weekday()) % 7)
     close = dt.datetime(fri.year, fri.month, fri.day, rules.get("dong_truoc_cuoi_tuan_gio_utc", 20), tzinfo=dt.timezone.utc)

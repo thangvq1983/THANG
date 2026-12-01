@@ -108,13 +108,13 @@ details{padding:12px 16px}summary{cursor:pointer;font-weight:600}.meth{font-size
  <div class="top">
   <div class="logo">∑</div>
   <div class="ttl"><b>Kết luận tổng hợp</b><small id="sub">Gộp 3 bộ phân tích · Bộ quét chính · 6 tiêu chí · Long/Short</small></div>
-  <a class="btn" id="bGold" href="/vang" title="Bảng điều khiển giao dịch vàng XAUUSDT"><b style="color:#b8860b">Au</b> Vàng <span id="goldMini" class="num"></span></a>
+  <a class="btn" id="bGold" href="/vang" title="Bảng điều khiển giao dịch vàng XAUUSDT"><b style="color:#b8860b">Au</b> Vàng & coin lớn <span id="goldMini" class="num"></span></a>
   <button class="btn pri" id="bScan">Quét ngay</button>
   <button class="btn" id="bAuto">Tự động</button>
   <div class="menu" id="menu"><button class="btn" id="bMenu" aria-label="Thêm">⚙ Thêm ▾</button>
    <div class="dd">
     <div class="sub">Chi tiết từng bộ</div>
-    <a href="/vang">Vàng XAUUSDT</a><a href="/bo-quet">Bộ quét chính (báo cáo đầy đủ)</a><a href="/long-short">Long/Short – 5 module</a><a href="/6-tieu-chi">6 tiêu chí</a>
+    <a href="/vang">Vàng XAUUSDT</a><a href="/vang?s=BTCUSDT">BTC · ETH · BNB · SOL (bảng riêng)</a><a href="/bo-quet">Bộ quét chính (báo cáo đầy đủ)</a><a href="/long-short">Long/Short – 5 module</a><a href="/6-tieu-chi">6 tiêu chí</a>
     <hr><div class="sub">Công cụ</div>
     <button id="mReview">Kiểm chứng tín hiệu cũ</button><a href="/review">Xem trang kiểm chứng</a>
     <a href="/cau-hinh">Cấu hình</a><a href="/khoa-api">Thông báo (Telegram, lịch)</a>
@@ -332,7 +332,7 @@ function openD(sym){if(!D)return;const r=D.rows.find(x=>x.sym===sym);if(!r){toas
  ${r.huong&&r.ke_hoach?`<div class="acts" style="margin-top:10px"><button class="btn pri" onclick="copyT('${r.sym}')">Sao chép phiếu lệnh</button></div>`:''}</div>
  <div class="card sec" id="tdSec" data-sym="${esc(r.sym)}"><h3>Dữ liệu thị trường</h3><div style="color:var(--mut);font-size:13px">Đang tải…</div></div>
  ${secLS(P.ls)}${secQ6(P.q6)}${secMain(P.chinh)}
- <div class="lnk"><a href="/long-short#${encodeURIComponent(r.sym)}">Biểu đồ &amp; nhật ký Long/Short →</a><a href="/6-tieu-chi">Bảng 6 tiêu chí →</a>
+ <div class="lnk">${['XAUUSDT','BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT'].includes(r.sym)?`<a href="/vang?s=${r.sym}"><b>Bảng điều khiển riêng ${esc(r.sym)} (SL/TP) →</b></a>`:''}<a href="/long-short#${encodeURIComponent(r.sym)}">Biểu đồ &amp; nhật ký Long/Short →</a><a href="/6-tieu-chi">Bảng 6 tiêu chí →</a>
  <a href="/bo-quet?coin=${encodeURIComponent(r.sym)}&side=${r.huong>0?'LONG':'SHORT'}">Báo cáo bộ quét chính →</a>
  <a href="https://www.binance.com/vi/futures/${encodeURIComponent(r.sym)}" target="_blank" rel="noopener">Mở trên Binance ↗</a></div>
  <div class="disc">Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div></div>`;

@@ -189,3 +189,33 @@ class TestBacktestAndPaper(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMultiAsset(unittest.TestCase):
+    def test_asset_config_crypto_rules(self):
+        from vang.engine import asset_config, db_name, load_config
+        cfg = load_config()
+        btc = asset_config(cfg, "btcusdt")
+        self.assertEqual(btc["loai"], "crypto")
+        self.assertIsNone(btc["luat"]["dong_truoc_cuoi_tuan_gio_utc"])
+        self.assertEqual(asset_config(cfg, "XAUUSDT")["luat"]["dong_truoc_cuoi_tuan_gio_utc"], 20)
+        self.assertEqual(db_name(cfg, "BTCUSDT"), "lich_su_tai_san_BTCUSDT.db")
+        self.assertEqual(db_name(cfg, "XAUUSDT"), cfg["luu_tru"]["db"])
+        with self.assertRaises(KeyError):
+            asset_config(cfg, "DOGEUSDT")
+        rules = btc["luat"]
+        self.assertEqual(A.blocked(utc("2026-11-28 10:00"), [], rules), [])          # coin: cuối tuần vẫn vào được
+        self.assertFalse(A.must_close(utc("2026-11-27 21:00"), rules))
+        self.assertIsNone(A.next_weekend_close(utc("2026-11-25 14:00"), rules))
+        self.assertTrue(A.blocked(utc("2026-12-09 18:00"), [(utc("2026-12-09 19:00"), "FOMC")], rules))  # vẫn tránh tin
+
+    def test_bias_score_and_signal_hour(self):
+        c = candles(24 * 230, p0=2000, step=0.3)
+        B = A.build(c)
+        i = len(c) - 1
+        sc, parts = A.bias_score(B, i)
+        self.assertEqual(sc, 5)
+        self.assertEqual(parts["xu_huong_d1"], 2)
+        hits = [j for j in range(len(c) - 48, len(c)) if A.sig_huong_nghieng(B, j)]
+        self.assertEqual(len(hits), 2)                                               # mỗi ngày một lần
+        self.assertTrue(all((c[j]["t"] // H) % 24 == 12 for j in hits))

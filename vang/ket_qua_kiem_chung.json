@@ -1,125 +1,978 @@
 {
- "tao_luc": "2026-12-01T12:14:14+00:00",
- "du_lieu": {
-  "paxg": [
-   1598616000000,
-   1793487600000
-  ],
-  "xau": [
-   1765440000000,
-   1793487600000
-  ]
- },
- "thiet_lap": {
-  "xu_huong_hoi": {
-   "ten": "Theo xu hướng – vào khi giá hồi về EMA20",
-   "sl_atr_chon": 3.0,
-   "rr_chon": 2.0,
-   "trong_mau_paxg_2020_2023": {
-    "so_lenh": 186,
-    "thang_pct": 39.8,
-    "tb_R": -0.024,
-    "t_stat": -0.27,
-    "tong_R": -4.4,
-    "sut_toi_da_R": -18.9
-   },
-   "ngoai_mau_paxg_2024_nay": {
-    "so_lenh": 243,
-    "thang_pct": 46.1,
-    "tb_R": 0.067,
-    "t_stat": 0.85,
-    "tong_R": 16.2,
-    "sut_toi_da_R": -20.7
-   },
-   "ngoai_mau_xau": {
-    "so_lenh": 40,
-    "thang_pct": 32.5,
-    "tb_R": -0.273,
-    "t_stat": -1.42,
-    "tong_R": -10.9,
-    "sut_toi_da_R": -12.8
-   },
-   "xau_theo_cau_hinh": {
-    "so_lenh": 40,
-    "thang_pct": 32.5,
-    "tb_R": -0.273,
-    "t_stat": -1.42,
-    "tong_R": -10.9,
-    "sut_toi_da_R": -12.8
+ "tao_luc": "2026-12-01T12:46:40+00:00",
+ "tai_san": {
+  "BTCUSDT": {
+   "du_lieu": [
+    1577836800000,
+    1793487600000
+   ],
+   "thiet_lap": {
+    "xu_huong_hoi": {
+     "ten": "Theo xu hướng – vào khi giá hồi về EMA20",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 2.0,
+     "bang": [
+      [
+       "BTCUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 327,
+        "thang_pct": 42.5,
+        "tb_R": 0.04,
+        "t_stat": 0.57,
+        "tong_R": 13.0,
+        "sut_toi_da_R": -20.4
+       }
+      ],
+      [
+       "BTCUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 265,
+        "thang_pct": 40.8,
+        "tb_R": -0.008,
+        "t_stat": -0.1,
+        "tong_R": -2.0,
+        "sut_toi_da_R": -21.6
+       }
+      ],
+      [
+       "BTCUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 265,
+        "thang_pct": 40.8,
+        "tb_R": -0.008,
+        "t_stat": -0.1,
+        "tong_R": -2.0,
+        "sut_toi_da_R": -21.6
+       }
+      ]
+     ]
+    },
+    "pha_dinh_day_20n": {
+     "ten": "Phá đỉnh / đáy 20 ngày",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "BTCUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 141,
+        "thang_pct": 39.7,
+        "tb_R": 0.197,
+        "t_stat": 1.48,
+        "tong_R": 27.7,
+        "sut_toi_da_R": -11.4
+       }
+      ],
+      [
+       "BTCUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 115,
+        "thang_pct": 35.7,
+        "tb_R": 0.055,
+        "t_stat": 0.38,
+        "tong_R": 6.3,
+        "sut_toi_da_R": -8.4
+       }
+      ],
+      [
+       "BTCUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 115,
+        "thang_pct": 35.7,
+        "tb_R": 0.055,
+        "t_stat": 0.38,
+        "tong_R": 6.3,
+        "sut_toi_da_R": -8.4
+       }
+      ]
+     ]
+    },
+    "pha_bien_phien_a": {
+     "ten": "Phá biên phiên Á (00–07h UTC) trong phiên Âu–Mỹ",
+     "sl_atr_chon": 2.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "BTCUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 499,
+        "thang_pct": 31.1,
+        "tb_R": 0.005,
+        "t_stat": 0.07,
+        "tong_R": 2.5,
+        "sut_toi_da_R": -40.3
+       }
+      ],
+      [
+       "BTCUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 375,
+        "thang_pct": 33.3,
+        "tb_R": 0.076,
+        "t_stat": 0.85,
+        "tong_R": 28.3,
+        "sut_toi_da_R": -35.7
+       }
+      ],
+      [
+       "BTCUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 375,
+        "thang_pct": 33.3,
+        "tb_R": 0.076,
+        "t_stat": 0.85,
+        "tong_R": 28.3,
+        "sut_toi_da_R": -35.7
+       }
+      ]
+     ]
+    },
+    "huong_nghieng": {
+     "ten": "Theo hướng nghiêng – vào lúc 20h giờ VN",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 2.0,
+     "bang": [
+      [
+       "BTCUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 409,
+        "thang_pct": 42.5,
+        "tb_R": 0.022,
+        "t_stat": 0.36,
+        "tong_R": 9.1,
+        "sut_toi_da_R": -35.0
+       }
+      ],
+      [
+       "BTCUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 299,
+        "thang_pct": 38.8,
+        "tb_R": -0.003,
+        "t_stat": -0.04,
+        "tong_R": -0.9,
+        "sut_toi_da_R": -17.3
+       }
+      ],
+      [
+       "BTCUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 299,
+        "thang_pct": 38.8,
+        "tb_R": -0.003,
+        "t_stat": -0.04,
+        "tong_R": -0.9,
+        "sut_toi_da_R": -17.3
+       }
+      ]
+     ]
+    }
    }
   },
-  "pha_dinh_day_20n": {
-   "ten": "Phá đỉnh / đáy 20 ngày",
-   "sl_atr_chon": 3.0,
-   "rr_chon": 1.5,
-   "trong_mau_paxg_2020_2023": {
-    "so_lenh": 112,
-    "thang_pct": 34.8,
-    "tb_R": -0.237,
-    "t_stat": -2.55,
-    "tong_R": -26.6,
-    "sut_toi_da_R": -30.2
-   },
-   "ngoai_mau_paxg_2024_nay": {
-    "so_lenh": 113,
-    "thang_pct": 51.3,
-    "tb_R": 0.173,
-    "t_stat": 1.62,
-    "tong_R": 19.6,
-    "sut_toi_da_R": -8.3
-   },
-   "ngoai_mau_xau": {
-    "so_lenh": 39,
-    "thang_pct": 51.3,
-    "tb_R": 0.105,
-    "t_stat": 0.56,
-    "tong_R": 4.1,
-    "sut_toi_da_R": -6.5
-   },
-   "xau_theo_cau_hinh": {
-    "so_lenh": 39,
-    "thang_pct": 51.3,
-    "tb_R": 0.105,
-    "t_stat": 0.56,
-    "tong_R": 4.1,
-    "sut_toi_da_R": -6.5
+  "ETHUSDT": {
+   "du_lieu": [
+    1577836800000,
+    1793487600000
+   ],
+   "thiet_lap": {
+    "xu_huong_hoi": {
+     "ten": "Theo xu hướng – vào khi giá hồi về EMA20",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "ETHUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 317,
+        "thang_pct": 38.5,
+        "tb_R": 0.074,
+        "t_stat": 0.89,
+        "tong_R": 23.4,
+        "sut_toi_da_R": -28.1
+       }
+      ],
+      [
+       "ETHUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 237,
+        "thang_pct": 32.9,
+        "tb_R": -0.119,
+        "t_stat": -1.32,
+        "tong_R": -28.3,
+        "sut_toi_da_R": -45.1
+       }
+      ],
+      [
+       "ETHUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 237,
+        "thang_pct": 32.9,
+        "tb_R": -0.119,
+        "t_stat": -1.32,
+        "tong_R": -28.3,
+        "sut_toi_da_R": -45.1
+       }
+      ]
+     ]
+    },
+    "pha_dinh_day_20n": {
+     "ten": "Phá đỉnh / đáy 20 ngày",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "ETHUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 148,
+        "thang_pct": 41.2,
+        "tb_R": 0.263,
+        "t_stat": 1.97,
+        "tong_R": 38.9,
+        "sut_toi_da_R": -7.4
+       }
+      ],
+      [
+       "ETHUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 105,
+        "thang_pct": 32.4,
+        "tb_R": 0.042,
+        "t_stat": 0.28,
+        "tong_R": 4.4,
+        "sut_toi_da_R": -12.0
+       }
+      ],
+      [
+       "ETHUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 105,
+        "thang_pct": 32.4,
+        "tb_R": 0.042,
+        "t_stat": 0.28,
+        "tong_R": 4.4,
+        "sut_toi_da_R": -12.0
+       }
+      ]
+     ]
+    },
+    "pha_bien_phien_a": {
+     "ten": "Phá biên phiên Á (00–07h UTC) trong phiên Âu–Mỹ",
+     "sl_atr_chon": 2.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "ETHUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 495,
+        "thang_pct": 32.7,
+        "tb_R": 0.086,
+        "t_stat": 1.12,
+        "tong_R": 42.6,
+        "sut_toi_da_R": -34.4
+       }
+      ],
+      [
+       "ETHUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 375,
+        "thang_pct": 28.8,
+        "tb_R": -0.029,
+        "t_stat": -0.33,
+        "tong_R": -10.9,
+        "sut_toi_da_R": -40.5
+       }
+      ],
+      [
+       "ETHUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 375,
+        "thang_pct": 28.8,
+        "tb_R": -0.029,
+        "t_stat": -0.33,
+        "tong_R": -10.9,
+        "sut_toi_da_R": -40.5
+       }
+      ]
+     ]
+    },
+    "huong_nghieng": {
+     "ten": "Theo hướng nghiêng – vào lúc 20h giờ VN",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "ETHUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 383,
+        "thang_pct": 40.2,
+        "tb_R": 0.131,
+        "t_stat": 1.7,
+        "tong_R": 50.1,
+        "sut_toi_da_R": -46.4
+       }
+      ],
+      [
+       "ETHUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 257,
+        "thang_pct": 35.0,
+        "tb_R": -0.037,
+        "t_stat": -0.41,
+        "tong_R": -9.4,
+        "sut_toi_da_R": -29.2
+       }
+      ],
+      [
+       "ETHUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 257,
+        "thang_pct": 35.0,
+        "tb_R": -0.037,
+        "t_stat": -0.41,
+        "tong_R": -9.4,
+        "sut_toi_da_R": -29.2
+       }
+      ]
+     ]
+    }
    }
   },
-  "pha_bien_phien_a": {
-   "ten": "Phá biên phiên Á (00–07h UTC) trong phiên Âu–Mỹ",
-   "sl_atr_chon": 3.0,
-   "rr_chon": 2.0,
-   "trong_mau_paxg_2020_2023": {
-    "so_lenh": 285,
-    "thang_pct": 40.0,
-    "tb_R": -0.072,
-    "t_stat": -1.05,
-    "tong_R": -20.4,
-    "sut_toi_da_R": -32.5
+  "BNBUSDT": {
+   "du_lieu": [
+    1581321600000,
+    1793487600000
+   ],
+   "thiet_lap": {
+    "xu_huong_hoi": {
+     "ten": "Theo xu hướng – vào khi giá hồi về EMA20",
+     "sl_atr_chon": 2.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "BNBUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 360,
+        "thang_pct": 33.9,
+        "tb_R": 0.118,
+        "t_stat": 1.32,
+        "tong_R": 42.3,
+        "sut_toi_da_R": -19.8
+       }
+      ],
+      [
+       "BNBUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 346,
+        "thang_pct": 29.5,
+        "tb_R": -0.068,
+        "t_stat": -0.77,
+        "tong_R": -23.5,
+        "sut_toi_da_R": -30.1
+       }
+      ],
+      [
+       "BNBUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 346,
+        "thang_pct": 29.5,
+        "tb_R": -0.068,
+        "t_stat": -0.77,
+        "tong_R": -23.5,
+        "sut_toi_da_R": -30.1
+       }
+      ]
+     ]
+    },
+    "pha_dinh_day_20n": {
+     "ten": "Phá đỉnh / đáy 20 ngày",
+     "sl_atr_chon": 2.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "BNBUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 162,
+        "thang_pct": 38.3,
+        "tb_R": 0.35,
+        "t_stat": 2.43,
+        "tong_R": 56.7,
+        "sut_toi_da_R": -7.8
+       }
+      ],
+      [
+       "BNBUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 130,
+        "thang_pct": 28.5,
+        "tb_R": 0.016,
+        "t_stat": 0.1,
+        "tong_R": 2.0,
+        "sut_toi_da_R": -19.4
+       }
+      ],
+      [
+       "BNBUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 130,
+        "thang_pct": 28.5,
+        "tb_R": 0.016,
+        "t_stat": 0.1,
+        "tong_R": 2.0,
+        "sut_toi_da_R": -19.4
+       }
+      ]
+     ]
+    },
+    "pha_bien_phien_a": {
+     "ten": "Phá biên phiên Á (00–07h UTC) trong phiên Âu–Mỹ",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "BNBUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 431,
+        "thang_pct": 34.8,
+        "tb_R": -0.016,
+        "t_stat": -0.22,
+        "tong_R": -6.9,
+        "sut_toi_da_R": -46.5
+       }
+      ],
+      [
+       "BNBUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 311,
+        "thang_pct": 35.0,
+        "tb_R": 0.055,
+        "t_stat": 0.63,
+        "tong_R": 17.2,
+        "sut_toi_da_R": -18.9
+       }
+      ],
+      [
+       "BNBUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 311,
+        "thang_pct": 35.0,
+        "tb_R": 0.055,
+        "t_stat": 0.63,
+        "tong_R": 17.2,
+        "sut_toi_da_R": -18.9
+       }
+      ]
+     ]
+    },
+    "huong_nghieng": {
+     "ten": "Theo hướng nghiêng – vào lúc 20h giờ VN",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "BNBUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 377,
+        "thang_pct": 39.3,
+        "tb_R": 0.107,
+        "t_stat": 1.37,
+        "tong_R": 40.3,
+        "sut_toi_da_R": -25.9
+       }
+      ],
+      [
+       "BNBUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 278,
+        "thang_pct": 39.6,
+        "tb_R": 0.058,
+        "t_stat": 0.65,
+        "tong_R": 16.1,
+        "sut_toi_da_R": -21.0
+       }
+      ],
+      [
+       "BNBUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 278,
+        "thang_pct": 39.6,
+        "tb_R": 0.058,
+        "t_stat": 0.65,
+        "tong_R": 16.1,
+        "sut_toi_da_R": -21.0
+       }
+      ]
+     ]
+    }
+   }
+  },
+  "SOLUSDT": {
+   "du_lieu": [
+    1600066800000,
+    1793487600000
+   ],
+   "thiet_lap": {
+    "xu_huong_hoi": {
+     "ten": "Theo xu hướng – vào khi giá hồi về EMA20",
+     "sl_atr_chon": 2.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "SOLUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 330,
+        "thang_pct": 36.4,
+        "tb_R": 0.21,
+        "t_stat": 2.23,
+        "tong_R": 69.2,
+        "sut_toi_da_R": -18.0
+       }
+      ],
+      [
+       "SOLUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 316,
+        "thang_pct": 28.2,
+        "tb_R": -0.113,
+        "t_stat": -1.26,
+        "tong_R": -35.8,
+        "sut_toi_da_R": -42.8
+       }
+      ],
+      [
+       "SOLUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 316,
+        "thang_pct": 28.2,
+        "tb_R": -0.113,
+        "t_stat": -1.26,
+        "tong_R": -35.8,
+        "sut_toi_da_R": -42.8
+       }
+      ]
+     ]
+    },
+    "pha_dinh_day_20n": {
+     "ten": "Phá đỉnh / đáy 20 ngày",
+     "sl_atr_chon": 2.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "SOLUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 163,
+        "thang_pct": 38.0,
+        "tb_R": 0.319,
+        "t_stat": 2.29,
+        "tong_R": 52.1,
+        "sut_toi_da_R": -11.4
+       }
+      ],
+      [
+       "SOLUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 133,
+        "thang_pct": 27.8,
+        "tb_R": -0.033,
+        "t_stat": -0.23,
+        "tong_R": -4.4,
+        "sut_toi_da_R": -18.1
+       }
+      ],
+      [
+       "SOLUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 133,
+        "thang_pct": 27.8,
+        "tb_R": -0.033,
+        "t_stat": -0.23,
+        "tong_R": -4.4,
+        "sut_toi_da_R": -18.1
+       }
+      ]
+     ]
+    },
+    "pha_bien_phien_a": {
+     "ten": "Phá biên phiên Á (00–07h UTC) trong phiên Âu–Mỹ",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "SOLUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 364,
+        "thang_pct": 34.9,
+        "tb_R": 0.044,
+        "t_stat": 0.55,
+        "tong_R": 15.9,
+        "sut_toi_da_R": -35.3
+       }
+      ],
+      [
+       "SOLUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 312,
+        "thang_pct": 37.5,
+        "tb_R": 0.026,
+        "t_stat": 0.31,
+        "tong_R": 8.0,
+        "sut_toi_da_R": -17.3
+       }
+      ],
+      [
+       "SOLUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 312,
+        "thang_pct": 37.5,
+        "tb_R": 0.026,
+        "t_stat": 0.31,
+        "tong_R": 8.0,
+        "sut_toi_da_R": -17.3
+       }
+      ]
+     ]
+    },
+    "huong_nghieng": {
+     "ten": "Theo hướng nghiêng – vào lúc 20h giờ VN",
+     "sl_atr_chon": 2.0,
+     "rr_chon": 3.0,
+     "bang": [
+      [
+       "SOLUSDT 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 473,
+        "thang_pct": 34.2,
+        "tb_R": 0.151,
+        "t_stat": 1.9,
+        "tong_R": 71.3,
+        "sut_toi_da_R": -25.1
+       }
+      ],
+      [
+       "SOLUSDT 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 367,
+        "thang_pct": 26.2,
+        "tb_R": -0.132,
+        "t_stat": -1.58,
+        "tong_R": -48.5,
+        "sut_toi_da_R": -65.2
+       }
+      ],
+      [
+       "SOLUSDT 2024→ với cấu hình đang dùng",
+       {
+        "so_lenh": 367,
+        "thang_pct": 26.2,
+        "tb_R": -0.132,
+        "t_stat": -1.58,
+        "tong_R": -48.5,
+        "sut_toi_da_R": -65.2
+       }
+      ]
+     ]
+    }
+   }
+  },
+  "XAUUSDT": {
+   "du_lieu": {
+    "paxg": [
+     1598616000000,
+     1793487600000
+    ],
+    "xau": [
+     1765440000000,
+     1793487600000
+    ]
    },
-   "ngoai_mau_paxg_2024_nay": {
-    "so_lenh": 252,
-    "thang_pct": 47.2,
-    "tb_R": 0.075,
-    "t_stat": 0.97,
-    "tong_R": 18.9,
-    "sut_toi_da_R": -13.0
-   },
-   "ngoai_mau_xau": {
-    "so_lenh": 90,
-    "thang_pct": 47.8,
-    "tb_R": 0.149,
-    "t_stat": 1.12,
-    "tong_R": 13.4,
-    "sut_toi_da_R": -9.9
-   },
-   "xau_theo_cau_hinh": {
-    "so_lenh": 90,
-    "thang_pct": 47.8,
-    "tb_R": 0.149,
-    "t_stat": 1.12,
-    "tong_R": 13.4,
-    "sut_toi_da_R": -9.9
+   "thiet_lap": {
+    "xu_huong_hoi": {
+     "ten": "Theo xu hướng – vào khi giá hồi về EMA20",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 2.0,
+     "trong_mau_paxg_2020_2023": {
+      "so_lenh": 186,
+      "thang_pct": 39.8,
+      "tb_R": -0.024,
+      "t_stat": -0.27,
+      "tong_R": -4.4,
+      "sut_toi_da_R": -18.9
+     },
+     "ngoai_mau_paxg_2024_nay": {
+      "so_lenh": 243,
+      "thang_pct": 46.1,
+      "tb_R": 0.067,
+      "t_stat": 0.85,
+      "tong_R": 16.2,
+      "sut_toi_da_R": -20.7
+     },
+     "ngoai_mau_xau": {
+      "so_lenh": 40,
+      "thang_pct": 32.5,
+      "tb_R": -0.273,
+      "t_stat": -1.42,
+      "tong_R": -10.9,
+      "sut_toi_da_R": -12.8
+     },
+     "xau_theo_cau_hinh": {
+      "so_lenh": 40,
+      "thang_pct": 32.5,
+      "tb_R": -0.273,
+      "t_stat": -1.42,
+      "tong_R": -10.9,
+      "sut_toi_da_R": -12.8
+     },
+     "bang": [
+      [
+       "PAXG 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 186,
+        "thang_pct": 39.8,
+        "tb_R": -0.024,
+        "t_stat": -0.27,
+        "tong_R": -4.4,
+        "sut_toi_da_R": -18.9
+       }
+      ],
+      [
+       "PAXG 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 243,
+        "thang_pct": 46.1,
+        "tb_R": 0.067,
+        "t_stat": 0.85,
+        "tong_R": 16.2,
+        "sut_toi_da_R": -20.7
+       }
+      ],
+      [
+       "XAUUSDT (ngoài mẫu)",
+       {
+        "so_lenh": 40,
+        "thang_pct": 32.5,
+        "tb_R": -0.273,
+        "t_stat": -1.42,
+        "tong_R": -10.9,
+        "sut_toi_da_R": -12.8
+       }
+      ]
+     ]
+    },
+    "pha_dinh_day_20n": {
+     "ten": "Phá đỉnh / đáy 20 ngày",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 1.5,
+     "trong_mau_paxg_2020_2023": {
+      "so_lenh": 112,
+      "thang_pct": 34.8,
+      "tb_R": -0.237,
+      "t_stat": -2.55,
+      "tong_R": -26.6,
+      "sut_toi_da_R": -30.2
+     },
+     "ngoai_mau_paxg_2024_nay": {
+      "so_lenh": 113,
+      "thang_pct": 51.3,
+      "tb_R": 0.173,
+      "t_stat": 1.62,
+      "tong_R": 19.6,
+      "sut_toi_da_R": -8.3
+     },
+     "ngoai_mau_xau": {
+      "so_lenh": 39,
+      "thang_pct": 51.3,
+      "tb_R": 0.105,
+      "t_stat": 0.56,
+      "tong_R": 4.1,
+      "sut_toi_da_R": -6.5
+     },
+     "xau_theo_cau_hinh": {
+      "so_lenh": 39,
+      "thang_pct": 51.3,
+      "tb_R": 0.105,
+      "t_stat": 0.56,
+      "tong_R": 4.1,
+      "sut_toi_da_R": -6.5
+     },
+     "bang": [
+      [
+       "PAXG 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 112,
+        "thang_pct": 34.8,
+        "tb_R": -0.237,
+        "t_stat": -2.55,
+        "tong_R": -26.6,
+        "sut_toi_da_R": -30.2
+       }
+      ],
+      [
+       "PAXG 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 113,
+        "thang_pct": 51.3,
+        "tb_R": 0.173,
+        "t_stat": 1.62,
+        "tong_R": 19.6,
+        "sut_toi_da_R": -8.3
+       }
+      ],
+      [
+       "XAUUSDT (ngoài mẫu)",
+       {
+        "so_lenh": 39,
+        "thang_pct": 51.3,
+        "tb_R": 0.105,
+        "t_stat": 0.56,
+        "tong_R": 4.1,
+        "sut_toi_da_R": -6.5
+       }
+      ]
+     ]
+    },
+    "pha_bien_phien_a": {
+     "ten": "Phá biên phiên Á (00–07h UTC) trong phiên Âu–Mỹ",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 2.0,
+     "trong_mau_paxg_2020_2023": {
+      "so_lenh": 285,
+      "thang_pct": 40.0,
+      "tb_R": -0.072,
+      "t_stat": -1.05,
+      "tong_R": -20.4,
+      "sut_toi_da_R": -32.5
+     },
+     "ngoai_mau_paxg_2024_nay": {
+      "so_lenh": 252,
+      "thang_pct": 47.2,
+      "tb_R": 0.075,
+      "t_stat": 0.97,
+      "tong_R": 18.9,
+      "sut_toi_da_R": -13.0
+     },
+     "ngoai_mau_xau": {
+      "so_lenh": 90,
+      "thang_pct": 47.8,
+      "tb_R": 0.149,
+      "t_stat": 1.12,
+      "tong_R": 13.4,
+      "sut_toi_da_R": -9.9
+     },
+     "xau_theo_cau_hinh": {
+      "so_lenh": 90,
+      "thang_pct": 47.8,
+      "tb_R": 0.149,
+      "t_stat": 1.12,
+      "tong_R": 13.4,
+      "sut_toi_da_R": -9.9
+     },
+     "bang": [
+      [
+       "PAXG 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 285,
+        "thang_pct": 40.0,
+        "tb_R": -0.072,
+        "t_stat": -1.05,
+        "tong_R": -20.4,
+        "sut_toi_da_R": -32.5
+       }
+      ],
+      [
+       "PAXG 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 252,
+        "thang_pct": 47.2,
+        "tb_R": 0.075,
+        "t_stat": 0.97,
+        "tong_R": 18.9,
+        "sut_toi_da_R": -13.0
+       }
+      ],
+      [
+       "XAUUSDT (ngoài mẫu)",
+       {
+        "so_lenh": 90,
+        "thang_pct": 47.8,
+        "tb_R": 0.149,
+        "t_stat": 1.12,
+        "tong_R": 13.4,
+        "sut_toi_da_R": -9.9
+       }
+      ]
+     ]
+    },
+    "huong_nghieng": {
+     "ten": "Theo hướng nghiêng – vào lúc 20h giờ VN",
+     "sl_atr_chon": 3.0,
+     "rr_chon": 3.0,
+     "trong_mau_paxg_2020_2023": {
+      "so_lenh": 254,
+      "thang_pct": 34.6,
+      "tb_R": -0.179,
+      "t_stat": -2.38,
+      "tong_R": -45.6,
+      "sut_toi_da_R": -52.0
+     },
+     "ngoai_mau_paxg_2024_nay": {
+      "so_lenh": 272,
+      "thang_pct": 40.8,
+      "tb_R": 0.05,
+      "t_stat": 0.6,
+      "tong_R": 13.6,
+      "sut_toi_da_R": -11.3
+     },
+     "ngoai_mau_xau": {
+      "so_lenh": 70,
+      "thang_pct": 37.1,
+      "tb_R": -0.046,
+      "t_stat": -0.28,
+      "tong_R": -3.2,
+      "sut_toi_da_R": -15.7
+     },
+     "xau_theo_cau_hinh": {
+      "so_lenh": 81,
+      "thang_pct": 46.9,
+      "tb_R": 0.154,
+      "t_stat": 1.08,
+      "tong_R": 12.5,
+      "sut_toi_da_R": -7.7
+     },
+     "bang": [
+      [
+       "PAXG 2020–23 (trong mẫu)",
+       {
+        "so_lenh": 254,
+        "thang_pct": 34.6,
+        "tb_R": -0.179,
+        "t_stat": -2.38,
+        "tong_R": -45.6,
+        "sut_toi_da_R": -52.0
+       }
+      ],
+      [
+       "PAXG 2024→ (ngoài mẫu)",
+       {
+        "so_lenh": 272,
+        "thang_pct": 40.8,
+        "tb_R": 0.05,
+        "t_stat": 0.6,
+        "tong_R": 13.6,
+        "sut_toi_da_R": -11.3
+       }
+      ],
+      [
+       "XAUUSDT (ngoài mẫu)",
+       {
+        "so_lenh": 70,
+        "thang_pct": 37.1,
+        "tb_R": -0.046,
+        "t_stat": -0.28,
+        "tong_R": -3.2,
+        "sut_toi_da_R": -15.7
+       }
+      ]
+     ]
+    }
    }
   }
  }

@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.20.0"
+  !define VERSION "1.21.0"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -248,6 +248,7 @@ Section "Uninstall"
     Delete "$INSTDIR\app\collector\config.yaml"
     Delete "$INSTDIR\app\vang\config.yaml"
     Delete "$INSTDIR\app\lich_su_vang.db"
+    Delete "$INSTDIR\app\lich_su_tai_san_*.db"
     RMDir /r "$INSTDIR\app\ket_qua_vang"
     RMDir /r "$INSTDIR\app\du_lieu_thi_truong"
   keep:

@@ -56,14 +56,20 @@ details{padding:12px 16px;margin-top:12px}summary{cursor:pointer;font-weight:600
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center}
 .toast div{background:var(--ink);color:var(--card);padding:9px 14px;border-radius:10px;font-size:13px;max-width:92vw}
 .tw{overflow-x:auto}
+.tabs{display:flex;gap:6px;padding:0 0 10px;overflow-x:auto}.tab{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;text-decoration:none;color:var(--ink);white-space:nowrap;font-size:13px}
+.tab.on{border-color:var(--gold);background:var(--goldbg);font-weight:700}.tab small{color:var(--mut);margin-left:4px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.badge{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--mut)}
+.badge.hi{background:var(--goldbg);color:var(--gold)}.badge.lo{background:var(--warnbg);color:var(--warn)}.badge.no{background:var(--shortbg);color:var(--short)}.badge.ok{background:var(--longbg);color:var(--long)}
+.tickets{display:grid;grid-template-columns:1fr;gap:10px}.tk h4{margin:0 0 6px;font-size:13px}
+.meter{height:8px;border-radius:5px;background:var(--soft);position:relative;overflow:hidden;margin:4px 0}.meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line)}.meter b{position:absolute;top:0;bottom:0;border-radius:5px}
 @media (max-width:900px){.hero,.grid3,.grid2{grid-template-columns:1fr}.ticket{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
 <header><div class="wrap"><div class="top">
- <a class="btn" href="/">← Kết luận tổng hợp</a>
- <div class="logo">Au</div>
- <div class="ttl"><b>Vàng · XAUUSDT</b><small id="sub">Binance USDⓈ-M · hợp đồng TradFi · 1 hợp đồng = 1 ounce</small></div>
+ <a class="btn" href="/">← Trang chính</a>
+ <div class="logo" id="logo">Au</div>
+ <div class="ttl"><b id="ttl">Vàng · XAUUSDT</b><small id="sub">Binance USDⓈ-M Futures</small></div>
  <button class="btn pri" id="bRun">Phân tích ngay</button>
-</div></div></header>
+</div><nav class="tabs" id="tabs"></nav></div></header>
 <main class="wrap">
  <section class="hero">
   <div class="card verdict" id="vd"><div class="mut">Đang tải…</div></div>
@@ -76,7 +82,7 @@ details{padding:12px 16px;margin-top:12px}summary{cursor:pointer;font-weight:600
    <span class="lg"><i style="background:#8a5cf6"></i>Biên phiên Á</span><span class="lg"><i style="background:#d8394b"></i>Cắt lỗ / <i style="background:#0f9d6b"></i>chốt lời</span></div>
   <canvas id="cv"></canvas></div>
  <h2>3 thiết lập đã kiểm chứng <small>chỉ báo khi nến 1h đóng thỏa điều kiện và không bị luật thời gian chặn</small></h2>
- <div class="grid3" id="setups"></div>
+ <div class="grid2" id="setups"></div>
  <div class="grid2" style="margin-top:12px">
   <div class="card sec" id="macro"></div>
   <div class="card sec" id="pos"></div>
@@ -87,7 +93,7 @@ details{padding:12px 16px;margin-top:12px}summary{cursor:pointer;font-weight:600
  </div>
  <h2>Nhật ký tín hiệu & chạy thử trên giấy <small>tự ghi mỗi tín hiệu, tự tính kết quả theo đúng luật – để biết hệ thống có hiệu quả thật hay không</small></h2>
  <div class="card sec tw" id="journal"></div>
- <details class="card"><summary>Kiến thức giao dịch vàng trên Binance & phương pháp</summary><div class="meth">
+ <details class="card"><summary id="kSum">Kiến thức giao dịch & phương pháp</summary><div class="meth" id="kGold">
   <p><b>Hợp đồng XAUUSDT:</b></p>
   <ul>
    <li>Loại TradFi perpetual: 1 hợp đồng = 1 ounce, giá tính bằng USDT, ký quỹ bằng USDT.</li>
@@ -122,6 +128,26 @@ details{padding:12px 16px;margin-top:12px}summary{cursor:pointer;font-weight:600
    <li>Tự đóng lệnh lúc 20h UTC thứ 6 (3h sáng thứ 7 giờ VN) và giữ tối đa 72 giờ.</li>
   </ul>
   <p>Chỉnh mọi thông số trong <code>vang/config.yaml</code>. Chạy lại kiểm chứng bằng <code>python -m vang.backtest</code>.</p>
+ </div><div class="meth" id="kCrypto" style="display:none">
+  <p><b>Hợp đồng:</b></p>
+  <ul>
+   <li>USDⓈ-M perpetual, ký quỹ bằng USDT.</li>
+   <li>Funding thường mỗi 8 giờ (00h, 08h, 16h UTC = 7h, 15h, 23h giờ VN).</li>
+   <li>Giao dịch 24/7 thật, <b>không có cú nhảy giá cuối tuần</b> như vàng, nhưng cuối tuần thanh khoản mỏng hơn.</li>
+  </ul>
+  <p><b>Luật thời gian:</b> phần mềm không mở lệnh mới trong ±3 giờ quanh FOMC, NFP và tin bạn nhập, vì coin lớn cũng phản ứng mạnh với tin vĩ mô Mỹ. Không có luật đóng lệnh cuối tuần.</p>
+  <p><b>Cách vào lệnh:</b></p>
+  <ul>
+   <li>Dùng đúng 3 thiết lập và hướng nghiêng như phần vàng.</li>
+   <li>Tham số được chọn trên dữ liệu 2020–2023 (trong mẫu) của <b>chính coin đó</b>, rồi kiểm tra trên 2024 → nay (ngoài mẫu). Kết quả có ở từng thẻ thiết lập.</li>
+   <li>Cắt lỗ theo ATR(1h), rủi ro 1% vốn mỗi lệnh. Đòn bẩy thấp nhất đủ ký quỹ (≤ 33% vốn); phần mềm giới hạn 20x.</li>
+  </ul>
+  <p><b>Độ tin cậy:</b></p>
+  <ul>
+   <li>"Thiết lập kích hoạt" là tín hiệu đã kiểm chứng (độ tin cậy trung bình).</li>
+   <li>"Hướng nghiêng" chỉ là xu hướng chung: kiểm chứng <b>không thấy lợi thế</b>, nên độ tin cậy thấp. Hãy coi đó là gợi ý chiều ưu tiên, không phải lệnh.</li>
+  </ul>
+  <p>Theo dõi nhật ký trên giấy vài tháng trước khi dùng tiền thật.</p>
  </div></details>
  <div class="disc">Chỉ đọc dữ liệu công khai (Binance, FRED, lịch FOMC của Fed) – không đặt lệnh, không dùng API key.<br><b>Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</b></div>
 </main>
@@ -129,46 +155,58 @@ details{padding:12px 16px;margin-top:12px}summary{cursor:pointer;font-weight:600
 <script>
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let G=null,TF=1;
-const px=v=>v==null||isNaN(v)?'–':(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let G=null,TF=1;const SYM=(new URLSearchParams(location.search).get('s')||'XAUUSDT').toUpperCase();
+const BASEA=()=>SYM.replace('USDT','');const pxd=v=>{if(v==null||isNaN(v))return'–';v=+v;const a=Math.abs(v);return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:a>=100?2:a>=1?3:5});};
+const px=v=>v==null||isNaN(v)?'–':(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:Math.abs(v)>=100?2:Math.abs(v)>=1?3:5});
 const nb=(v,d=2,suf='%')=>v==null||isNaN(v)?'–':`<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${(+v).toFixed(d)}${suf}</span>`;
 const usd=v=>{if(v==null||isNaN(v))return'–';const a=Math.abs(v);return (a>=1e9?(v/1e9).toFixed(2)+' tỷ':a>=1e6?(v/1e6).toFixed(2)+' tr':a>=1e3?(v/1e3).toFixed(1)+' K':(+v).toFixed(2))+' $';};
 const vn=ms=>{if(!ms)return'–';const d=new Date(+ms+7*3600e3);const p=n=>String(n).padStart(2,'0');return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} ${p(d.getUTCDate())}/${p(d.getUTCMonth()+1)}`;};
 const until=ms=>{const s=(ms-Date.now())/1000;if(s<0)return'đã qua';const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>=48?Math.floor(h/24)+' ngày':h? h+' giờ '+m+' phút':m+' phút';};
 const trendTxt=v=>v>0?'<span class="up">TĂNG</span>':v<0?'<span class="dn">GIẢM</span>':'<span class="mut">chưa rõ</span>';
 function toast(h,ms=3500){const t=document.createElement('div');t.innerHTML=h;$('#toast').appendChild(t);setTimeout(()=>t.remove(),ms);}
-function ticketText(){const p=G.ke_hoach;if(!p)return'';return `XAUUSDT ${p.huong} (Binance Futures – vàng)
-Vào: ~${px(p.vao)} (lệnh thị trường hoặc giới hạn quanh giá này)
-Cắt lỗ: ${px(p.sl)} (${(+p.rui_ro_pct_gia).toFixed(2)}%)
-Chốt lời: ${px(p.tp)} (R:R ${p.rr})
-Khối lượng: ${p.kl_xau} XAU (~${usd(p.gia_tri_usdt)}) · Đòn bẩy x${p.don_bay} · Ký quỹ ~${usd(p.ky_quy_usdt)}
+function ticketText(p,kind){if(!p)return'';const wk=G.dong_cuoi_tuan_luc?`Đóng lệnh trước ${vn(G.dong_cuoi_tuan_luc)} (giờ VN, trước cuối tuần) nếu chưa chạm SL/TP; `:'';
+ return `${SYM} ${p.huong} – ${kind} (Binance Futures)
+Kết luận: ${G.ket_luan} · ${G.nguon_ket_luan} · độ tin cậy ${G.do_tin_cay}
+Vào: ${px(p.vao)}${kind==='LỆNH CHỜ'?' (lệnh giới hạn)':' (quanh giá hiện tại)'}
+Cắt lỗ (SL): ${px(p.sl)} (${(+p.rui_ro_pct_gia).toFixed(2)}%)
+Chốt lời (TP): ${px(p.tp)} (R:R ${p.rr})
+Khối lượng: ${p.kl_xau} ${BASEA()} (~${usd(p.gia_tri_usdt)}) · Đòn bẩy x${p.don_bay} · Ký quỹ ~${usd(p.ky_quy_usdt)}
 Rủi ro nếu chạm SL: ~${usd(p.rui_ro_usdt)} · Lời nếu chạm TP: ~${usd(p.loi_muc_tieu_usdt)}
-Đóng lệnh trước 03:00 sáng thứ 7 (giờ VN) nếu chưa chạm SL/TP; giữ tối đa 72 giờ.
+${G.diem_sai?G.diem_sai.mo_ta+'\n':''}${wk}giữ tối đa 72 giờ.
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.`;}
-async function copyT(){const t=ticketText();try{await navigator.clipboard.writeText(t);toast('Đã sao chép phiếu lệnh');}catch(e){prompt('Sao chép phiếu lệnh:',t);}}
-function renderVerdict(){const g=G,v=g.ket_luan,c=v==='LONG'?'L':v==='SHORT'?'S':v==='CHỜ THIẾT LẬP'?'W':'N';const m=g.thi_truong||{};const p=g.ke_hoach;
- let h=`<div class="vtop"><span class="vbig ${c}">${esc(v)}</span><span class="tag on">${esc(g.phien.ten)}</span>
- <div class="px num"><b>${px(g.gia)}</b>${nb(m.pct24)} <span class="mut small">24h</span></div></div><div class="note">${esc(g.ghi_chu)}</div>`;
- if(p){h+=`<div class="ticket num"><div><div class="k">Vào ~</div><div class="v">${px(p.vao)}</div></div>
- <div><div class="k">Cắt lỗ (${(+p.rui_ro_pct_gia).toFixed(2)}%)</div><div class="v dn">${px(p.sl)}</div></div>
- <div><div class="k">Chốt lời · R:R</div><div class="v up">${px(p.tp)} · ${p.rr}</div></div>
- <div><div class="k">Khối lượng</div><div class="v">${p.kl_xau} XAU</div></div>
+async function copyT(which){const p=which==='cho'?G.ke_hoach_cho:G.ke_hoach;const t=ticketText(p,which==='cho'?'LỆNH CHỜ':'VÀO NGAY');try{await navigator.clipboard.writeText(t);toast('Đã sao chép phiếu lệnh');}catch(e){prompt('Sao chép phiếu lệnh:',t);}}
+function tkHtml(p,title,which){if(!p)return'';return `<div class="tk"><h4>${title}</h4><div class="ticket num"><div><div class="k">Vào</div><div class="v">${px(p.vao)}</div></div>
+ <div><div class="k">Cắt lỗ SL (${(+p.rui_ro_pct_gia).toFixed(2)}%)</div><div class="v dn">${px(p.sl)}</div></div>
+ <div><div class="k">Chốt lời TP · R:R</div><div class="v up">${px(p.tp)} · ${p.rr}</div></div>
+ <div><div class="k">Khối lượng</div><div class="v">${p.kl_xau} ${BASEA()}</div></div>
  <div><div class="k">Giá trị · đòn bẩy</div><div class="v">${usd(p.gia_tri_usdt)} · x${p.don_bay}</div></div>
  <div><div class="k">Ký quỹ</div><div class="v">${usd(p.ky_quy_usdt)}</div></div>
  <div><div class="k">Rủi ro / lời mục tiêu</div><div class="v"><span class="dn">−${usd(p.rui_ro_usdt)}</span> / <span class="up">+${usd(p.loi_muc_tieu_usdt)}</span></div></div>
  <div><div class="k">Thanh lý ước tính</div><div class="v ${p.thanh_ly_an_toan?'':'dn'}">${px(p.gia_thanh_ly_uoc_tinh)}${p.thanh_ly_an_toan?'':' ⚠'}</div></div>
- <div class="full">Đóng lệnh lúc <b>${vn(g.dong_cuoi_tuan_luc)}</b> (trước cuối tuần) nếu chưa chạm cắt lỗ / chốt lời · giữ tối đa 72 giờ · phí khứ hồi ~${usd(p.phi_khu_hoi_usdt)}</div></div>
- <div style="margin-top:8px"><button class="btn pri" onclick="copyT()">Sao chép phiếu lệnh</button></div>`;}
+ </div><div style="margin-top:6px"><button class="btn ${which==='ngay'?'pri':''}" onclick="copyT('${which}')">Sao chép phiếu</button></div></div>`;}
+function renderVerdict(){const g=G,v=g.ket_luan,c=v==='LONG'?'L':v==='SHORT'?'S':'N';const m=g.thi_truong||{};
+ const tc=g.do_tin_cay,tcc=tc==='TRUNG BÌNH'?'hi':tc==='THẤP'?'lo':'no',st=g.trang_thai_vao,stc=st==='CÓ THỂ VÀO'?'ok':st==='KHÔNG VÀO LÚC NÀY'?'no':'lo';
+ const sc=g.diem_huong??0,parts=g.thanh_phan_huong||{};const w=Math.abs(sc)/5*50;
+ let h=`<div class="vtop"><span class="vbig ${c}">${esc(v)}</span><span class="tag on">${esc(g.phien.ten)}</span>
+ <div class="px num"><b>${px(g.gia)}</b>${nb(m.pct24)} <span class="mut small">24h</span></div></div>
+ <div class="badges"><span class="badge ${g.nguon_ket_luan==='THIẾT LẬP'?'hi':''}">Nguồn: ${esc(g.nguon_ket_luan)}</span><span class="badge ${tcc}">Độ tin cậy: ${esc(tc)}</span><span class="badge ${stc}">${esc(st)}</span></div>
+ <div class="note">${esc(g.ghi_chu)}</div>
+ <div class="small mut">Điểm hướng ${sc>0?'+':''}${sc}/5 (−5 = giảm mạnh, +5 = tăng mạnh)</div>
+ <div class="meter"><b style="${sc>=0?'left:50%':'right:50%'};width:${w}%;background:${sc>=0?'var(--long)':'var(--short)'}"></b></div>
+ <div class="tickets">${tkHtml(g.ke_hoach,'Phương án 1 – vào ngay quanh giá hiện tại','ngay')}${tkHtml(g.ke_hoach_cho,'Phương án 2 – lệnh chờ giá tốt hơn (hồi về EMA20 1h)','cho')}</div>
+ ${g.diem_sai?`<div class="block" style="${g.diem_sai.da_vi_pham?'':'background:var(--soft);color:var(--ink)'}">🎯 Điểm sai: ${esc(g.diem_sai.mo_ta)}</div>`:''}
+ <div class="small mut" style="margin-top:6px">${g.dong_cuoi_tuan_luc?`Đóng lệnh lúc <b>${vn(g.dong_cuoi_tuan_luc)}</b> (trước cuối tuần) nếu chưa chạm SL/TP · `:''}giữ tối đa 72 giờ · SL = ${(g.nguon_ket_luan==='THIẾT LẬP'?'':'3 × ')}ATR(1h) theo thiết lập</div>`;
  if(g.chan&&g.chan.length)h+=`<div class="block">⛔ ${g.chan.map(esc).join('<br>⛔ ')}</div>`;
  const vd=$('#vd');vd.className='card verdict '+c;vd.innerHTML=h;}
 function renderKpis(){const g=G,m=g.thi_truong||{},b=g.bien_dong||{},x=g.xu_huong||{},nx=(g.su_kien||[]).find(e=>e.t>Date.now());
  const fu=m.funding;const k=(t,v,s)=>`<div class="kpi"><div class="k">${t}</div><div class="v num">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
  $('#kpis').innerHTML=k('Xu hướng D1 · H4',`${trendTxt(x.d1)} · ${trendTxt(x.h4)}`,`Động lực 20 ngày ${nb(x.dong_luc_20n_pct,1)} · 60 ngày ${nb(x.dong_luc_60n_pct,1)}`)+
  k('Biến động (ATR)',`${px(b.atr_1h)} / giờ`,`${(+b.atr_1h_pct).toFixed(2)}% mỗi giờ · ${b.atr_d1_pct?(+b.atr_d1_pct).toFixed(2)+'% mỗi ngày':''}`)+
- k('Funding (kỳ 4 giờ)',nb(fu!=null?fu*100:null,4),`quy năm ${nb(fu!=null?fu*6*365*100:null,1)} · kỳ tới ${vn(m.funding_tiep)}`)+
+ k(`Funding (kỳ ${g.ky_funding_gio||8} giờ)`,nb(fu!=null?fu*100:null,4),`quy năm ${nb(fu!=null?fu*24/(g.ky_funding_gio||8)*365*100:null,1)} · kỳ tới ${vn(m.funding_tiep)}`)+
  k('Mark − index (basis)',nb(m.basis_pct,3),`volume 24h ${usd(m.vol24)}`)+
  k('Tin lớn tiếp theo',nx?esc(nx.ten.split('(')[0]):'–',nx?`${vn(nx.t)} · còn ${until(nx.t)}`:'')+
- k('Đóng cửa cuối tuần',vn(g.dong_cuoi_tuan_luc),`còn ${until(g.dong_cuoi_tuan_luc)} – đóng mọi lệnh trước mốc này`);}
+ (g.dong_cuoi_tuan_luc?k('Đóng cửa cuối tuần',vn(g.dong_cuoi_tuan_luc),`còn ${until(g.dong_cuoi_tuan_luc)} – đóng mọi lệnh trước mốc này`)
+  :k('Giao dịch 24/7','không luật cuối tuần',`cao / thấp 24h: ${px(m.cao24)} / ${px(m.thap24)}`));}
 function bars(){const raw=G.nen||[];if(TF===1)return raw.slice(-24*7);const out=[];let cur=null;
  for(const r of raw){const b=Math.floor(r[0]/(4*3600e3))*4*3600e3;if(!cur||cur[0]!==b){if(cur)out.push(cur);cur=[b,r[1],r[2],r[3],r[4]];}else{cur[2]=Math.max(cur[2],r[2]);cur[3]=Math.min(cur[3],r[3]);cur[4]=r[4];}}
  if(cur)out.push(cur);return out.slice(-120);}
@@ -206,21 +244,23 @@ function renderSetups(){const st=G.thiet_lap||{},kc=(G.kiem_chung||{}).thiet_lap
   if(k==='pha_bien_phien_a')cond=`<span class="k">Biên phiên Á hôm nay</span><span class="v num">${d.bien_da_xong?`${px(d.bien_duoi)} – ${px(d.bien_tren)}`:'đang hình thành (tới 14h VN)'}</span>
    <span class="k">Xu hướng H4</span><span class="v">${trendTxt(d.xu_huong_h4)}</span>
    <span class="k">Trạng thái</span><span class="v small">${d.da_pha_hom_nay?'đã phá biên hôm nay – chờ ngày mai':d.trong_khung_gio?'đang trong giờ chờ phá biên (14–23h VN)':'ngoài giờ (chỉ xét 14–23h VN)'}</span>`;
+  if(k==='huong_nghieng')cond=`<span class="k">Điểm hướng</span><span class="v num"><b>${d.diem>0?'+':''}${d.diem}</b>/5 (cần |điểm| ≥ ${d.diem_toi_thieu})</span>
+   <span class="k">Kích hoạt khi</span><span class="v small">mỗi ngày làm việc lúc 20h giờ VN theo hướng nghiêng · chỉ ghi nhật ký, không gửi thông báo</span>`;
   const sig=s.tin_hieu;const tg=!s.bat?'<span class="tag off">ĐANG TẮT</span>':sig?`<span class="tag ${sig>0?'L':'S'}">${sig>0?'LONG':'SHORT'} – VỪA KÍCH HOẠT</span>`:'<span class="tag">chờ</span>';
+  const rows=(b.bang||[]).filter(([n])=>!/cấu hình đang dùng/.test(n)||(b.bang.length&&0)).map(([n,x])=>btRow(n.replace(SYM+' ',''),x)).join('')||'<tr><td colspan="5" class="mut">chưa có kết quả kiểm chứng – chạy python -m vang.backtest</td></tr>';
   return `<div class="card sec"><h3>${esc(s.ten)} ${tg}</h3><div class="kv">${cond}</div>
   <div class="small mut" style="margin:8px 0 4px">Kiểm chứng (SL ${b.sl_atr_chon??'–'}×ATR, R:R ${b.rr_chon??'–'}):</div>
-  <table><tr><th>Giai đoạn</th><th>Lệnh</th><th>Thắng</th><th>TB/lệnh</th><th>t</th></tr>
-  ${btRow('PAXG 2020–23 (trong mẫu)',b.trong_mau_paxg_2020_2023)}${btRow('PAXG 2024→ (ngoài mẫu)',b.ngoai_mau_paxg_2024_nay)}${btRow('XAUUSDT (ngoài mẫu)',b.ngoai_mau_xau)}</table></div>`;}).join('');}
+  <table><tr><th>Giai đoạn</th><th>Lệnh</th><th>Thắng</th><th>TB/lệnh</th><th>t</th></tr>${rows}</table></div>`;}).join('');}
 function renderMacro(){const m=G.vi_mo;if(!m){$('#macro').innerHTML='<h3>Bối cảnh vĩ mô</h3><div class="mut">Chưa tải được dữ liệu FRED.</div>';return;}
  const r=(t,x,unit,inv,hint)=>x?`<span class="k">${t}</span><span class="v num"><b>${(+x.gia_tri).toFixed(unit==='%'?2:1)}${unit==='%'?'%':''}</b> · 5 phiên ${nb(unit==='%'?x.doi_5p:x.doi_5p_pct,2,unit==='%'?'':'%')} · 20 phiên ${nb(unit==='%'?x.doi_20p:x.doi_20p_pct,2,unit==='%'?'':'%')}</span>`:'';
  const ry=m.lai_suat_thuc_10y,u=m.usd_rong,c=m.tuong_quan_60p||{};
- const bias=[];if(ry&&ry.doi_20p!=null)bias.push(ry.doi_20p>0?'lãi suất thực <b class="dn">tăng</b> (thường bất lợi cho vàng)':'lãi suất thực <b class="up">giảm</b> (thường có lợi cho vàng)');
+ const tgt=SYM==='XAUUSDT'?'vàng':'tài sản rủi ro như coin';const bias=[];if(ry&&ry.doi_20p!=null)bias.push(ry.doi_20p>0?`lãi suất thực <b class="dn">tăng</b> (thường bất lợi cho ${tgt})`:`lãi suất thực <b class="up">giảm</b> (thường có lợi cho ${tgt})`);
  if(u&&u.doi_20p_pct!=null)bias.push(u.doi_20p_pct>0?'USD <b class="dn">mạnh lên</b> (thường bất lợi)':'USD <b class="up">yếu đi</b> (thường có lợi)');
  $('#macro').innerHTML=`<h3>Bối cảnh vĩ mô <span class="tag">FRED · ngày ${esc(ry&&ry.ngay)}</span>${m.du_lieu_cu?'<span class="tag S">dữ liệu cũ</span>':''}</h3>
  <div class="kv">${r('Lãi suất thực 10 năm (TIPS)',ry,'%')}${r('Lợi suất 10 năm',m.loi_suat_10y,'%')}${r('Chỉ số USD rộng',u,'')}${r('Lạm phát kỳ vọng 10 năm',m.lam_phat_ky_vong_10y,'%')}
  <span class="k">Tương quan 60 phiên</span><span class="v num">vàng–lãi suất thực ${c.corr_lai_suat_thuc!=null?(+c.corr_lai_suat_thuc).toFixed(2):'–'} · vàng–USD ${c.corr_usd!=null?(+c.corr_usd).toFixed(2):'–'}</span></div>
  <div class="small" style="margin-top:8px">20 phiên qua: ${bias.join('; ')||'–'}.</div>
- <div class="small mut" style="margin-top:4px">Lưu ý: đây là quan hệ <b>cùng lúc</b>; trong kiểm chứng, xu hướng lãi suất thực <b>không giúp đoán trước</b> giá vàng. Dùng để hiểu bối cảnh, không dùng làm tín hiệu.</div>`;}
+ <div class="small mut" style="margin-top:4px">Lưu ý: đây là quan hệ <b>cùng lúc</b>; trong kiểm chứng, xu hướng lãi suất thực <b>không giúp đoán trước</b> giá vàng (với coin cũng chưa được kiểm chứng). Dùng để hiểu bối cảnh, không dùng làm tín hiệu.</div>`;}
 function renderPos(){const p=G.vi_the||{},so=p.so_lenh||{},m=G.thi_truong||{};const ls=x=>x?`${(+x.ty_le).toFixed(2)} (${(x.long_pct*100).toFixed(0)}% long)`:'–';
  $('#pos').innerHTML=`<h3>Vị thế & dòng lệnh trên Binance</h3><div class="kv">
  <span class="k">Open interest</span><span class="v num">${p.oi?Math.round(p.oi).toLocaleString('en-US')+' oz':'–'} · ${usd(p.oi_usdt)}</span>
@@ -231,26 +271,32 @@ function renderPos(){const p=G.vi_the||{},so=p.so_lenh||{},m=G.thi_truong||{};co
  <span class="k">Mua chủ động 4 giờ</span><span class="v num">${p.taker_4h_mua_pct!=null?(+p.taker_4h_mua_pct).toFixed(1)+'%':'–'}</span>
  <span class="k">Sổ lệnh ±0,1% bid/ask</span><span class="v num">${usd(so['bid_0.1'])} / ${usd(so['ask_0.1'])}</span>
  <span class="k">Sổ lệnh ±0,25% bid/ask</span><span class="v num">${usd(so['bid_0.25'])} / ${usd(so['ask_0.25'])}</span></div>
- <div class="small mut" style="margin-top:8px">Trong kiểm chứng 11 tháng, các chỉ số này không dự báo được giá vàng – chỉ để biết tâm lý đám đông.</div>`;}
+ <div class="small mut" style="margin-top:8px">${SYM==='XAUUSDT'?'Với vàng (11 tháng dữ liệu), các chỉ số này không dự báo được giá':'Chưa kiểm chứng khả năng dự báo với coin này'} – chỉ để biết tâm lý đám đông.</div>`;}
 function renderEvents(){const ev=G.su_kien||[];
  $('#events').innerHTML=`<h3>Lịch tin lớn <span class="tag">giờ Việt Nam</span></h3>${ev.length?ev.map(e=>`<div class="ev"><span>${esc(e.ten)}</span><span class="num">${vn(e.t)} · <span class="mut">${until(e.t)}</span></span></div>`).join(''):'<div class="mut">Chưa có</div>'}
  <div class="small mut" style="margin-top:8px">FOMC lấy tự động từ trang của Fed. NFP là <b>ước tính</b> (thứ 6 đầu tháng). CPI và tin khác: thêm vào <code>vi_mo.tin_them</code> trong vang/config.yaml. Phần mềm không mở lệnh mới trong ±3 giờ quanh tin.</div>`;}
-function renderRefs(){const r=(G.thi_truong||{}).tham_chieu||{},g=G.gia;const row=(s,n)=>{const x=r[s];if(!x)return'';const pr=s!=='XAGUSDT'?` · lệch ${nb((x.gia/g-1)*100,2)} so với XAU`:'';
-  return `<span class="k">${n}</span><span class="v num">${px(x.gia)} ${nb(x.pct24)}${pr}</span>`;};
- $('#refs').innerHTML=`<h3>So sánh</h3><div class="kv">${row('PAXGUSDT','PAXG (vàng token hóa)')}${row('XAUTUSDT','XAUT (vàng token hóa)')}${row('XAGUSDT','Bạc XAG')}
- <span class="k">Tỷ lệ vàng / bạc</span><span class="v num">${G.ty_le_vang_bac?(+G.ty_le_vang_bac).toFixed(1):'–'}</span>
+function renderRefs(){const r=(G.thi_truong||{}).tham_chieu||{},g=G.gia,gold=SYM==='XAUUSDT';
+ const nm={PAXGUSDT:'PAXG (vàng token hóa)',XAUTUSDT:'XAUT (vàng token hóa)',XAGUSDT:'Bạc XAG'};
+ const row=s=>{const x=r[s];if(!x)return'';const extra=gold?(s!=='XAGUSDT'?` · lệch ${nb((x.gia/g-1)*100,2)} so với XAU`:''):` · ${BASEA()}/${s.replace('USDT','')} = ${(g/x.gia).toFixed(g/x.gia>=10?2:5)}`;
+  return `<span class="k">${nm[s]||s.replace('USDT','')}</span><span class="v num">${pxd(x.gia)} ${nb(x.pct24)}${extra}</span>`;};
+ $('#refs').innerHTML=`<h3>So sánh</h3><div class="kv">${Object.keys(r).map(row).join('')}
+ ${gold?`<span class="k">Tỷ lệ vàng / bạc</span><span class="v num">${G.ty_le_vang_bac?(+G.ty_le_vang_bac).toFixed(1):'–'}</span>`:''}
  <span class="k">Đỉnh / đáy 30 ngày</span><span class="v num">${px(G.bien_dong.cao_30n)} / ${px(G.bien_dong.thap_30n)}</span></div>
- <div class="small mut" style="margin-top:8px">PAXG, XAUT là token vàng giao dịch như coin (cả cuối tuần). XAUUSDT bám giá vàng thế giới và có thanh khoản lớn nhất.</div>`;}
-function renderJournal(){const j=G.nhat_ky||{},L=j.danh_sach||[],name={xu_huong_hoi:'Xu hướng hồi',pha_dinh_day_20n:'Phá đỉnh/đáy 20n',pha_bien_phien_a:'Phá biên phiên Á'};
+ <div class="small mut" style="margin-top:8px">${gold?'PAXG, XAUT là token vàng giao dịch như coin (cả cuối tuần). XAUUSDT bám giá vàng thế giới và có thanh khoản lớn nhất.':'Tỷ giá so với các coin lớn khác cho biết coin này đang mạnh hay yếu tương đối.'}</div>`;}
+function renderJournal(){const j=G.nhat_ky||{},L=j.danh_sach||[],name={xu_huong_hoi:'Xu hướng hồi',pha_dinh_day_20n:'Phá đỉnh/đáy 20n',pha_bien_phien_a:'Phá biên phiên Á',huong_nghieng:'Hướng nghiêng'};
  $('#journal').innerHTML=`<div class="small" style="margin-bottom:8px">Đã đóng: <b>${j.so_da_dong||0}</b> lệnh · tổng <b>${(+j.tong_R||0).toFixed(2)}R</b>${j.tb_R!=null?` · TB ${(+j.tb_R).toFixed(2)}R · thắng ${(+j.thang_pct).toFixed(0)}%`:''}</div>
  ${L.length?`<table><tr><th>Thời điểm (VN)</th><th>Thiết lập</th><th>Hướng</th><th>Vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Trạng thái</th><th>Kết quả</th></tr>
  ${L.map(s=>`<tr><td>${vn(s.t+3600e3)}</td><td>${name[s.setup]||s.setup}</td><td><span class="tag ${s.huong>0?'L':'S'}">${s.huong>0?'LONG':'SHORT'}</span></td><td>${px(s.vao)}</td><td>${px(s.sl)}</td><td>${px(s.tp)}</td>
  <td>${esc(s.ly_do_dong||s.trang_thai)}</td><td>${s.R!=null?`<b class="${s.R>0?'up':'dn'}">${s.R>0?'+':''}${(+s.R).toFixed(2)}R</b>`:'–'}</td></tr>`).join('')}</table>`:'<div class="mut">Chưa có tín hiệu nào từ khi bật – tín hiệu mới sẽ tự ghi ở đây.</div>'}`;}
 function render(){if(!G||G.error){$('#vd').innerHTML=`<div class="mut">${esc((G&&G.error)||'Chưa có dữ liệu')}</div>`;return;}
+ const gold=SYM==='XAUUSDT';$('#ttl').textContent=`${G.ten||SYM} · ${SYM}`;document.title=`${G.ten||SYM} ${SYM} – Binance Scanner`;
+ $('#logo').textContent=gold?'Au':BASEA().slice(0,3);$('#kGold').style.display=gold?'':'none';$('#kCrypto').style.display=gold?'none':'';
+ $('#kSum').textContent=gold?'Kiến thức giao dịch vàng trên Binance & phương pháp':`Kiến thức giao dịch ${G.ten||SYM} & phương pháp`;
  renderVerdict();renderKpis();renderSetups();renderMacro();renderPos();renderEvents();renderRefs();renderJournal();drawChart();
- $('#sub').textContent=`Cập nhật ${vn(G.time)} (giờ VN) · ${G.trang_thai.so_nen} nến 1h · ${G.trang_thai.loi.length?G.trang_thai.loi.length+' nguồn lỗi':'mọi nguồn OK'}`;}
-async function load(){try{const r=await fetch('/api/vang');G=await r.json();render();}catch(e){}}
-$('#bRun').onclick=async()=>{$('#bRun').disabled=true;$('#bRun').textContent='Đang phân tích…';try{await fetch('/api/vang/run',{method:'POST'});
+ $('#sub').textContent=`Cập nhật ${vn(G.time)} (giờ VN) · ${G.trang_thai.so_nen} nến 1h · ${G.trang_thai.loi.length?G.trang_thai.loi.length+' nguồn lỗi':'mọi nguồn OK'}${gold?' · 1 hợp đồng = 1 ounce':''}`;}
+async function loadTabs(){try{const L=await (await fetch('/api/taisan')).json();$('#tabs').innerHTML=L.map(a=>`<a class="tab ${a.sym===SYM?'on':''}" href="/vang?s=${a.sym}">${esc(a.ten)}<small>${a.gia?pxd(a.gia):''} ${a.ket_luan?`<b class="${a.ket_luan==='LONG'?'up':'dn'}">${a.ket_luan}</b>`:''}</small></a>`).join('');}catch(e){}}
+async function load(){try{const r=await fetch('/api/vang?s='+SYM);G=await r.json();render();}catch(e){}loadTabs();}
+$('#bRun').onclick=async()=>{$('#bRun').disabled=true;$('#bRun').textContent='Đang phân tích…';try{await fetch('/api/vang/run?s='+SYM,{method:'POST'});
  for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,1500));const s=await (await fetch('/api/vang/status')).json();if(!s.busy)break;}await load();toast('Đã cập nhật');}
  finally{$('#bRun').disabled=false;$('#bRun').textContent='Phân tích ngay';}};
 $$('.chip[data-tf]').forEach(c=>c.onclick=()=>{TF=+c.dataset.tf;$$('.chip[data-tf]').forEach(x=>x.classList.toggle('on',x===c));drawChart();});

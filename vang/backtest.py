@@ -55,13 +55,16 @@ def _months(a, b):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
-def download(cache):
+def download(cache, crypto=()):
     os.makedirs(cache, exist_ok=True)
     s = requests.Session()
     now = dt.date.today()
     last = (now.year, now.month - 1) if now.month > 1 else (now.year - 1, 12)
     jobs = [(f"spot/monthly/klines/PAXGUSDT/1h/PAXGUSDT-1h-{ym}.zip", f"paxg-{ym}.csv") for ym in _months((2020, 8), last)]
     jobs += [(f"futures/um/monthly/klines/XAUUSDT/1h/XAUUSDT-1h-{ym}.zip", f"xau-{ym}.csv") for ym in _months((2025, 12), last)]
+    for sym in crypto:
+        jobs += [(f"futures/um/monthly/klines/{sym}/1h/{sym}-1h-{ym}.zip", f"{sym.lower()}-{ym}.csv")
+                 for ym in _months((2020, 1), last)]
     for url, name in jobs:
         p = os.path.join(cache, name)
         if os.path.exists(p):
@@ -137,35 +140,83 @@ def ms(y, m=1):
     return int(dt.datetime(y, m, 1, tzinfo=dt.timezone.utc).timestamp() * 1000)
 
 
+def grid_pick(c, setup, rules, ev, end, B):
+    grid = []
+    for sl, rr in itertools.product((1.0, 1.5, 2.0, 3.0), (1.5, 2.0, 3.0)):
+        s_in = stats(run(c, setup, sl, rr, rules, ev, end=end, B=B))
+        grid.append((s_in.get("tong_R", -1e9), sl, rr, s_in))
+    grid.sort(key=lambda g: g[0], reverse=True)
+    return grid[0][1:]
+
+
+def crypto_asset(cfg, sym, cache, ev):
+    from vang.engine import asset_config
+    ac = asset_config(cfg, sym)
+    rules = ac["luat"]
+    c = load(cache, sym.lower())
+    if len(c) < 5000:
+        print(f"{sym}: thiếu dữ liệu ({len(c)} nến)")
+        return None
+    B = A.build(c)
+    print(f"\n===== {sym}: {len(c)} nến 1h =====")
+    res = {"du_lieu": [c[0]["t"], c[-1]["t"]], "thiet_lap": {}}
+    for setup in A.SETUPS:
+        sl, rr, s_in = grid_pick(c, setup, rules, ev, ms(2024), B)
+        s_oos = stats(run(c, setup, sl, rr, rules, ev, start=ms(2024), B=B))
+        cur = ac["thiet_lap"][setup]
+        s_cur = stats(run(c, setup, cur["sl_atr"], cur["rr"], rules, ev, start=ms(2024), B=B))
+        res["thiet_lap"][setup] = {"ten": cur["ten"], "sl_atr_chon": sl, "rr_chon": rr,
+                                   "bang": [[f"{sym} 2020–23 (trong mẫu)", s_in], [f"{sym} 2024→ (ngoài mẫu)", s_oos],
+                                            [f"{sym} 2024→ với cấu hình đang dùng", s_cur]]}
+        print(f"  {cur['ten']}: SL {sl}×ATR R:R {rr} | trong mẫu {s_in} | NGOÀI MẪU {s_oos}")
+    return res
+
+
 def main():
     import yaml
     cfg = yaml.safe_load(open(os.path.join(HERE, "config.yaml"), encoding="utf-8"))
     rules = cfg["luat"]
+    only = [a.upper() for a in sys.argv[1:]]
+    crypto = [s for s, v in (cfg.get("tai_san") or {}).items() if v.get("loai") == "crypto" and (not only or s in only)]
     cache = os.path.join(os.path.dirname(HERE), cfg["luu_tru"]["thu_muc"], "du_lieu_kiem_chung")
     print("Tải dữ liệu (chỉ tải phần chưa có)…")
-    download(cache)
+    download(cache, crypto)
+    ev = fomc_events()
+    old = {}
+    try:
+        old = json.load(open(os.path.join(HERE, "ket_qua_kiem_chung.json"), encoding="utf-8")).get("tai_san") or {}
+    except (OSError, ValueError):
+        pass
+    out = {"tao_luc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tai_san": dict(old)}
+    for sym in crypto:
+        r = crypto_asset(cfg, sym, cache, ev)
+        if r:
+            out["tai_san"][sym] = r
+    if only and "XAUUSDT" not in only:
+        _save(out)
+        return
     px, xau = load(cache, "paxg"), load(cache, "xau")
     print(f"PAXG {len(px)} nến 1h, XAUUSDT {len(xau)} nến 1h")
-    ev = fomc_events()
     Bp, Bx = A.build(px), A.build(xau)
-    out = {"tao_luc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-           "du_lieu": {"paxg": [px[0]["t"], px[-1]["t"]], "xau": [xau[0]["t"], xau[-1]["t"]]}, "thiet_lap": {}}
+    gold = {"du_lieu": {"paxg": [px[0]["t"], px[-1]["t"]], "xau": [xau[0]["t"], xau[-1]["t"]]}, "thiet_lap": {}}
     for setup in A.SETUPS:
-        grid = []
-        for sl, rr in itertools.product((1.0, 1.5, 2.0, 3.0), (1.5, 2.0, 3.0)):
-            s_in = stats(run(px, setup, sl, rr, rules, ev, end=ms(2024), B=Bp))
-            grid.append((s_in.get("tong_R", -1e9), sl, rr, s_in))
-        grid.sort(key=lambda g: g[0], reverse=True)
-        _, sl, rr, s_in = grid[0]
+        sl, rr, s_in = grid_pick(px, setup, rules, ev, ms(2024), Bp)
         s_oos = stats(run(px, setup, sl, rr, rules, ev, start=ms(2024), B=Bp))
         s_xau = stats(run(xau, setup, sl, rr, rules, ev, B=Bx))
         cur = cfg["thiet_lap"][setup]
         s_cur = stats(run(xau, setup, cur["sl_atr"], cur["rr"], rules, ev, B=Bx))
-        out["thiet_lap"][setup] = {"ten": cur["ten"], "sl_atr_chon": sl, "rr_chon": rr, "trong_mau_paxg_2020_2023": s_in,
-                                   "ngoai_mau_paxg_2024_nay": s_oos, "ngoai_mau_xau": s_xau, "xau_theo_cau_hinh": s_cur}
+        gold["thiet_lap"][setup] = {"ten": cur["ten"], "sl_atr_chon": sl, "rr_chon": rr, "trong_mau_paxg_2020_2023": s_in,
+                                    "ngoai_mau_paxg_2024_nay": s_oos, "ngoai_mau_xau": s_xau, "xau_theo_cau_hinh": s_cur,
+                                    "bang": [["PAXG 2020–23 (trong mẫu)", s_in], ["PAXG 2024→ (ngoài mẫu)", s_oos],
+                                             ["XAUUSDT (ngoài mẫu)", s_xau]]}
         print(f"\n{cur['ten']}: chọn SL {sl}×ATR, R:R {rr}")
         for k, v in (("trong mẫu PAXG 2020–2023", s_in), ("NGOÀI MẪU PAXG 2024→", s_oos), ("NGOÀI MẪU XAUUSDT", s_xau)):
             print(f"   {k:26s} {v}")
+    out["tai_san"]["XAUUSDT"] = gold
+    _save(out)
+
+
+def _save(out):
     p = os.path.join(HERE, "ket_qua_kiem_chung.json")
     with open(p, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
