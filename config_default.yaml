@@ -18,6 +18,7 @@ app:
   hien_tin_hieu_giay: 90   # có tín hiệu mới: hiện bảng trong 90 giây rồi tự ẩn lại
   longshort_moi_phut: 15   # đang bật "Tự động": chạy bộ quyết định Long/Short (longshort/) mỗi 15 phút (0 = tắt)
   quet6_moi_phut: 15       # đang bật "Tự động": chạy thêm công cụ quét 6 tiêu chí (quet6/) mỗi 15 phút (0 = tắt)
+  vang: true               # bộ phân tích vàng XAUUSDT (trang /vang): chạy nền mỗi 5 phút – xem vang/config.yaml
   thu_thap_du_lieu: true   # chạy nền bộ thu thập dữ liệu thị trường (collector/): OI, funding, long/short, CVD, sổ lệnh, thanh lý – xem collector/README.md
 
 api:

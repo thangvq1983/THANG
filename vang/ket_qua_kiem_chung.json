@@ -1,0 +1,126 @@
+{
+ "tao_luc": "2026-12-01T12:14:14+00:00",
+ "du_lieu": {
+  "paxg": [
+   1598616000000,
+   1793487600000
+  ],
+  "xau": [
+   1765440000000,
+   1793487600000
+  ]
+ },
+ "thiet_lap": {
+  "xu_huong_hoi": {
+   "ten": "Theo xu hướng – vào khi giá hồi về EMA20",
+   "sl_atr_chon": 3.0,
+   "rr_chon": 2.0,
+   "trong_mau_paxg_2020_2023": {
+    "so_lenh": 186,
+    "thang_pct": 39.8,
+    "tb_R": -0.024,
+    "t_stat": -0.27,
+    "tong_R": -4.4,
+    "sut_toi_da_R": -18.9
+   },
+   "ngoai_mau_paxg_2024_nay": {
+    "so_lenh": 243,
+    "thang_pct": 46.1,
+    "tb_R": 0.067,
+    "t_stat": 0.85,
+    "tong_R": 16.2,
+    "sut_toi_da_R": -20.7
+   },
+   "ngoai_mau_xau": {
+    "so_lenh": 40,
+    "thang_pct": 32.5,
+    "tb_R": -0.273,
+    "t_stat": -1.42,
+    "tong_R": -10.9,
+    "sut_toi_da_R": -12.8
+   },
+   "xau_theo_cau_hinh": {
+    "so_lenh": 40,
+    "thang_pct": 32.5,
+    "tb_R": -0.273,
+    "t_stat": -1.42,
+    "tong_R": -10.9,
+    "sut_toi_da_R": -12.8
+   }
+  },
+  "pha_dinh_day_20n": {
+   "ten": "Phá đỉnh / đáy 20 ngày",
+   "sl_atr_chon": 3.0,
+   "rr_chon": 1.5,
+   "trong_mau_paxg_2020_2023": {
+    "so_lenh": 112,
+    "thang_pct": 34.8,
+    "tb_R": -0.237,
+    "t_stat": -2.55,
+    "tong_R": -26.6,
+    "sut_toi_da_R": -30.2
+   },
+   "ngoai_mau_paxg_2024_nay": {
+    "so_lenh": 113,
+    "thang_pct": 51.3,
+    "tb_R": 0.173,
+    "t_stat": 1.62,
+    "tong_R": 19.6,
+    "sut_toi_da_R": -8.3
+   },
+   "ngoai_mau_xau": {
+    "so_lenh": 39,
+    "thang_pct": 51.3,
+    "tb_R": 0.105,
+    "t_stat": 0.56,
+    "tong_R": 4.1,
+    "sut_toi_da_R": -6.5
+   },
+   "xau_theo_cau_hinh": {
+    "so_lenh": 39,
+    "thang_pct": 51.3,
+    "tb_R": 0.105,
+    "t_stat": 0.56,
+    "tong_R": 4.1,
+    "sut_toi_da_R": -6.5
+   }
+  },
+  "pha_bien_phien_a": {
+   "ten": "Phá biên phiên Á (00–07h UTC) trong phiên Âu–Mỹ",
+   "sl_atr_chon": 3.0,
+   "rr_chon": 2.0,
+   "trong_mau_paxg_2020_2023": {
+    "so_lenh": 285,
+    "thang_pct": 40.0,
+    "tb_R": -0.072,
+    "t_stat": -1.05,
+    "tong_R": -20.4,
+    "sut_toi_da_R": -32.5
+   },
+   "ngoai_mau_paxg_2024_nay": {
+    "so_lenh": 252,
+    "thang_pct": 47.2,
+    "tb_R": 0.075,
+    "t_stat": 0.97,
+    "tong_R": 18.9,
+    "sut_toi_da_R": -13.0
+   },
+   "ngoai_mau_xau": {
+    "so_lenh": 90,
+    "thang_pct": 47.8,
+    "tb_R": 0.149,
+    "t_stat": 1.12,
+    "tong_R": 13.4,
+    "sut_toi_da_R": -9.9
+   },
+   "xau_theo_cau_hinh": {
+    "so_lenh": 90,
+    "thang_pct": 47.8,
+    "tb_R": 0.149,
+    "t_stat": 1.12,
+    "tong_R": 13.4,
+    "sut_toi_da_R": -9.9
+   }
+  }
+ }
+}

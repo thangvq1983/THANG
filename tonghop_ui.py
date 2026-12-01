@@ -108,12 +108,13 @@ details{padding:12px 16px}summary{cursor:pointer;font-weight:600}.meth{font-size
  <div class="top">
   <div class="logo">∑</div>
   <div class="ttl"><b>Kết luận tổng hợp</b><small id="sub">Gộp 3 bộ phân tích · Bộ quét chính · 6 tiêu chí · Long/Short</small></div>
+  <a class="btn" id="bGold" href="/vang" title="Bảng điều khiển giao dịch vàng XAUUSDT"><b style="color:#b8860b">Au</b> Vàng <span id="goldMini" class="num"></span></a>
   <button class="btn pri" id="bScan">Quét ngay</button>
   <button class="btn" id="bAuto">Tự động</button>
   <div class="menu" id="menu"><button class="btn" id="bMenu" aria-label="Thêm">⚙ Thêm ▾</button>
    <div class="dd">
     <div class="sub">Chi tiết từng bộ</div>
-    <a href="/bo-quet">Bộ quét chính (báo cáo đầy đủ)</a><a href="/long-short">Long/Short – 5 module</a><a href="/6-tieu-chi">6 tiêu chí</a>
+    <a href="/vang">Vàng XAUUSDT</a><a href="/bo-quet">Bộ quét chính (báo cáo đầy đủ)</a><a href="/long-short">Long/Short – 5 module</a><a href="/6-tieu-chi">6 tiêu chí</a>
     <hr><div class="sub">Công cụ</div>
     <button id="mReview">Kiểm chứng tín hiệu cũ</button><a href="/review">Xem trang kiểm chứng</a>
     <a href="/cau-hinh">Cấu hình</a><a href="/khoa-api">Thông báo (Telegram, lịch)</a>
@@ -354,6 +355,8 @@ function renderStatus(){const s=ST;const busy=s.busy||s.q6_busy||s.ls_busy;
  const st=$('#stale');const old=D&&D.time&&Date.now()-D.time>3*3600e3;
  st.style.display=s.failed||old?'block':'none';
  st.textContent=s.failed?'Lượt quét gần nhất gặp lỗi – kết quả bên dưới có thể đã cũ. Kiểm tra mạng rồi bấm “Quét ngay”.':old?`Kết quả đã cũ (${ago(D.time)}) – bấm “Quét ngay” để cập nhật.`:'';}
+async function loadGold(){try{const g=await (await fetch('/api/vang')).json();if(g&&g.gia){const v=g.ket_luan;
+ $('#goldMini').innerHTML=` ${(+g.gia).toFixed(0)} · <b class="${v==='LONG'?'up':v==='SHORT'?'dn':''}">${v==='CHỜ THIẾT LẬP'?'chờ':v==='ĐỨNG NGOÀI'?'đứng ngoài':v}</b>`;}}catch(e){}}
 async function loadTM(){try{TM=await (await fetch('/api/thitruong')).json();renderMkt2();renderStatus();}catch(e){}}
 async function loadStatus(){try{ST=await (await fetch('/api/status')).json();renderStatus();}catch(e){}}
 async function loadData(){try{const t=await (await fetch('/api/tonghop')).text();const o=t?JSON.parse(t):null;
@@ -381,5 +384,5 @@ $$('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k;F.dir=F.k===k?-F.
 $('#ov').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeD();$('#menu').classList.remove('open');}});
 (async()=>{await loadData();await loadStatus();renderTop();renderTable();
  const u=new URLSearchParams(location.search);const c=(u.get('coin')||'').toUpperCase();if(c)openD(c);
- loadTM();setInterval(loadStatus,3000);setInterval(loadData,20000);setInterval(loadTM,15000);})();
+ loadTM();loadGold();setInterval(loadGold,60000);setInterval(loadStatus,3000);setInterval(loadData,20000);setInterval(loadTM,15000);})();
 </script></body></html>"""

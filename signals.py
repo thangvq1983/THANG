@@ -146,6 +146,8 @@ def message(r, side):
 
 
 def deep_link(r, side, port=8686):
+    if r.get("duong_dan"):                       # trang riêng (vd /vang cho tín hiệu vàng)
+        return f"http://127.0.0.1:{port}{r['duong_dan']}"
     return f"http://127.0.0.1:{port}/?coin={r['symbol']}&side={side}"
 
 

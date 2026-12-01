@@ -38,7 +38,8 @@ chu_ky:
 chon_coin:
   top: 30                                    # top 30 theo biến động + volume
   volume_24h_toi_thieu_usdt: 20000000        # bỏ coin thanh khoản thấp khi xếp hạng
-  luon_lay: [BTCUSDT, ETHUSDT]               # tham chiếu thị trường: luôn lấy đầy đủ
+  luon_lay: [BTCUSDT, ETHUSDT, XAUUSDT]      # tham chiếu thị trường + vàng: luôn lấy đầy đủ
+  them_tradfi: [COMMODITY]                   # thêm hợp đồng TradFi loại hàng hóa (XAUUSDT vàng, XAGUSDT bạc); [] = chỉ coin
   theo_doi: []                               # danh sách theo dõi của bạn, vd [SOLUSDT, DOGEUSDT]
 
 # ---------------------------------------------------------------- dữ liệu chi tiết

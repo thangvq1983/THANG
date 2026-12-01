@@ -371,6 +371,81 @@ def ls_maybe_auto(cfg):
         ls_job()
 
 
+# ---------------------------------------------------------------- VÀNG (vang/: XAUUSDT chạy nền mỗi 5 phút)
+VG = {"engine": None, "busy": False, "msg": "Chưa chạy", "err": None, "kick": threading.Event()}
+
+
+def vg_run():
+    """Một lượt phân tích vàng; tín hiệu mới -> thông báo trên trang + Windows/Telegram/Calendar (dùng chung cài đặt)."""
+    if VG["busy"]:
+        return False
+    VG["busy"] = True
+    VG["msg"] = "Đang phân tích vàng…"
+    try:
+        from vang import engine as VE
+        if VG["engine"] is None:
+            VG["engine"] = VE.Engine()
+        out = VG["engine"].run()
+        VG["err"] = None
+        VG["msg"] = f"Cập nhật {datetime.now():%H:%M:%S}: {out['ket_luan']}"
+        new = out.get("tin_hieu_moi") or []
+        vcfg = VG["engine"].cfg.get("thong_bao") or {}
+        if new and vcfg.get("bat", True):
+            cfg = cfg_now()
+            items = [(VE.notify_row(sg), "LONG" if sg["huong"] > 0 else "SHORT") for sg in new]
+            now = time.time()
+            for r, side in items:
+                title, lines = signals.message(r, side)
+                S.alert_id += 1
+                S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "vang", "title": "VÀNG – " + title,
+                                 "body": " · ".join(lines), "symbol": "XAUUSDT", "side": side})
+            try:
+                reload_env()
+                tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+                signals.notify(items, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+            except Exception:
+                log.exception("Lỗi khi gửi thông báo tín hiệu vàng")
+        return True
+    except Exception as e:
+        VG["err"] = f"{type(e).__name__}: {e}"
+        VG["msg"] = f"Lỗi: {VG['err'][:200]}"
+        log.exception("Phân tích vàng lỗi")
+        return False
+    finally:
+        VG["busy"] = False
+
+
+def vg_loop(every_min):
+    time.sleep(20)                                     # để các bộ quét khác khởi động trước
+    while True:
+        vg_run()
+        VG["kick"].wait(max(1.0, every_min) * 60)
+        VG["kick"].clear()
+
+
+def vg_start(app_cfg):
+    if not app_cfg.get("vang", True):
+        VG["msg"] = "Đã tắt trong config.yaml (app.vang: false)"
+        return
+    try:
+        from vang.engine import load_config as vg_cfg
+        every = float(vg_cfg().get("chu_ky_phut", 5))
+    except Exception:
+        every = 5.0
+    threading.Thread(target=vg_loop, args=(every,), daemon=True, name="vang").start()
+
+
+def vg_result():
+    eng = VG["engine"]
+    if eng and eng.last:
+        return json.dumps(eng.last, ensure_ascii=False, default=str)
+    f = os.path.join(BASE_DIR, "ket_qua_vang", "moi_nhat.json")      # lần mở trước (khi lượt đầu chưa chạy xong)
+    if os.path.exists(f):
+        with open(f, encoding="utf-8") as fh:
+            return fh.read()
+    return json.dumps({"error": VG["err"] or "Đang phân tích lần đầu (tải lịch sử nến vàng) – chờ khoảng 30 giây"}, ensure_ascii=False)
+
+
 # ---------------------------------------------------------------- DỮ LIỆU THỊ TRƯỜNG (collector/ chạy nền)
 TD = {"svc": None, "err": None}
 
@@ -927,6 +1002,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, PAGE, "text/html; charset=utf-8")
         if p == "/api/tonghop":
             return self._send(200, th_result())
+        if p == "/vang":
+            from vang.ui import PAGE as VG_PAGE
+            return self._send(200, VG_PAGE, "text/html; charset=utf-8")
+        if p == "/api/vang":
+            return self._send(200, vg_result())
+        if p == "/api/vang/status":
+            return self._send(200, json.dumps({"busy": VG["busy"], "message": VG["msg"]}, ensure_ascii=False))
         if p == "/api/thitruong":
             return self._send(200, json.dumps(td_status(), ensure_ascii=False, default=str))
         if p == "/api/thitruong/coin":
@@ -993,6 +1075,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"started": job("review")}))
         if p == "/api/quet6":
             return self._send(200, json.dumps({"started": q6_job()}))
+        if p == "/api/vang/run":
+            VG["kick"].set()
+            if not any(t.name == "vang" for t in threading.enumerate()):
+                threading.Thread(target=vg_run, daemon=True).start()
+            return self._send(200, '{"started":true}')
         if p == "/api/longshort/scan":
             return self._send(200, json.dumps({"started": ls_job()}))
         if p == "/api/longshort/journal":
@@ -1185,6 +1272,7 @@ def main():
         sc.LIQ = xs.LiquidationListener(X["liquidation_ws_url"], keep_hours=26)   # 26h: chuỗi thanh lý theo giờ cho Long/Short
         sc.LIQ.start()
     app_cfg = cfg.get("app") or {}
+    vg_start(app_cfg)          # bộ phân tích vàng XAUUSDT (trang /vang)
     td_start(app_cfg)          # dữ liệu thị trường (OI, funding, long/short, CVD, sổ lệnh, thanh lý) chạy nền
     S.interval_min = cfg["watch"]["interval_min"]
     S.auto = bool(app_cfg.get("auto_scan", True)) or boot

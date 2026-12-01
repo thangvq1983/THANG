@@ -75,7 +75,10 @@ class Collector:
         t = now_ms()
         rows = []
         for s in info.get("symbols", []):
-            if s.get("contractType") != "PERPETUAL" or s.get("quoteAsset") != "USDT":
+            tradfi = self.cfg["chon_coin"].get("them_tradfi") or []
+            ok_type = s.get("contractType") == "PERPETUAL" or (
+                s.get("contractType") == "TRADIFI_PERPETUAL" and s.get("underlyingType") in tradfi)   # vd XAUUSDT (vàng)
+            if not ok_type or s.get("quoteAsset") != "USDT":
                 continue
             flt = {f["filterType"]: f for f in s.get("filters", [])}
             rows.append({"symbol": s["symbol"], "base": s.get("baseAsset"), "status": s.get("status"),
