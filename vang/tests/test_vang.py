@@ -332,3 +332,33 @@ class TestChuyenGia(unittest.TestCase):
                                  khong_vao_sau_thu6_gio_utc=None, khong_vao_dau_tuan_gio_utc=None), [])
         self.assertTrue(tr)
         self.assertTrue(all(math.isfinite(x["R"]) for x in tr))
+
+
+class TestConfigMerge(unittest.TestCase):
+    def test_old_user_config_does_not_break(self):
+        """Cập nhật từ bản cũ: vang/config.yaml của người dùng thiếu `tai_san` -> vẫn có đủ 5 tài sản, giữ vốn của người dùng."""
+        import shutil
+        import yaml
+        import cau_hinh_gop
+        here = os.path.join(ROOT, "vang")
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copy(os.path.join(here, "config.yaml"), os.path.join(d, "config_mac_dinh.yaml"))
+            old = yaml.safe_load(open(os.path.join(here, "config.yaml"), encoding="utf-8"))
+            for k in ("tai_san", "luat_crypto", "phien_ban_cau_hinh"):
+                old.pop(k, None)
+            old["rui_ro"]["von_usdt"] = 5000
+            old["thiet_lap"]["pha_dinh_day_20n"]["bat"] = True           # giá trị cũ đã bị sửa ở bản mới
+            yaml.safe_dump(old, open(os.path.join(d, "config.yaml"), "w", encoding="utf-8"), allow_unicode=True)
+            cfg, note = cau_hinh_gop.load(d, giu_lai=("rui_ro", "thong_bao", "vi_mo.tin_them", "chu_ky_phut"))
+            self.assertIn("BTCUSDT", cfg["tai_san"])
+            self.assertEqual(cfg["rui_ro"]["von_usdt"], 5000)
+            self.assertFalse(cfg["thiet_lap"]["pha_dinh_day_20n"]["bat"])  # theo mặc định mới (đã kiểm chứng)
+            self.assertIsNotNone(note)
+            from vang.engine import asset_config
+            self.assertEqual(asset_config(cfg, "ETHUSDT")["loai"], "crypto")
+            new = dict(old, phien_ban_cau_hinh=2)                          # file đời mới: gộp đầy đủ, người dùng thắng
+            yaml.safe_dump(new, open(os.path.join(d, "config.yaml"), "w", encoding="utf-8"), allow_unicode=True)
+            cfg2, note2 = cau_hinh_gop.load(d)
+            self.assertTrue(cfg2["thiet_lap"]["pha_dinh_day_20n"]["bat"])
+            self.assertIn("SOLUSDT", cfg2["tai_san"])
+            self.assertIsNone(note2)

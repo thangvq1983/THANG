@@ -33,9 +33,12 @@ BASE = os.path.dirname(HERE)
 
 
 def load_config(path=None):
-    import yaml
-    with open(path or os.path.join(HERE, "config.yaml"), encoding="utf-8") as f:
-        return yaml.safe_load(f)
+    """Cấu hình đã gộp: mặc định mới + config.yaml của người dùng (file cũ thiếu mục mới không còn gây lỗi)."""
+    import cau_hinh_gop
+    cfg, note = cau_hinh_gop.load(HERE, giu_lai=("rui_ro", "thong_bao", "vi_mo.tin_them", "chu_ky_phut"), user_path=path)
+    if note:
+        log.warning("vang: %s", note)
+    return cfg
 
 
 def asset_config(cfg, sym):

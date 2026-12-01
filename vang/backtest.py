@@ -214,8 +214,8 @@ def crypto_asset(cfg, sym, cache, ev):
 
 
 def main():
-    import yaml
-    cfg = yaml.safe_load(open(os.path.join(HERE, "config.yaml"), encoding="utf-8"))
+    from vang.engine import load_config
+    cfg = load_config()
     rules = cfg["luat"]
     only = [a.upper() for a in sys.argv[1:]]
     crypto = [s for s, v in (cfg.get("tai_san") or {}).items() if v.get("loai") == "crypto" and (not only or s in only)]

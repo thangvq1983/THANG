@@ -16,7 +16,6 @@ import os
 import sys
 import time
 
-import yaml
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE not in sys.path:
@@ -32,8 +31,13 @@ DEFAULT_CFG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.y
 
 
 def load_config(path=None):
-    with open(path or DEFAULT_CFG, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+    """Cấu hình đã gộp: mặc định mới + config.yaml của người dùng (file cũ thiếu mục mới không gây lỗi / thiếu dữ liệu)."""
+    import cau_hinh_gop
+    cfg, note = cau_hinh_gop.load(os.path.dirname(DEFAULT_CFG), giu_lai=("chon_coin.theo_doi", "chon_coin.top", "chu_ky", "thu_muc"),
+                                  user_path=path)
+    if note:
+        log.warning("collector: %s", note)
+    return cfg
 
 
 def out_dir(cfg):

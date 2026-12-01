@@ -4,6 +4,8 @@
 #  Phần mềm KHÔNG đặt lệnh. Mọi ngưỡng nằm ở đây. Số liệu kiểm chứng: python -m vang.backtest
 # ==========================================================================================
 
+phien_ban_cau_hinh: 2                         # đừng xoá: giúp phần mềm nhận ra file cấu hình đời mới khi cập nhật
+
 hop_dong: XAUUSDT                             # tài sản mặc định của trang /vang
 tham_chieu: [PAXGUSDT, XAUTUSDT, XAGUSDT]     # vàng token hóa (giao dịch như coin) + bạc (tỷ lệ vàng/bạc)
 chu_ky_phut: 5                                # chạy lại phân tích mỗi 5 phút (khoảng 15 request / tài sản)

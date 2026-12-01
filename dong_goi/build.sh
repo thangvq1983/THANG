@@ -4,7 +4,7 @@
 # Cách dùng:  bash dong_goi/build.sh            -> kết quả trong dong_goi/dist/
 set -euo pipefail
 
-VERSION="${VERSION:-1.23.0}"
+VERSION="${VERSION:-1.23.1}"
 PYVER="${PYVER:-3.12.10}"                      # Python cho Windows lấy từ gói NuGet chính thức "python"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/.." && pwd)"
@@ -52,11 +52,13 @@ cp "$SRC"/longshort/tests/*.py "$STAGE/app/longshort/tests/"
 mkdir -p "$STAGE/app/collector/tests"
 cp "$SRC"/collector/*.py "$SRC/collector/config.yaml" "$SRC/collector/README.md" "$STAGE/app/collector/"
 cp "$SRC"/collector/tests/*.py "$STAGE/app/collector/tests/"
+cp "$SRC/collector/config.yaml" "$STAGE/app/collector/config_mac_dinh.yaml"     # mặc định mới – ghi đè mỗi lần cập nhật
 cp "$SRC/thu_thap_lien_tuc.bat" "$SRC/thu_thap_mot_coin.bat" "$STAGE/app/"
 # bộ phân tích vàng (vang)
 mkdir -p "$STAGE/app/vang/tests"
 cp "$SRC"/vang/*.py "$SRC/vang/config.yaml" "$SRC/vang/KET_QUA_KIEM_CHUNG.md" "$SRC/vang/ket_qua_kiem_chung.json" "$SRC/vang/ket_qua_chuyen_gia.json" "$STAGE/app/vang/"
 cp "$SRC"/vang/tests/*.py "$STAGE/app/vang/tests/"
+cp "$SRC/vang/config.yaml" "$STAGE/app/vang/config_mac_dinh.yaml"
 # công cụ quét 6 tiêu chí
 mkdir -p "$STAGE/app/quet6/tests"
 cp "$SRC"/quet6/*.py "$SRC/quet6/config.yaml" "$SRC/quet6/README.md" "$SRC/quet6/requirements.txt" "$STAGE/app/quet6/"

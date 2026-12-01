@@ -6,6 +6,8 @@
 #  và gọi thử thật – xem collector/README.md mục "Endpoint".
 # ==========================================================================================
 
+phien_ban_cau_hinh: 2                         # đừng xoá: giúp phần mềm nhận ra file cấu hình đời mới khi cập nhật
+
 api:
   base_url: https://fapi.binance.com
   du_phong_url: https://www.binance.com      # fapi bị chặn theo khu vực (HTTP 451) thì tự chuyển sang (cùng API công khai)

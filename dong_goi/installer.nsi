@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.23.0"
+  !define VERSION "1.23.1"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -104,6 +104,7 @@ Section "Chương trình" SecMain
   RMDir /r "$INSTDIR\app\collector\__pycache__"
   File "${STAGE}\app\collector\*.py"
   File "${STAGE}\app\collector\README.md"
+  File "${STAGE}\app\collector\config_mac_dinh.yaml"
   SetOverwrite off
   File "${STAGE}\app\collector\config.yaml"
   SetOverwrite on
@@ -119,6 +120,7 @@ Section "Chương trình" SecMain
   File "${STAGE}\app\vang\KET_QUA_KIEM_CHUNG.md"
   File "${STAGE}\app\vang\ket_qua_kiem_chung.json"
   File "${STAGE}\app\vang\ket_qua_chuyen_gia.json"
+  File "${STAGE}\app\vang\config_mac_dinh.yaml"
   SetOverwrite off
   File "${STAGE}\app\vang\config.yaml"
   SetOverwrite on
@@ -212,6 +214,8 @@ Section "Uninstall"
   Delete "$INSTDIR\app\vang\KET_QUA_KIEM_CHUNG.md"
   Delete "$INSTDIR\app\vang\ket_qua_kiem_chung.json"
   Delete "$INSTDIR\app\vang\ket_qua_chuyen_gia.json"
+  Delete "$INSTDIR\app\vang\config_mac_dinh.yaml"
+  Delete "$INSTDIR\app\collector\config_mac_dinh.yaml"
   RMDir /r "$INSTDIR\app\collector\__pycache__"
   RMDir /r "$INSTDIR\app\collector\tests"
   Delete "$INSTDIR\app\collector\*.py"
