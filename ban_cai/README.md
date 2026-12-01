@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.18.0
+# Bộ cài Binance Futures Scanner 1.19.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.18.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.18.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.19.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.19.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.0.apk**:
@@ -29,7 +29,29 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.18.0: **gom tất cả thành MỘT KẾT LUẬN CUỐI CÙNG** – giao diện trang chính mới.
+Mới trong 1.19.0: **dữ liệu thị trường đầy đủ, chạy ngay trong app**.
+- Mở phần mềm là **bộ thu thập dữ liệu tự chạy nền**, chỉ dùng dữ liệu công khai, không cần key.
+  - Quét nhanh toàn bộ 522 cặp mỗi 5 phút.
+  - Mỗi 15 phút lấy chi tiết cho top 30 coin biến động + volume, BTC/ETH và **mọi coin đang có kết luận**: nến 15m/1h/4h/1d, OI, funding, tỷ lệ long/short, dòng lệnh chủ động, sổ lệnh.
+  - Nghe thanh lý liên tục.
+- **Bấm vào một coin** để thấy mục **Dữ liệu thị trường**:
+  - % giá 1h/4h/24h/7d, khoảng cách tới đỉnh/đáy 7d/30d.
+  - % OI 1h/4h/24h, OI so với volume.
+  - Funding hiện tại, trung bình 7 ngày, quy năm.
+  - Volume đột biến, CVD.
+  - Long/short (top trader và toàn thị trường).
+  - Sổ lệnh ±1%, thanh lý 1h/24h.
+  - **Cờ pump**.
+- **Đầu trang** có thêm Fear & Greed, BTC dominance, tổng vốn hóa.
+- Dữ liệu được lưu dồn vào máy bạn (`du_lieu_thi_truong/`), nên lịch sử dài hơn 30 ngày mà Binance giữ.
+- Muốn chạy riêng bộ thu thập: bấm đúp `thu_thap_lien_tuc.bat` (chạy liên tục) hoặc `thu_thap_mot_coin.bat` (lấy ngay một coin).
+- **Lưu ý:**
+  - Số thanh lý luôn thấp hơn thực tế, vì Binance chỉ gửi lệnh lớn nhất của mỗi coin trong mỗi giây.
+  - Với coin rất thanh khoản như BTC, sổ lệnh 100 mức giá chưa phủ tới ±1%. App ghi rõ "chỉ phủ ±x%".
+  - Dữ liệu này để tham khảo thêm, **không thay đổi cách bỏ phiếu** của kết luận tổng hợp.
+- **Đã kiểm tra:** 199 test tự động; chạy thật app và bản đóng gói (32 coin chi tiết, không lỗi, không vượt giới hạn tần suất của Binance); giao diện trên máy tính và điện thoại.
+
+1.18.0: **gom tất cả thành MỘT KẾT LUẬN CUỐI CÙNG** – giao diện trang chính mới.
 - **Một nút Quét ngay** chạy cùng lúc cả 3 bộ: Bộ quét chính, 6 tiêu chí, Long/Short. Mỗi bộ bỏ một phiếu cho mỗi coin.
 - **Kết luận cho từng coin:**
   - **MẠNH**: 3/3 bộ cùng hướng.
