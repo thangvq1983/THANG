@@ -92,7 +92,8 @@ def plan(side, price, c1h, atr1h, sup, res, cfg):
     zone = (price, price + w) if side == "SHORT" else (price - w, price)
     v = cfg["von"]
     risk_usdt = v["von_usdt"] * v["rui_ro_moi_lenh_pct"] / 100
-    qty = risk_usdt / risk
+    cost = price * float(V.get("chi_phi_khu_hoi_pct", 0.12)) / 100      # phí 2 chiều + trượt giá: lỗ thật ở SL = rủi ro đã đặt
+    qty = risk_usdt / (risk + cost)
     # mức cản ngược chiều nằm trước TP1 (giá dễ bị chặn lại trước khi tới TP1)
     can_gan = near if near is not None and abs(near - price) < abs(tp1 - price) else None
     return {"vao": price, "vung_vao": zone, "sl": sl, "tp1": tp1, "tp2": tp2, "rr": abs(tp1 - price) / risk,
@@ -265,7 +266,7 @@ def ticket(r, cfg):
         f"Vào lệnh: Limit {fp(pl['vao'])} (hoặc Market nếu giá vẫn trong vùng {fp(pl['vung_vao'][0])}–{fp(pl['vung_vao'][1])})",
         f"Khối lượng: {fq(pl['kl_coin'])} {base} ≈ {fq(pl['kl_usdt'])} USDT · ký quỹ ≈ {fq(margin)} USDT",
         f"Cắt lỗ (Stop Market): {fp(pl['sl'])} → nếu dính mất ≈ {fq(pl['rui_ro_usdt'])} USDT ({pl['rui_ro_pct']:.1f}% giá)",
-        f"Chốt lời 1: {fp(pl['tp1'])} (lời {pl['rr']:g}R) – chốt {part:g}%, rồi dời cắt lỗ về giá vào (hòa vốn)",
+        f"Chốt lời 1: {fp(pl['tp1'])} (lời {pl['rr']:g}R) – chốt {part:g}%, rồi dời cắt lỗ về giá vào {'+' if pl['tp1'] > pl['vao'] else '−'}0,12% (hòa vốn sau phí)",
         f"Chốt lời 2: {fp(pl['tp2'])} (lời {pl['rr2']:g}R) – chốt phần còn lại",
         f"Huỷ lệnh chờ nếu sau {hours} giờ chưa khớp, hoặc giá chạm TP1 trước khi khớp",
     ]

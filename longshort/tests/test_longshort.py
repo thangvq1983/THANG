@@ -203,7 +203,8 @@ class TestRisk(unittest.TestCase):
         self.assertAlmostEqual(p["stop"], 95 - 0.5 * atr)
         self.assertAlmostEqual(p["muc_tieu"], 120)
         risk_usdt = CFG["rui_ro"]["von_usdt"] * CFG["rui_ro"]["rui_ro_pct"] / 100
-        self.assertAlmostEqual(p["kl_coin"] * (p["vao"] - p["stop"]), risk_usdt)
+        # lỗ thật ở stop (gồm phí + trượt giá + funding) = rủi ro đã đặt
+        self.assertAlmostEqual(p["kl_coin"] * (p["vao"] - p["stop"] + p["vao"] * p["chi_phi_pct"] / 100), risk_usdt)
         self.assertLessEqual(p["ky_quy"], CFG["rui_ro"]["von_usdt"] * CFG["rui_ro"]["ky_quy_toi_da_pct_von"] / 100 + 1e-9)
         self.assertGreater(p["rr"], 0)
         self.assertLess(p["rr"], p["rr_tho"])                      # chi phí làm giảm R:R

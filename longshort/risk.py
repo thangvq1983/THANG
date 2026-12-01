@@ -74,12 +74,13 @@ def plan(direction, snap, wy, liq_clusters, cfg, hot=False):
     rr = (reward - cost) / (risk + cost)
     # khối lượng + đòn bẩy
     risk_usdt = R["von_usdt"] * R["rui_ro_pct"] / 100 * (R["nong_giam_khoi_luong"] if hot else 1.0)
-    qty = risk_usdt / risk
+    qty = risk_usdt / (risk + cost)                       # lỗ thật ở stop (gồm phí, trượt giá, funding) = rủi ro đã đặt
     notional = qty * price
     lev = max(1, math.ceil(notional / (R["von_usdt"] * R["ky_quy_toi_da_pct_von"] / 100)))
     lev = min(lev, R["don_bay_toi_da"])
     mmr = R["ty_le_ky_quy_duy_tri"]
-    liq = price * (1 - 1 / lev + mmr) if direction > 0 else price * (1 + 1 / lev - mmr)
+    # giá thanh lý ký quỹ riêng (isolated), một vị thế – công thức Binance: LONG EP(1−1/L)/(1−MMR), SHORT EP(1+1/L)/(1+MMR)
+    liq = price * (1 - 1 / lev) / (1 - mmr) if direction > 0 else price * (1 + 1 / lev) / (1 + mmr)
     liq_ok = (stop - liq) >= R["thanh_ly_cach_stop_atr"] * atr1 if direction > 0 else \
         (liq - stop) >= R["thanh_ly_cach_stop_atr"] * atr1
     zone = (min(price, invalid + 0.25 * atr1), price) if direction > 0 else (price, max(price, invalid - 0.25 * atr1))

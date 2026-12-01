@@ -183,9 +183,11 @@ function tkHtml(p,title,which){if(!p)return'';return `<div class="tk"><h4>${titl
  <div><div class="k">Ký quỹ</div><div class="v">${usd(p.ky_quy_usdt)}</div></div>
  <div><div class="k">Rủi ro / lời mục tiêu</div><div class="v"><span class="dn">−${usd(p.rui_ro_usdt)}</span> / <span class="up">+${usd(p.loi_muc_tieu_usdt)}</span></div></div>
  <div><div class="k">Thanh lý ước tính</div><div class="v ${p.thanh_ly_an_toan?'':'dn'}">${px(p.gia_thanh_ly_uoc_tinh)}${p.thanh_ly_an_toan?'':' ⚠'}</div></div>
- </div><div style="margin-top:6px"><button class="btn ${which==='ngay'?'pri':''}" onclick="copyT('${which}')">Sao chép phiếu</button></div></div>`;}
+ </div>${p.giam_khoi_luong?`<div class="block">⚠ Cắt lỗ hẹp: đã GIẢM khối lượng để ký quỹ không vượt giới hạn – rủi ro thực ~${usd(p.rui_ro_usdt)} (thấp hơn mục tiêu)</div>`:''}
+ ${p.lech_atr!=null&&which==='ngay'&&G.nguon_ket_luan==='THIẾT LẬP'?`<div class="small mut" style="margin-top:6px">Giá vào neo lúc tín hiệu (đóng nến 1h). Giá hiện tại ${px(p.gia_hien_tai)} – đã đi ${(+p.lech_atr).toFixed(2)} ATR theo hướng lệnh${p.lech_atr>0.5?' → <b class="dn">không đuổi lệnh</b>':''}.</div>`:''}
+ <div style="margin-top:6px"><button class="btn ${which==='ngay'?'pri':''}" onclick="copyT('${which}')">Sao chép phiếu</button></div></div>`;}
 function renderVerdict(){const g=G,v=g.ket_luan,c=v==='LONG'?'L':v==='SHORT'?'S':'N';const m=g.thi_truong||{};
- const tc=g.do_tin_cay,tcc=tc==='TRUNG BÌNH'?'hi':tc==='THẤP'?'lo':'no',st=g.trang_thai_vao,stc=st==='CÓ THỂ VÀO'?'ok':st==='KHÔNG VÀO LÚC NÀY'?'no':'lo';
+ const tc=g.do_tin_cay,tcc=tc==='TRUNG BÌNH'?'hi':tc==='THẤP'?'lo':'no',st=g.trang_thai_vao,stc=st==='CÓ THỂ VÀO'?'ok':/KHÔNG|BỎ/.test(st)?'no':'lo';
  const sc=g.diem_huong??0,parts=g.thanh_phan_huong||{};const w=Math.abs(sc)/5*50;
  let h=`<div class="vtop"><span class="vbig ${c}">${esc(v)}</span><span class="tag on">${esc(g.phien.ten)}</span>
  <div class="px num"><b>${px(g.gia)}</b>${nb(m.pct24)} <span class="mut small">24h</span></div></div>
@@ -195,14 +197,16 @@ function renderVerdict(){const g=G,v=g.ket_luan,c=v==='LONG'?'L':v==='SHORT'?'S'
  <div class="meter"><b style="${sc>=0?'left:50%':'right:50%'};width:${w}%;background:${sc>=0?'var(--long)':'var(--short)'}"></b></div>
  <div class="tickets">${tkHtml(g.ke_hoach,'Phương án 1 – vào ngay quanh giá hiện tại','ngay')}${tkHtml(g.ke_hoach_cho,'Phương án 2 – lệnh chờ giá tốt hơn (hồi về EMA20 1h)','cho')}</div>
  ${g.diem_sai?`<div class="block" style="${g.diem_sai.da_vi_pham?'':'background:var(--soft);color:var(--ink)'}">🎯 Điểm sai: ${esc(g.diem_sai.mo_ta)}</div>`:''}
- <div class="small mut" style="margin-top:6px">${g.dong_cuoi_tuan_luc?`Đóng lệnh lúc <b>${vn(g.dong_cuoi_tuan_luc)}</b> (trước cuối tuần) nếu chưa chạm SL/TP · `:''}giữ tối đa 72 giờ · SL = ${(g.nguon_ket_luan==='THIẾT LẬP'?'':'3 × ')}ATR(1h) theo thiết lập</div>`;
+ <div class="small mut" style="margin-top:6px">${g.dong_cuoi_tuan_luc?`Đóng lệnh lúc <b>${vn(g.dong_cuoi_tuan_luc)}</b> (trước cuối tuần) nếu chưa chạm SL/TP · `:''}giữ tối đa 72 giờ · SL / TP theo bội số ATR(1h) của ${g.nguon_ket_luan==='THIẾT LẬP'?'thiết lập kích hoạt':'mục hướng nghiêng'} (vang/config.yaml)</div>`;
  if(g.chan&&g.chan.length)h+=`<div class="block">⛔ ${g.chan.map(esc).join('<br>⛔ ')}</div>`;
+ const old=g.tuoi_giay!=null&&g.chu_ky_giay&&g.tuoi_giay>2*g.chu_ky_giay;
+ if(g.loi_moi_nhat||old||g.dang_chay===false)h=`<div class="block" style="margin-bottom:8px">⚠ ${g.dang_chay===false?'Phân tích nền đang TẮT – kết quả bên dưới là của lần chạy trước. ':''}${old?`Kết quả đã cũ (${Math.round(g.tuoi_giay/60)} phút trước) – KHÔNG dùng để vào lệnh. `:''}${g.loi_moi_nhat?'Lượt phân tích gần nhất lỗi: '+esc(g.loi_moi_nhat):''}</div>`+h;
  const vd=$('#vd');vd.className='card verdict '+c;vd.innerHTML=h;}
 function renderKpis(){const g=G,m=g.thi_truong||{},b=g.bien_dong||{},x=g.xu_huong||{},nx=(g.su_kien||[]).find(e=>e.t>Date.now());
  const fu=m.funding;const k=(t,v,s)=>`<div class="kpi"><div class="k">${t}</div><div class="v num">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
  $('#kpis').innerHTML=k('Xu hướng D1 · H4',`${trendTxt(x.d1)} · ${trendTxt(x.h4)}`,`Động lực 20 ngày ${nb(x.dong_luc_20n_pct,1)} · 60 ngày ${nb(x.dong_luc_60n_pct,1)}`)+
  k('Biến động (ATR)',`${px(b.atr_1h)} / giờ`,`${(+b.atr_1h_pct).toFixed(2)}% mỗi giờ · ${b.atr_d1_pct?(+b.atr_d1_pct).toFixed(2)+'% mỗi ngày':''}`)+
- k(`Funding (kỳ ${g.ky_funding_gio||8} giờ)`,nb(fu!=null?fu*100:null,4),`quy năm ${nb(fu!=null?fu*24/(g.ky_funding_gio||8)*365*100:null,1)} · kỳ tới ${vn(m.funding_tiep)}`)+
+ k(`Funding (kỳ ${g.ky_funding_gio||'?'} giờ)`,nb(fu!=null?fu*100:null,4),`quy năm ${nb(fu!=null&&g.ky_funding_gio?fu*24/g.ky_funding_gio*365*100:null,1)} · kỳ tới ${vn(m.funding_tiep)}`)+
  k('Mark − index (basis)',nb(m.basis_pct,3),`volume 24h ${usd(m.vol24)}`)+
  k('Tin lớn tiếp theo',nx?esc(nx.ten.split('(')[0]):'–',nx?`${vn(nx.t)} · còn ${until(nx.t)}`:'')+
  (g.dong_cuoi_tuan_luc?k('Đóng cửa cuối tuần',vn(g.dong_cuoi_tuan_luc),`còn ${until(g.dong_cuoi_tuan_luc)} – đóng mọi lệnh trước mốc này`)
@@ -249,7 +253,7 @@ function renderSetups(){const st=G.thiet_lap||{},kc=(G.kiem_chung||{}).thiet_lap
   const sig=s.tin_hieu;const tg=!s.bat?'<span class="tag off">ĐANG TẮT</span>':sig?`<span class="tag ${sig>0?'L':'S'}">${sig>0?'LONG':'SHORT'} – VỪA KÍCH HOẠT</span>`:'<span class="tag">chờ</span>';
   const rows=(b.bang||[]).filter(([n])=>!/cấu hình đang dùng/.test(n)||(b.bang.length&&0)).map(([n,x])=>btRow(n.replace(SYM+' ',''),x)).join('')||'<tr><td colspan="5" class="mut">chưa có kết quả kiểm chứng – chạy python -m vang.backtest</td></tr>';
   return `<div class="card sec"><h3>${esc(s.ten)} ${tg}</h3><div class="kv">${cond}</div>
-  <div class="small mut" style="margin:8px 0 4px">Kiểm chứng (SL ${b.sl_atr_chon??'–'}×ATR, R:R ${b.rr_chon??'–'}):</div>
+  <div class="small mut" style="margin:8px 0 4px">Kiểm chứng (SL ${b.sl_atr_chon??'–'}×ATR, R:R ${b.rr_chon??'–'} – tham số tốt nhất trong 12 tổ hợp trên dữ liệu trong mẫu, nên số trong mẫu bị thổi phồng; hãy nhìn số NGOÀI MẪU · đã tính phí, trượt giá, funding):</div>
   <table><tr><th>Giai đoạn</th><th>Lệnh</th><th>Thắng</th><th>TB/lệnh</th><th>t</th></tr>${rows}</table></div>`;}).join('');}
 function renderMacro(){const m=G.vi_mo;if(!m){$('#macro').innerHTML='<h3>Bối cảnh vĩ mô</h3><div class="mut">Chưa tải được dữ liệu FRED.</div>';return;}
  const r=(t,x,unit,inv,hint)=>x?`<span class="k">${t}</span><span class="v num"><b>${(+x.gia_tri).toFixed(unit==='%'?2:1)}${unit==='%'?'%':''}</b> · 5 phiên ${nb(unit==='%'?x.doi_5p:x.doi_5p_pct,2,unit==='%'?'':'%')} · 20 phiên ${nb(unit==='%'?x.doi_20p:x.doi_20p_pct,2,unit==='%'?'':'%')}</span>`:'';

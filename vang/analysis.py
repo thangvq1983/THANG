@@ -257,6 +257,7 @@ def blocked(t_ms, events, rules):
 
 
 def must_close(t_ms, rules):
+    """t_ms: thời điểm đang xét (với nến: thời điểm ĐÓNG nến). True = phải đóng lệnh trước cuối tuần."""
     hr = rules.get("dong_truoc_cuoi_tuan_gio_utc", 20)
     if hr is None:                                              # coin: không đóng lệnh vì cuối tuần
         return False
@@ -264,11 +265,20 @@ def must_close(t_ms, rules):
     return w.tm_wday == 4 and w.tm_hour >= hr or w.tm_wday >= 5
 
 
+def gold_closed(t_ms):
+    """Thị trường vàng thế giới (COMEX/OTC) nghỉ từ 17:00 thứ 6 tới 18:00 Chủ nhật giờ New York (có tính giờ mùa hè Mỹ)."""
+    d = dt.datetime.fromtimestamp(t_ms / 1000, dt.timezone.utc).date()
+    wd = d.weekday()
+    fri = d - dt.timedelta(days=(wd - 4) % 7)
+    sun = fri + dt.timedelta(days=2)
+    return ny_to_utc_ms(fri, 17, 0) <= t_ms < ny_to_utc_ms(sun, 18, 0)
+
+
 def session(t_ms, weekend=True):
     w = time.gmtime(t_ms / 1000)
     if not weekend and w.tm_wday >= 5:
         return "cuoi_tuan", "Cuối tuần – coin vẫn giao dịch nhưng thanh khoản mỏng hơn"
-    if weekend and w.tm_wday == 5 or (w.tm_wday == 6 and w.tm_hour < 23) or (w.tm_wday == 4 and w.tm_hour >= 21):
+    if weekend and gold_closed(t_ms):
         return "cuoi_tuan", "Cuối tuần – thị trường vàng thế giới đóng cửa"
     h = w.tm_hour
     if 12 <= h < 21:
@@ -304,17 +314,27 @@ def plan(direction, entry, atr_v, setup_cfg, risk_cfg, step=0.001, mmr=None):
     qty = math.floor(qty / step) * step
     if qty <= 0:
         return None
-    notional = qty * entry
     cap = r["von_usdt"] * r["ky_quy_toi_da_pct_von"] / 100
-    lev = max(1, min(r["don_bay_toi_da"], math.ceil(notional / cap)))
+    lev_max = r["don_bay_toi_da"]
+    giam_kl = False
+    if qty * entry / lev_max > cap:                    # SL quá hẹp: kể cả đòn bẩy tối đa vẫn vượt ký quỹ cho phép
+        qty = math.floor(cap * lev_max / entry / step) * step   # -> giảm khối lượng (rủi ro thực < mục tiêu), báo rõ
+        giam_kl = True
+        if qty <= 0:
+            return None
+    notional = qty * entry
+    lev = max(1, min(lev_max, math.ceil(notional / cap - 1e-9)))
     mmr = mmr if mmr is not None else r["ty_le_ky_quy_duy_tri"]
-    liq = entry * (1 - direction / lev + direction * mmr)                    # ký quỹ riêng (isolated), ước tính
+    # Giá thanh lý ký quỹ riêng (isolated), một vị thế, theo công thức Binance (bỏ qua bậc ký quỹ / phí):
+    #   LONG  = EP·(1 − 1/L) / (1 − MMR) ;  SHORT = EP·(1 + 1/L) / (1 + MMR)
+    liq = entry * (1 - 1 / lev) / (1 - mmr) if direction > 0 else entry * (1 + 1 / lev) / (1 + mmr)
     liq_safe = (liq < sl) if direction > 0 else (liq > sl)
     return {"huong": "LONG" if direction > 0 else "SHORT", "vao": entry, "sl": sl, "tp": tp, "rr": setup_cfg["rr"],
             "rui_ro_pct_gia": risk / entry * 100, "kl_xau": round(qty, 3), "gia_tri_usdt": notional, "don_bay": lev,
             "ky_quy_usdt": notional / lev, "rui_ro_usdt": qty * risk + notional * cost_pct,
             "loi_muc_tieu_usdt": qty * setup_cfg["rr"] * risk - notional * cost_pct,
-            "phi_khu_hoi_usdt": notional * cost_pct, "gia_thanh_ly_uoc_tinh": liq, "thanh_ly_an_toan": liq_safe}
+            "phi_khu_hoi_usdt": notional * cost_pct, "gia_thanh_ly_uoc_tinh": liq, "thanh_ly_an_toan": liq_safe,
+            "giam_khoi_luong": giam_kl}
 
 
 # ---------------------------------------------------------------- vĩ mô

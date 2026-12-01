@@ -66,6 +66,7 @@ vao_lenh:                                      # phiếu lệnh gợi ý cho m�
   sl_nhan_rong: 1.5                            # cắt lỗ rộng hơn 1.5 lần khoảng gốc (swing + 0.5 ATR) – ít bị quét hơn
   tp1_r: 1.0                                   # chốt lời 1 = 1R (R = khoảng cắt lỗ)
   tp2_r: 2.0                                   # chốt lời 2 = 2R
+  chi_phi_khu_hoi_pct: 0.12                    # phí taker 2 chiều + trượt giá: khối lượng tính sao cho lỗ ở SL (đã gồm phí) = % rủi ro
   sl_xa_canh_bao_pct: 8                        # cảnh báo khi cắt lỗ cách giá hơn 8% (khối lượng đã tự nhỏ lại theo % rủi ro)
   sl_xa_bo_qua_pct: 25                         # BỎ QUA khi cắt lỗ cách giá hơn 25% (quá cực đoan)
   volume_canh_bao_usdt: 5000000                # cảnh báo coin volume 24h dưới 5 triệu USDT (dễ trượt giá)

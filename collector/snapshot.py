@@ -175,8 +175,10 @@ def overview(db, cfg, now=None):
     rows = db.q("""SELECT s.symbol, s.funding_interval_h ih, t.last, t.pct, t.quote_volume, t.fetched_at tf,
                           p.mark, p.funding, p.next_funding, p.fetched_at pf
                    FROM symbols s
-                   LEFT JOIN ticker t ON t.symbol=s.symbol AND t.ts=(SELECT MAX(ts) FROM ticker WHERE symbol=s.symbol)
-                   LEFT JOIN premium p ON p.symbol=s.symbol AND p.ts=(SELECT MAX(ts) FROM premium WHERE symbol=s.symbol)
+                   LEFT JOIN ticker t ON t.symbol=s.symbol AND t.interval='24h'
+                        AND t.ts=(SELECT MAX(ts) FROM ticker WHERE symbol=s.symbol AND interval='24h')
+                   LEFT JOIN premium p ON p.symbol=s.symbol AND p.interval='now'
+                        AND p.ts=(SELECT MAX(ts) FROM premium WHERE symbol=s.symbol AND interval='now')
                    WHERE s.status='TRADING' ORDER BY t.quote_volume DESC""")
     cyc, k = cfg["chu_ky"]["nhanh_phut"], cfg["chu_ky"]["stale_he_so"]
     for r in rows:

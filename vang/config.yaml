@@ -18,37 +18,37 @@ tai_san:
     loai: crypto
     tham_chieu: [ETHUSDT, BNBUSDT, SOLUSDT]
     thiet_lap:                              # tham số chọn trên 2020–2023 (trong mẫu); bat = lãi trong mẫu
-      xu_huong_hoi: {bat: true, sl_atr: 3.0, rr: 2.0}   # trong mẫu +0.040R, ngoài mẫu -0.008R
-      pha_dinh_day_20n: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.197R, ngoài mẫu +0.055R
-      pha_bien_phien_a: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.005R, ngoài mẫu +0.076R
-      huong_nghieng: {bat: true, sl_atr: 3.0, rr: 2.0}   # trong mẫu +0.022R, ngoài mẫu -0.003R
+      xu_huong_hoi: {bat: true, sl_atr: 3.0, rr: 2.0}   # trong mẫu +0.037R, ngoài mẫu -0.027R
+      pha_dinh_day_20n: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.212R, ngoài mẫu +0.048R
+      pha_bien_phien_a: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.017R, ngoài mẫu +0.105R
+      huong_nghieng: {bat: true, sl_atr: 3.0, rr: 2.0}   # trong mẫu +0.034R, ngoài mẫu -0.005R
   ETHUSDT:
     ten: "Ethereum"
     loai: crypto
     tham_chieu: [BTCUSDT]
     thiet_lap:                              # tham số chọn trên 2020–2023 (trong mẫu); bat = lãi trong mẫu
-      xu_huong_hoi: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.074R, ngoài mẫu -0.119R
-      pha_dinh_day_20n: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.263R, ngoài mẫu +0.042R
-      pha_bien_phien_a: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.086R, ngoài mẫu -0.029R
-      huong_nghieng: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.131R, ngoài mẫu -0.037R
+      xu_huong_hoi: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.081R, ngoài mẫu -0.132R
+      pha_dinh_day_20n: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.263R, ngoài mẫu +0.053R
+      pha_bien_phien_a: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.095R, ngoài mẫu -0.049R
+      huong_nghieng: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.059R, ngoài mẫu -0.081R
   BNBUSDT:
     ten: "BNB"
     loai: crypto
     tham_chieu: [BTCUSDT]
     thiet_lap:                              # tham số chọn trên 2020–2023 (trong mẫu); bat = lãi trong mẫu
-      xu_huong_hoi: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.118R, ngoài mẫu -0.068R
-      pha_dinh_day_20n: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.350R, ngoài mẫu +0.016R
-      pha_bien_phien_a: {bat: false, sl_atr: 3.0, rr: 3.0}   # trong mẫu -0.016R, ngoài mẫu +0.055R
-      huong_nghieng: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.107R, ngoài mẫu +0.058R
+      xu_huong_hoi: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.121R, ngoài mẫu -0.083R
+      pha_dinh_day_20n: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.347R, ngoài mẫu +0.013R
+      pha_bien_phien_a: {bat: false, sl_atr: 3.0, rr: 3.0}   # trong mẫu -0.016R, ngoài mẫu -0.023R
+      huong_nghieng: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.102R, ngoài mẫu +0.033R
   SOLUSDT:
     ten: "Solana"
     loai: crypto
     tham_chieu: [BTCUSDT, ETHUSDT]
     thiet_lap:                              # tham số chọn trên 2020–2023 (trong mẫu); bat = lãi trong mẫu
-      xu_huong_hoi: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.210R, ngoài mẫu -0.113R
-      pha_dinh_day_20n: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.319R, ngoài mẫu -0.033R
-      pha_bien_phien_a: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.044R, ngoài mẫu +0.026R
-      huong_nghieng: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.151R, ngoài mẫu -0.132R
+      xu_huong_hoi: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.212R, ngoài mẫu -0.097R
+      pha_dinh_day_20n: {bat: true, sl_atr: 2.0, rr: 3.0}   # trong mẫu +0.338R, ngoài mẫu -0.033R
+      pha_bien_phien_a: {bat: false, sl_atr: 3.0, rr: 3.0}   # trong mẫu -0.023R, ngoài mẫu +0.005R
+      huong_nghieng: {bat: true, sl_atr: 3.0, rr: 3.0}   # trong mẫu +0.192R, ngoài mẫu -0.077R
 
 luat_crypto:                                  # coin giao dịch 24/7 thật: không chặn cuối tuần, vẫn tránh tin vĩ mô lớn
   khong_vao_cuoi_tuan: false
@@ -87,23 +87,23 @@ luat:
 
 thiet_lap:                                    # 3 thiết lập đã kiểm chứng (xem vang/KET_QUA_KIEM_CHUNG.md); tắt bằng bat: false
   xu_huong_hoi:
-    bat: false                                # TẮT sẵn: lỗ cả trong mẫu (PAXG 2020–23) lẫn trên XAUUSDT 2026 (−0,27R/lệnh)
+    bat: false                                # trong mẫu PAXG -0.009R -> TẮT (lỗ trong mẫu)
     ten: "Theo xu hướng – vào khi giá hồi về EMA20"
     sl_atr: 3.0                               # cắt lỗ = 3 × ATR(1h, 14)
     rr: 2.0                                   # chốt lời = 2R
   pha_dinh_day_20n:
-    bat: true
+    bat: false                                # trong mẫu PAXG -0.240R -> TẮT (lỗ trong mẫu)
     ten: "Phá đỉnh / đáy 20 ngày"
     sl_atr: 3.0
     rr: 1.5
   pha_bien_phien_a:
-    bat: true
+    bat: false                                # trong mẫu PAXG -0.079R -> TẮT (lỗ trong mẫu)
     ten: "Phá biên phiên Á (00–07h UTC) trong phiên Âu–Mỹ"
     sl_atr: 3.0
-    rr: 2.0
+    rr: 3.0
 
   huong_nghieng:
-    bat: true
+    bat: false                                # trong mẫu PAXG -0.143R -> TẮT (lỗ trong mẫu)
     ten: "Theo hướng nghiêng – vào lúc 20h giờ VN"
     sl_atr: 3.0
     rr: 3.0
@@ -114,7 +114,7 @@ rui_ro:
   rui_ro_pct: 1.0                             # mất tối đa 1% vốn nếu chạm cắt lỗ
   ky_quy_toi_da_pct_von: 33                   # chọn đòn bẩy thấp nhất sao cho ký quỹ <= 33% vốn
   don_bay_toi_da: 20                          # Binance cho tới 50x – phần mềm giới hạn 20x
-  ty_le_ky_quy_duy_tri: 0.025                 # XAUUSDT: maintMarginPercent 2.5% (exchangeInfo)
+  ty_le_ky_quy_duy_tri: 0.025                 # ước tính thận trọng (maintMarginPercent chung của exchangeInfo; mức thật theo bậc thường thấp hơn)
   phi_moi_chieu_pct: 0.05                     # phí taker
   truot_gia_pct: 0.01
 

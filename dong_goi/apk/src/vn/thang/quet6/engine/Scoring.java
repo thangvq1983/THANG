@@ -97,7 +97,7 @@ public final class Scoring {
         double w = cfg.entryZoneAtr * atr1h;
         double zLo = isLong ? price - w : price, zHi = isLong ? price : price + w;
         double riskUsdt = cfg.capital * cfg.riskPct / 100;
-        double qty = riskUsdt / risk;
+        double qty = riskUsdt / (risk + price * 0.0012);   // phí 2 chiều + trượt giá 0,12%: lỗ thật ở SL = rủi ro đã đặt
         Double canGan = near != null && Math.abs(near - price) < Math.abs(tp1 - price) ? near : null;
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("vao", price);

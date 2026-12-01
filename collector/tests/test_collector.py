@@ -270,3 +270,34 @@ class Test418(unittest.TestCase):
             self.assertEqual(g.call_count, 1)               # chỉ đúng 1 request, không thử lại
             sl.assert_not_called()                          # không ngủ-rồi-thử-lại
         self.assertGreater(cli.banned_until, 0)
+
+
+class TestReviewFixesCollector(unittest.TestCase):
+    def test_overview_fast_with_history(self):
+        import time as _t
+        with tempfile.TemporaryDirectory() as d:
+            db = DB(os.path.join(d, "t.db"))
+            db.upsert("symbols", [{"symbol": f"C{i}USDT", "base": "C", "status": "TRADING", "contract_type": "PERPETUAL",
+                                   "tick_size": 0.1, "step_size": 1, "onboard_date": 1, "funding_interval_h": 8, "fetched_at": NOW}
+                                  for i in range(300)])
+            rows = [{"symbol": f"C{i}USDT", "interval": "24h", "ts": NOW - k * 300_000, "last": 1.0, "open": 1, "high": 1,
+                     "low": 1, "pct": 0, "volume": 1, "quote_volume": 1, "fetched_at": NOW} for i in range(300) for k in range(288 * 3)]
+            db.upsert("ticker", rows)
+            t0 = _t.time()
+            o = SN.overview(db, load_config(), NOW)
+            self.assertEqual(o["so_coin"], 300)
+            self.assertLess(_t.time() - t0, 2.0)                    # trước khi sửa: hàng chục giây với 3 ngày dữ liệu
+            db.close()
+
+    def test_liq_flush_failure_keeps_data(self):
+        from collector.liq import LiqListener
+
+        class BadDB:
+            def upsert(self, *a, **k):
+                raise RuntimeError("database is locked")
+        L = LiqListener("x", BadDB())
+        L.buckets.add("XUSDT", NOW, "long", 50)
+        with self.assertRaises(RuntimeError):
+            L.flush()
+        rows = L.buckets.drain()
+        self.assertEqual(sum(r["long_usd"] for r in rows if r["interval"] == "5m"), 50)

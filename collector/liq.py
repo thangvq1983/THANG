@@ -57,6 +57,15 @@ class Buckets:
                     b[1] += usd
                     b[3] += 1
 
+    def restore(self, rows):
+        with self.lock:
+            for r in rows:
+                b = self.data[(r["symbol"], r["interval"], r["ts"])]
+                b[0] += r["long_usd"]
+                b[1] += r["short_usd"]
+                b[2] += r["long_n"]
+                b[3] += r["short_n"]
+
     def drain(self):
         with self.lock:
             out, self.data = self.data, collections.defaultdict(lambda: [0.0, 0.0, 0, 0])
@@ -79,7 +88,11 @@ class LiqListener(threading.Thread):
     def flush(self):
         rows = self.buckets.drain()
         if rows:
-            self.db.upsert("liq", rows, add_cols=("long_usd", "short_usd", "long_n", "short_n"))
+            try:
+                self.db.upsert("liq", rows, add_cols=("long_usd", "short_usd", "long_n", "short_n"))
+            except Exception:
+                self.buckets.restore(rows)                 # ghi lỗi (vd DB đang bận): giữ lại để lần sau ghi, không mất số liệu
+                raise
         if self.connected:
             m = now_ms() // 60_000 * 60_000
             self.db.upsert("market", [{"symbol": ALIVE, "interval": "1m", "ts": m, "value": 1, "fetched_at": now_ms()}])

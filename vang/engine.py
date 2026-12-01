@@ -63,7 +63,8 @@ def db_name(cfg, sym):
     return cfg["luu_tru"]["db"] if sym == "XAUUSDT" else f"lich_su_tai_san_{sym}.db"
 
 
-_SHARED = {"fred": (0.0, None), "fomc": (0.0, None)}      # dùng chung giữa các tài sản (tránh tải lặp)
+_SHARED = {"fred": (0.0, None), "fomc": (0.0, None), "fred_loi": 0.0, "fomc_loi": 0.0}   # dùng chung giữa các tài sản
+_RETRY_AFTER_FAIL = 30 * 60                                # nguồn lỗi: 30 phút sau mới thử lại (dùng dữ liệu đã lưu)
 
 
 def _f(x):
@@ -156,8 +157,7 @@ class Engine:
             self.store.kv_set("hop_dong", {"tick": next((f["tickSize"] for f in s["filters"] if f["filterType"] == "PRICE_FILTER"), None),
                                            "step": next((f["stepSize"] for f in s["filters"] if f["filterType"] == "LOT_SIZE"), None),
                                            "mmr": _f(s.get("maintMarginPercent")), "niem_yet": s.get("onboardDate"),
-                                           "loai": s.get("contractType"), "trang_thai": s.get("status"),
-                                           "ky_funding_gio": self._funding_hours(sym)})
+                                           "loai": s.get("contractType"), "trang_thai": s.get("status")})
             start = max(int(s.get("onboardDate") or 0), int(time.time() * 1000) - 500 * 24 * H) // H * H
         else:
             start = last                                   # tải lại nến cuối (có thể khi đó chưa đóng)
@@ -175,14 +175,19 @@ class Engine:
             start = int(raw[-1][0]) + H
         return n
 
-    def _funding_hours(self, sym):
+    def funding_hours(self):
+        """Kỳ funding (giờ) của hợp đồng – làm mới mỗi ngày; lỗi thì dùng lần lấy được gần nhất (không lưu giá trị đoán)."""
+        h = self.store.kv_get("ky_funding_gio", 24 * 3600)
+        if h:
+            return h
         try:
-            for x in self.cli.funding_info() or []:
-                if x.get("symbol") == sym:
-                    return _f(x.get("fundingIntervalHours")) or 8.0
-        except Exception:
-            pass
-        return 8.0                                  # fundingInfo chỉ liệt kê cặp có kỳ khác 8 giờ
+            rows = self.cli.get("/fapi/v1/fundingInfo", weight=0, limiter=self.cli.funding_limiter) or []
+            h = next((_f(x.get("fundingIntervalHours")) for x in rows if x.get("symbol") == self.sym), None) or 8.0
+            self.store.kv_set("ky_funding_gio", h)                  # fundingInfo chỉ liệt kê cặp có kỳ khác 8 giờ
+            return h
+        except Exception as e:
+            self.errors.append(f"fundingInfo: {e}")
+            return self.store.kv_get("ky_funding_gio")             # lần lấy được gần nhất (có thể None)
 
     def market(self):
         sym = self.cfg["hop_dong"]
@@ -226,13 +231,14 @@ class Engine:
         if tk:
             b, s = sum(_f(x["buyVol"]) for x in tk), sum(_f(x["sellVol"]) for x in tk)
             out["taker_4h_mua_pct"] = b / (b + s) * 100 if b + s else None
-        fr = self.store.kv_get("funding_7d", 4 * 3600)
+        fr = self.store.kv_get("funding_7d_v2", 3600)
         if fr is None:
-            fr = self._try("fundingRate", lambda: self.cli.get("/fapi/v1/fundingRate", {"symbol": sym, "limit": 42}, weight=0,
-                                                               limiter=self.cli.funding_limiter), default=None)
+            since = int(time.time() * 1000) - 7 * 24 * H
+            fr = self._try("fundingRate", lambda: self.cli.get("/fapi/v1/fundingRate", {"symbol": sym, "startTime": since, "limit": 200},
+                                                               weight=0, limiter=self.cli.funding_limiter), default=None)
             if fr is not None:
-                fr = [_f(x["fundingRate"]) for x in fr]
-                self.store.kv_set("funding_7d", fr)
+                fr = [_f(x["fundingRate"]) for x in fr if int(x["fundingTime"]) >= since]   # đúng 7 ngày (kỳ 4h hay 8h đều đúng)
+                self.store.kv_set("funding_7d_v2", fr)
         out["funding_tb_7d"] = sum(fr) / len(fr) if fr else None
         d = self._try("depth", self.cli.depth, sym, 1000)                 # weight 20; vàng rất dày lệnh: 100 mức chỉ phủ ~±0,04%
         if d:
@@ -247,7 +253,13 @@ class Engine:
             return v
         cached = self.store.kv_get("fred", self.cfg["vi_mo"]["lam_moi_gio"] * 3600)
         if cached:
+            _SHARED["fred"] = (time.time(), cached)
             return cached
+        if time.time() - _SHARED["fred_loi"] < _RETRY_AFTER_FAIL:      # vừa lỗi: không thử lại ngay
+            old = self.store.kv_get("fred") or _SHARED["fred"][1]
+            if old:
+                return dict(old, _cu=True)
+            raise RuntimeError("FRED lỗi gần đây – sẽ thử lại sau 30 phút")
         out = {}
         start = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 400 * 86400))
         try:
@@ -263,6 +275,7 @@ class Engine:
                         time.sleep(3 * (attempt + 1))
                 out[name] = [(d, float(v)) for d, v in list(csv.reader(io.StringIO(r.text)))[1:] if v not in ("", ".")]
         except Exception:
+            _SHARED["fred_loi"] = time.time()
             old = self.store.kv_get("fred")                   # lỗi: dùng lại dữ liệu đã lưu (đánh dấu cũ) thay vì bỏ trống
             if old:
                 old["_cu"] = True
@@ -273,17 +286,29 @@ class Engine:
         return out
 
     def events(self, now_ms):
+        """Lịch tin: FOMC (Fed, làm mới mỗi ngày) + tin nhập tay + NFP ước tính. Lỗi tải trang Fed KHÔNG làm mất
+        tin nhập tay / NFP: dùng lịch FOMC đã lưu lần trước (hoặc bỏ FOMC kèm cảnh báo)."""
         t, fomc = _SHARED["fomc"]
         if fomc is None or time.time() - t > 24 * 3600:
             fomc = self.store.kv_get("fomc", 24 * 3600)
+            if fomc is not None:
+                _SHARED["fomc"] = (time.time(), fomc)
         if fomc is None:
-            r = self.http.get(self.cfg["vi_mo"]["fomc_url"], timeout=60)
-            r.raise_for_status()
-            fomc = A.parse_fomc(r.text)
-            if not fomc:
-                raise RuntimeError("không đọc được lịch FOMC (trang của Fed có thể đã đổi cấu trúc)")
-            self.store.kv_set("fomc", fomc)
-        _SHARED["fomc"] = (time.time(), fomc)
+            if time.time() - _SHARED["fomc_loi"] < _RETRY_AFTER_FAIL:
+                fomc = self.store.kv_get("fomc") or []
+            else:
+                try:
+                    r = self.http.get(self.cfg["vi_mo"]["fomc_url"], timeout=60)
+                    r.raise_for_status()
+                    fomc = A.parse_fomc(r.text)
+                    if not fomc:
+                        raise RuntimeError("không đọc được lịch FOMC (trang của Fed có thể đã đổi cấu trúc)")
+                    self.store.kv_set("fomc", fomc)
+                    _SHARED["fomc"] = (time.time(), fomc)
+                except Exception as e:
+                    _SHARED["fomc_loi"] = time.time()
+                    self.errors.append(f"lịch FOMC: {type(e).__name__}: {str(e)[:120]} – dùng lịch đã lưu")
+                    fomc = self.store.kv_get("fomc") or []
         ev = [tuple(x) for x in fomc]
         ev += A.parse_manual_events(self.cfg["vi_mo"].get("tin_them"))
         if self.cfg["vi_mo"].get("uoc_tinh_nfp", True):
@@ -295,17 +320,21 @@ class Engine:
         idx = {x["t"]: i for i, x in enumerate(c)}
         for s in self.store.q("SELECT * FROM tin_hieu WHERE trang_thai='MỞ'"):
             i0 = idx.get(s["t"] + H)                       # vào ở giá mở nến kế tiếp
-            if i0 is None:
-                continue
-            d, e, sl, tp = s["huong"], s["vao"], s["sl"], s["tp"]
+            if i0 is None:                                 # sàn thiếu nến: dùng nến đầu tiên sau tín hiệu (nếu đã có)
+                i0 = next((j for j, x in enumerate(c) if x["t"] > s["t"]), None)
+                if i0 is None:
+                    continue
+            d, sl, tp = s["huong"], s["sl"], s["tp"]
+            e = c[i0]["o"]                                  # khớp thật ở giá mở nến kế tiếp (như kiểm chứng)
+            risk = abs(e - sl)
             done = None
             for i in range(i0, len(c)):
                 x = c[i]
                 if d > 0:
-                    hit = ("CẮT LỖ", sl) if x["l"] <= sl else ("CHỐT LỜI", tp) if x["h"] >= tp else None
+                    hit = ("CẮT LỖ", min(x["o"], sl)) if x["l"] <= sl else ("CHỐT LỜI", tp) if x["h"] >= tp else None
                 else:
-                    hit = ("CẮT LỖ", sl) if x["h"] >= sl else ("CHỐT LỜI", tp) if x["l"] <= tp else None
-                if hit is None and A.must_close(x["t"], rules):
+                    hit = ("CẮT LỖ", max(x["o"], sl)) if x["h"] >= sl else ("CHỐT LỜI", tp) if x["l"] <= tp else None
+                if hit is None and A.must_close(x["t"] + H, rules):
                     hit = ("ĐÓNG TRƯỚC CUỐI TUẦN", x["c"])
                 if hit is None and i - i0 + 1 >= rules["giu_toi_da_gio"]:
                     hit = ("HẾT 72 GIỜ", x["c"])
@@ -314,9 +343,9 @@ class Engine:
                     break
             if done:
                 cost = e * 2 * (self.cfg["rui_ro"]["phi_moi_chieu_pct"] + self.cfg["rui_ro"]["truot_gia_pct"]) / 100
-                R = (d * (done[1] - e) - cost) / s["rui_ro"]
-                self.store.ex("UPDATE tin_hieu SET trang_thai='ĐÃ ĐÓNG', t_dong=?, gia_dong=?, R=?, ly_do_dong=? WHERE id=?",
-                              (done[0], done[1], R, done[2], s["id"]))
+                R = (d * (done[1] - e) - cost) / risk if risk > 0 else 0.0
+                self.store.ex("UPDATE tin_hieu SET trang_thai='ĐÃ ĐÓNG', vao=?, rui_ro=?, t_dong=?, gia_dong=?, R=?, ly_do_dong=? "
+                              "WHERE id=?", (e, risk, done[0], done[1], R, done[2], s["id"]))
 
     def journal(self):
         rows = self.store.q("SELECT * FROM tin_hieu ORDER BY t DESC LIMIT 100")
@@ -382,12 +411,19 @@ class Engine:
                                    "xu_huong_h4": h4, "trong_khung_gio": 7 <= hr < 16, "da_pha_hom_nay": broken,
                                    "bien_da_xong": hr >= 7}
             if sig and st["bat"]:
-                st["ke_hoach"] = A.plan(sig, price, atr1, sc, cfg["rui_ro"], step=_f(info.get("step")) or 0.001, mmr=(info.get("mmr") or 2.5) / 100)
-                if not why_block:
+                old = self.store.q("SELECT ke_hoach FROM tin_hieu WHERE setup=? AND t=?", (k, x["t"]))
+                st["ke_hoach"] = (json.loads(old[0]["ke_hoach"]) if old and old[0]["ke_hoach"] not in (None, "{}") else
+                                  A.plan(sig, c[i]["c"], atr1, sc, cfg["rui_ro"], step=_f(info.get("step")) or 0.001,
+                                         mmr=(info.get("mmr") or 2.5) / 100))
+                if st["ke_hoach"] is None:                 # khối lượng < bước tối thiểu (vốn nhỏ / SL quá rộng)
+                    st["bi_chan"] = ["khối lượng tính ra nhỏ hơn bước tối thiểu của sàn với vốn và % rủi ro hiện tại"]
+                elif why_block:
+                    st["bi_chan"] = why_block
+                else:
                     ins = self.store.ex("INSERT OR IGNORE INTO tin_hieu(setup, t, huong, vao, sl, tp, rui_ro, ke_hoach, trang_thai) "
                                         "VALUES (?,?,?,?,?,?,?,?, 'MỞ')",
                                         (k, x["t"], sig, c[i]["c"], st["ke_hoach"]["sl"], st["ke_hoach"]["tp"],
-                                         sc["sl_atr"] * atr1, json.dumps(st["ke_hoach"])))
+                                         abs(c[i]["c"] - st["ke_hoach"]["sl"]), json.dumps(st["ke_hoach"])))
                     if ins.rowcount and k != "huong_nghieng":     # hướng nghiêng: chỉ ghi nhật ký, không báo (tín hiệu yếu, mỗi ngày)
                         new_signals.append({"setup": k, "ten": sc["ten"], "huong": sig, "ke_hoach": st["ke_hoach"], "t": x["t"]})
             setups[k] = st
@@ -399,13 +435,24 @@ class Engine:
         risk_cfg, step, mmr = cfg["rui_ro"], _f(info.get("step")) or 0.001, (info.get("mmr") or 2.5) / 100
         score, parts = A.bias_score(B, i)
         bias = 1 if score > 0 else -1 if score < 0 else (h4 or d1 or (1 if price >= B["e1"][i] else -1))
-        active = {k: v["tin_hieu"] for k, v in setups.items() if v["bat"] and v["tin_hieu"] and k != "huong_nghieng"}
+        # thiết lập chỉ được dùng khi KHÔNG bị chặn lúc nến đóng (giống kiểm chứng + nhật ký)
+        active = {k: v["tin_hieu"] for k, v in setups.items()
+                  if v["bat"] and v["tin_hieu"] and k != "huong_nghieng" and not v.get("bi_chan")}
         dirs = set(active.values())
+        bt = (self.backtest_summary(self.sym) or {}).get("thiet_lap") or {}
+
+        def proven(k):          # lãi cả trong mẫu lẫn ngoài mẫu (theo walk-forward) -> độ tin cậy TRUNG BÌNH; còn lại THẤP
+            b = bt.get(k) or {}
+            rows = b.get("bang") or []
+            return len(rows) >= 2 and all((r[1].get("tb_R") or 0) > 0 for r in rows[:2])
         if len(dirs) == 1:
             dd = dirs.pop()
             first = next(k for k in A.SETUPS if k in active)
-            plan_v, nguon, tin_cay = setups[first]["ke_hoach"], "THIẾT LẬP", "TRUNG BÌNH"
+            plan_v, nguon = setups[first]["ke_hoach"], "THIẾT LẬP"
+            tin_cay = "TRUNG BÌNH" if proven(first) else "THẤP"
             note = "Thiết lập kích hoạt ở nến 1h vừa đóng: " + ", ".join(setups[k]["ten"] for k in active)
+            if not proven(first):
+                note += " · thiết lập này CHƯA lãi ổn định trong kiểm chứng (xem bảng bên dưới)"
             if dd != bias:
                 note += " · lưu ý: ngược hướng nghiêng chung"
         else:
@@ -432,11 +479,25 @@ class Engine:
                              + (" – nến H4 gần nhất ĐÃ đóng sai phía: hướng này đang yếu" if violated else "")}
         if violated and nguon == "HƯỚNG NGHIÊNG":
             tin_cay = "RẤT THẤP"
+        # giá đã đi bao xa so với giá vào của phiếu (tính bằng ATR 1h) – quá 0,5 ATR theo hướng lệnh: không đuổi
+        lech = (price - plan_v["vao"]) * dd / atr1 if plan_v and atr1 else 0.0
+        if plan_v:
+            plan_v = dict(plan_v, lech_atr=round(lech, 2), gia_hien_tai=price)
+        stale_candle = now - (x["t"] + H) > 70 * 60_000
+        if stale_candle:
+            why_now = ["dữ liệu nến 1h bị cũ (lần cập nhật nến cuối quá 70 phút) – không ra quyết định trên dữ liệu cũ"] + list(why_now)
         if why_now:
             vao = "KHÔNG VÀO LÚC NÀY"
             note = "Không mở lệnh mới: " + "; ".join(why_now) + " · " + note
+        elif plan_v and ((dd > 0 and price <= plan_v["sl"]) or (dd < 0 and price >= plan_v["sl"])):
+            vao = "ĐÃ CHẠM CẮT LỖ – BỎ"
+        elif lech > 0.5:
+            vao = "ĐÃ CHẠY XA – KHÔNG ĐUỔI LỆNH"
+            note += f" · giá đã đi {lech:.1f} ATR theo hướng lệnh kể từ tín hiệu: chờ hồi (phương án 2) hoặc bỏ qua"
         elif nguon == "THIẾT LẬP":
             vao = "CÓ THỂ VÀO"
+        elif abs(score) < 2:
+            vao = "KHÔNG NÊN VÀO – XU HƯỚNG KHÔNG RÕ"
         else:
             vao = "CHỈ THAM KHẢO"
 
@@ -463,7 +524,7 @@ class Engine:
         cl24 = [y["c"] for y in c[-24 * 30:]]
         out = {
             "time": now, "hop_dong": cfg["hop_dong"], "ten": cfg.get("ten", "Vàng"), "loai": cfg.get("loai", "vang"),
-            "ky_funding_gio": info.get("ky_funding_gio") or (4.0 if self.sym == "XAUUSDT" else 8.0), "thong_tin_hop_dong": info, "gia": price, "thi_truong": mk,
+            "ky_funding_gio": self.funding_hours(), "thong_tin_hop_dong": info, "gia": price, "thi_truong": mk,
             "ket_luan": verdict, "ghi_chu": note, "ke_hoach": plan_v, "ke_hoach_cho": plan_wait, "nguon_ket_luan": nguon,
             "do_tin_cay": tin_cay, "trang_thai_vao": vao, "diem_sai": diem_sai, "diem_huong": score, "thanh_phan_huong": parts, "chan": why_now, "chan_nen_vua_dong": why_block,
             "xu_huong": {"d1": d1, "h4": h4, "ema50_d1": B["edf"][jd] if jd >= 0 else None, "ema200_d1": B["eds"][jd] if jd >= 0 else None,

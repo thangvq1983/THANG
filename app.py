@@ -372,7 +372,9 @@ def ls_maybe_auto(cfg):
 
 
 # ---------------------------------------------------------------- VÀNG + COIN LỚN (vang/: XAUUSDT, BTC, ETH, BNB, SOL – mỗi 5 phút)
-VG = {"engines": {}, "busy": False, "msg": "Chưa chạy", "err": {}, "kick": threading.Event(), "cfg": None}
+VG = {"engines": {}, "busy": False, "msg": "Chưa chạy", "err": {}, "kick": threading.Event(), "cfg": None,
+      "lock": threading.Lock(), "on": False}
+NOTIFY_LOCK = threading.Lock()          # một luồng gửi thông báo tại một thời điểm: chống báo trùng + hỏng file chống trùng
 
 
 def vg_cfg():
@@ -391,7 +393,7 @@ def vg_assets():
 
 def vg_run(only=None):
     """Một lượt phân tích cho mọi tài sản (hoặc một). Tín hiệu mới -> thông báo trên trang + Windows/Telegram/Calendar."""
-    if VG["busy"]:
+    if not VG["lock"].acquire(blocking=False):        # đang có lượt chạy: không chạy chồng (cùng Engine / cùng DB)
         return False
     VG["busy"] = True
     try:
@@ -413,31 +415,39 @@ def vg_run(only=None):
                 continue
             new = out.get("tin_hieu_moi") or []
             if new and (eng.cfg.get("thong_bao") or {}).get("bat", True):
-                cfg = cfg_now()
-                items = [(VE.notify_row(sg, sym, out.get("ten") or sym), "LONG" if sg["huong"] > 0 else "SHORT") for sg in new]
-                now = time.time()
-                for r, side in items:
-                    title, lines = signals.message(r, side)
-                    S.alert_id += 1
-                    S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "tai_san",
-                                     "title": f"{(out.get('ten') or sym).upper()} – " + title,
-                                     "body": " · ".join(lines), "symbol": sym, "side": side})
                 try:
-                    reload_env()
-                    tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
-                    signals.notify(items, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+                    try:
+                        cfg = cfg_now()
+                    except Exception:
+                        cfg = {}                              # config.yaml đang lỗi: vẫn báo bằng cài đặt mặc định
+                    items = [(VE.notify_row(sg, sym, out.get("ten") or sym), "LONG" if sg["huong"] > 0 else "SHORT") for sg in new]
+                    with NOTIFY_LOCK:
+                        now = time.time()
+                        for r, side in items:
+                            title, lines = signals.message(r, side)
+                            S.alert_id += 1
+                            S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "tai_san",
+                                             "title": f"{(out.get('ten') or sym).upper()} – " + title,
+                                             "body": " · ".join(lines), "symbol": sym, "side": side})
+                        reload_env()
+                        tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+                        signals.notify(items, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
                 except Exception:
                     log.exception("Lỗi khi gửi thông báo tín hiệu %s", sym)
         VG["msg"] = f"Cập nhật {datetime.now():%H:%M:%S}" + (f" · lỗi: {', '.join(VG['err'])}" if VG["err"] else "")
         return True
     finally:
         VG["busy"] = False
+        VG["lock"].release()
 
 
 def vg_loop(every_min):
     time.sleep(20)                                     # để các bộ quét khác khởi động trước
     while True:
-        vg_run()
+        try:
+            vg_run()
+        except Exception:                              # không bao giờ để luồng nền chết
+            log.exception("Lượt phân tích vàng / coin lớn lỗi")
         VG["kick"].wait(max(1.0, every_min) * 60)
         VG["kick"].clear()
 
@@ -450,6 +460,7 @@ def vg_start(app_cfg):
         every = float(vg_cfg().get("chu_ky_phut", 5))
     except Exception:
         every = 5.0
+    VG["on"] = True
     threading.Thread(target=vg_loop, args=(every,), daemon=True, name="vang").start()
 
 
@@ -458,12 +469,20 @@ def vg_result(sym):
     if sym not in vg_assets():
         return json.dumps({"error": f"{sym} chưa có trong mục tai_san của vang/config.yaml"}, ensure_ascii=False)
     eng = VG["engines"].get(sym)
-    if eng and eng.last:
-        return json.dumps(eng.last, ensure_ascii=False, default=str)
-    f = os.path.join(BASE_DIR, "ket_qua_vang", f"moi_nhat_{sym}.json")      # kết quả lần mở trước
-    if os.path.exists(f):
-        with open(f, encoding="utf-8") as fh:
-            return fh.read()
+    out = eng.last if eng and eng.last else None
+    if out is None:
+        f = os.path.join(BASE_DIR, "ket_qua_vang", f"moi_nhat_{sym}.json")      # kết quả lần mở trước
+        if os.path.exists(f):
+            try:
+                with open(f, encoding="utf-8") as fh:
+                    out = json.load(fh)
+            except ValueError:
+                out = None
+    if out is not None:
+        # luôn kèm lỗi lượt gần nhất + tuổi kết quả để giao diện cảnh báo khi kết quả đã cũ (không hiện cũ như mới)
+        out = dict(out, loi_moi_nhat=VG["err"].get(sym), tuoi_giay=round(time.time() - out.get("time", 0) / 1000),
+                   chu_ky_giay=float(vg_cfg().get("chu_ky_phut", 5)) * 60, dang_chay=VG["on"])
+        return json.dumps(out, ensure_ascii=False, default=str)
     err = VG["err"].get(sym)
     return json.dumps({"error": f"Lỗi: {err}" if err else "Đang phân tích lần đầu (tải lịch sử nến) – chờ khoảng 1 phút"},
                       ensure_ascii=False)
@@ -619,32 +638,33 @@ def th_rebuild(cfg=None):
         sv = TD["svc"]
         if sv and any(r["symbol"] not in sv.detail_syms for r, _ in strong) and sv.busy != "chi_tiet":
             sv.request_detail()          # để ngăn chi tiết có ngay dữ liệu OI / funding / thanh lý của coin vừa đạt kết luận
-        dd = dedup_for(cfg)
-        now = time.time()
-        fresh = dd.fresh(strong, now, commit=False)
-        fresh_keys = {(r["symbol"], sd) for r, sd in fresh}
-        S.confirmed = tonghop.widget_items(out, dd.seen, fresh_keys)     # thời điểm báo đầu tiên: giây (như trước)
-        for it in S.confirmed:
-            if it["first_ts"] is None:
-                it["first_ts"] = now
-        if fresh:
-            for r, side in fresh:
-                title, lines = signals.message(r, side)
-                S.alert_id += 1
-                S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "xac_nhan", "title": title,
-                                 "body": " · ".join(lines), "symbol": r["symbol"], "side": side})
-            if (cfg.get("app") or {}).get("bang_tin_hieu", True):
+        with NOTIFY_LOCK:                 # 3 bộ quét có thể gộp cùng lúc: một luồng xét-gửi-ghi tại một thời điểm
+            dd = dedup_for(cfg)
+            now = time.time()
+            fresh = dd.fresh(strong, now, commit=False)
+            fresh_keys = {(r["symbol"], sd) for r, sd in fresh}
+            S.confirmed = tonghop.widget_items(out, dd.seen, fresh_keys)     # thời điểm báo đầu tiên: giây (như trước)
+            for it in S.confirmed:
+                if it["first_ts"] is None:
+                    it["first_ts"] = now
+            if fresh:
+                for r, side in fresh:
+                    title, lines = signals.message(r, side)
+                    S.alert_id += 1
+                    S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "xac_nhan", "title": title,
+                                     "body": " · ".join(lines), "symbol": r["symbol"], "side": side})
+                if (cfg.get("app") or {}).get("bang_tin_hieu", True):
+                    try:
+                        ensure_widget(cfg, show=True)
+                    except Exception:
+                        log.exception("Không mở được bảng tín hiệu")
                 try:
-                    ensure_widget(cfg, show=True)
+                    reload_env()
+                    tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+                    signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
                 except Exception:
-                    log.exception("Không mở được bảng tín hiệu")
-            try:
-                reload_env()
-                tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
-                signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
-            except Exception:
-                log.exception("Lỗi khi gửi thông báo")
-            dd.commit(fresh, now)
+                    log.exception("Lỗi khi gửi thông báo")
+                dd.commit(fresh, now)
         return out
     except Exception:
         log.exception("Không gộp được kết luận cuối cùng")
@@ -1100,7 +1120,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._ok_origin():
             return self._send(403, '{"error":"forbidden"}')
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = max(0, min(int(self.headers.get("Content-Length") or 0), 5_000_000))
+        except ValueError:
+            n = 0
         try:
             body = json.loads(self.rfile.read(n) or b"{}")
         except ValueError:
@@ -1115,9 +1138,10 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/quet6":
             return self._send(200, json.dumps({"started": q6_job()}))
         if p.split("?")[0] == "/api/vang/run":
+            if not VG["on"]:
+                return self._send(200, json.dumps({"started": False, "msg": "Phân tích vàng / coin lớn đang tắt (app.vang: false)"},
+                                                  ensure_ascii=False))
             VG["kick"].set()
-            if not any(t.name == "vang" for t in threading.enumerate()):
-                threading.Thread(target=vg_run, daemon=True).start()
             return self._send(200, '{"started":true}')
         if p == "/api/longshort/scan":
             return self._send(200, json.dumps({"started": ls_job()}))

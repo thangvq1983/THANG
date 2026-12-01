@@ -182,7 +182,7 @@ class TestBacktestAndPaper(unittest.TestCase):
             e.paper_update(fri, RULES)
             r = e.store.q("SELECT * FROM tin_hieu WHERE setup='pha_bien_phien_a'")[0]
             self.assertEqual(r["ly_do_dong"], "ĐÓNG TRƯỚC CUỐI TUẦN")
-            self.assertEqual(r["t_dong"], utc("2026-11-27 21:00"))
+            self.assertEqual(r["t_dong"], utc("2026-11-27 20:00"))                 # đóng đúng 20h UTC (nến 19–20h)
             self.assertIsInstance(e.store, Store)
             e.store.conn.close()
 
@@ -219,3 +219,43 @@ class TestMultiAsset(unittest.TestCase):
         hits = [j for j in range(len(c) - 48, len(c)) if A.sig_huong_nghieng(B, j)]
         self.assertEqual(len(hits), 2)                                               # mỗi ngày một lần
         self.assertTrue(all((c[j]["t"] // H) % 24 == 12 for j in hits))
+
+
+class TestReviewFixes(unittest.TestCase):
+    def test_liquidation_exact_and_margin_cap(self):
+        p = A.plan(-1, 4000.0, 15.0, {"sl_atr": 3.0, "rr": 1.5}, RISK)
+        L, mmr = p["don_bay"], RISK["ty_le_ky_quy_duy_tri"]
+        self.assertAlmostEqual(p["gia_thanh_ly_uoc_tinh"], 4000 * (1 + 1 / L) / (1 + mmr))
+        q = A.plan(1, 4000.0, 15.0, {"sl_atr": 3.0, "rr": 1.5}, RISK)
+        self.assertAlmostEqual(q["gia_thanh_ly_uoc_tinh"], 4000 * (1 - 1 / q["don_bay"]) / (1 - mmr))
+        tight = A.plan(1, 4000.0, 0.5, {"sl_atr": 1.0, "rr": 1.5}, RISK)       # SL rất hẹp
+        self.assertTrue(tight["giam_khoi_luong"])
+        self.assertLessEqual(tight["ky_quy_usdt"], 330 + 1e-6)
+        self.assertLess(tight["rui_ro_usdt"], 10)
+
+    def test_events_keep_manual_when_fed_down(self):
+        from vang import engine as VE
+
+        class Fake:
+            data_limiter = funding_limiter = None
+            base_url = "fake"
+
+        class DownHTTP:
+            def get(self, *a, **k):
+                raise ConnectionError("Fed không truy cập được")
+        with tempfile.TemporaryDirectory() as d:
+            cfg = {"luu_tru": {"thu_muc": d, "db": "v.db"}, "api": {}, "rui_ro": RISK, "luat": RULES,
+                   "vi_mo": {"fomc_url": "x", "tin_them": ["2026-12-10 13:30 CPI Mỹ"], "uoc_tinh_nfp": True}}
+            VE._SHARED.update(fomc=(0.0, None), fomc_loi=0.0)
+            e = VE.Engine(cfg, db_path=os.path.join(d, "v.db"), client=Fake())
+            e.http = DownHTTP()
+            ev = e.events(utc("2026-12-01 10:00"))
+            self.assertIn((utc("2026-12-10 13:30"), "CPI Mỹ"), ev)
+            self.assertTrue(any("NFP" in n for _, n in ev))
+            self.assertTrue(any("FOMC" in x for x in e.errors))
+            e.store.conn.close()
+
+    def test_session_crypto_friday_night(self):
+        self.assertNotEqual(A.session(utc("2026-11-27 22:30"), weekend=False)[0], "cuoi_tuan")
+        self.assertEqual(A.session(utc("2026-11-27 22:30"))[0], "cuoi_tuan")         # vàng: đã đóng cửa (22h UTC mùa đông)
+        self.assertNotEqual(A.session(utc("2026-11-27 21:30"))[0], "cuoi_tuan")      # vàng: chưa đóng

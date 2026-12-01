@@ -182,7 +182,7 @@ class Deduper:
             self.seen[f"{r['symbol']}|{s}"] = now
         self.seen = {k: v for k, v in self.seen.items() if now - v < 7 * 86400}
         try:
-            tmp = self.path + ".tmp"
+            tmp = f"{self.path}.{os.getpid()}.{threading.get_ident()}.tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self.seen, f)
             os.replace(tmp, self.path)

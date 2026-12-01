@@ -44,7 +44,31 @@ FOMC = ["2020-09-16", "2020-11-05", "2020-12-16",
 
 
 def fomc_events():
-    return [(A.ny_to_utc_ms(dt.date.fromisoformat(d), 14, 0), "FOMC") for d in FOMC]
+    """FOMC + NFP ước tính (thứ 6 đầu tháng 8:30 New York) – giống luật tránh tin khi chạy trực tiếp."""
+    ev = [(A.ny_to_utc_ms(dt.date.fromisoformat(d), 14, 0), "FOMC") for d in FOMC]
+    for y in range(2020, dt.date.today().year + 1):
+        for m in range(1, 13):
+            first = dt.date(y, m, 1)
+            ev.append((A.ny_to_utc_ms(first + dt.timedelta(days=(4 - first.weekday()) % 7), 8, 30), "NFP"))
+    return sorted(ev)
+
+
+def avg_funding_per_hour(sym):
+    """Funding trung bình mỗi giờ (phần thập phân) từ 1000 kỳ gần nhất – ước tính chi phí giữ lệnh. Lỗi -> 0."""
+    try:
+        s = requests.Session()
+        for base in ("https://fapi.binance.com", "https://www.binance.com"):
+            r = s.get(base + "/fapi/v1/fundingRate", params={"symbol": sym, "limit": 1000}, timeout=30)
+            if r.status_code == 200:
+                rows = r.json()
+                break
+        else:
+            return 0.0
+        ts = [x["fundingTime"] for x in rows]
+        hours = max(1.0, (ts[-1] - ts[0]) / 3_600_000 / max(1, len(ts) - 1))
+        return sum(float(x["fundingRate"]) for x in rows) / len(rows) / hours
+    except Exception:
+        return 0.0
 
 
 # ---------------------------------------------------------------- dữ liệu
@@ -89,31 +113,47 @@ def load(cache, prefix):
 
 
 # ---------------------------------------------------------------- mô phỏng
-def run(c, setup, sl_atr, rr, rules, events, start=None, end=None, B=None):
+_FH = {"v": 0.0}          # funding trung bình mỗi giờ của tài sản đang kiểm chứng
+
+
+def run(c, setup, sl_atr, rr, rules, events, start=None, end=None, B=None, funding_h=None):
+    """Mô phỏng một thiết lập – CÙNG luật với chạy trực tiếp (vang/engine.py paper_update):
+    vào ở giá mở nến kế tiếp; SL/TP cố định; cùng nến chạm cả hai = chạm SL; giá mở nhảy qua SL -> khớp ở giá mở (trượt);
+    đóng ở giá đóng nến khi tới giờ đóng cuối tuần hoặc đủ `giu_toi_da_gio` nến; phí + trượt giá; funding ước tính
+    (funding_h = funding trung bình mỗi giờ, phần thập phân: LONG trả khi dương, SHORT nhận)."""
     B = B or A.build(c)
     a = B["atr"]
+    funding_h = _FH["v"] if funding_h is None else funding_h
     used = set()
     trades, pos = [], None
     for i in range(250, len(c) - 1):
         t = c[i]["t"]
+        sig = A.SIG[setup](B, i, used) if setup == "pha_bien_phien_a" else A.SIG[setup](B, i)   # luôn xét (để "lần đầu trong ngày" khớp chạy trực tiếp)
         if pos:
             d, e, sl, tp, ti, risk = pos
             x = c[i]
             hit = None
             if d > 0:
-                hit = sl if x["l"] <= sl else tp if x["h"] >= tp else None
+                if x["l"] <= sl:
+                    hit = min(x["o"], sl)
+                elif x["h"] >= tp:
+                    hit = tp
             else:
-                hit = sl if x["h"] >= sl else tp if x["l"] <= tp else None
-            if hit is None and (A.must_close(t, rules) or i - ti >= rules["giu_toi_da_gio"]):
+                if x["h"] >= sl:
+                    hit = max(x["o"], sl)
+                elif x["l"] <= tp:
+                    hit = tp
+            if hit is None and (A.must_close(t + H, rules) or i - ti + 1 >= rules["giu_toi_da_gio"]):
                 hit = x["c"]
             if hit is None:
                 continue
-            trades.append({"t": c[ti]["t"], "huong": d, "R": (d * (hit - e) - e * COST) / risk})
+            hours = i - ti + 1
+            pnl = d * (hit - e) - e * COST - d * funding_h * hours * e
+            trades.append({"t": c[ti]["t"], "huong": d, "R": pnl / risk})
             pos = None
             continue
         if start and t < start or end and t >= end:
             continue
-        sig = A.SIG[setup](B, i, used) if setup == "pha_bien_phien_a" else A.SIG[setup](B, i)
         if not sig or A.blocked(c[i]["t"] + H, events, rules):          # quyết định lúc nến đóng
             continue
         e = c[i + 1]["o"]
@@ -158,14 +198,15 @@ def crypto_asset(cfg, sym, cache, ev):
         print(f"{sym}: thiếu dữ liệu ({len(c)} nến)")
         return None
     B = A.build(c)
-    print(f"\n===== {sym}: {len(c)} nến 1h =====")
-    res = {"du_lieu": [c[0]["t"], c[-1]["t"]], "thiet_lap": {}}
+    _FH["v"] = avg_funding_per_hour(sym)
+    print(f"\n===== {sym}: {len(c)} nến 1h, funding TB {_FH['v'] * 100:.5f}%/giờ =====")
+    res = {"du_lieu": [c[0]["t"], c[-1]["t"]], "funding_tb_gio": _FH["v"], "thiet_lap": {}}
     for setup in A.SETUPS:
         sl, rr, s_in = grid_pick(c, setup, rules, ev, ms(2024), B)
         s_oos = stats(run(c, setup, sl, rr, rules, ev, start=ms(2024), B=B))
         cur = ac["thiet_lap"][setup]
         s_cur = stats(run(c, setup, cur["sl_atr"], cur["rr"], rules, ev, start=ms(2024), B=B))
-        res["thiet_lap"][setup] = {"ten": cur["ten"], "sl_atr_chon": sl, "rr_chon": rr,
+        res["thiet_lap"][setup] = {"ten": cur["ten"], "sl_atr_chon": sl, "rr_chon": rr, "loi_trong_mau": (s_in.get("tb_R") or 0) > 0,
                                    "bang": [[f"{sym} 2020–23 (trong mẫu)", s_in], [f"{sym} 2024→ (ngoài mẫu)", s_oos],
                                             [f"{sym} 2024→ với cấu hình đang dùng", s_cur]]}
         print(f"  {cur['ten']}: SL {sl}×ATR R:R {rr} | trong mẫu {s_in} | NGOÀI MẪU {s_oos}")
@@ -198,6 +239,7 @@ def main():
     px, xau = load(cache, "paxg"), load(cache, "xau")
     print(f"PAXG {len(px)} nến 1h, XAUUSDT {len(xau)} nến 1h")
     Bp, Bx = A.build(px), A.build(xau)
+    _FH["v"] = avg_funding_per_hour("XAUUSDT")          # PAXG spot không có funding; dùng funding của XAUUSDT làm ước tính
     gold = {"du_lieu": {"paxg": [px[0]["t"], px[-1]["t"]], "xau": [xau[0]["t"], xau[-1]["t"]]}, "thiet_lap": {}}
     for setup in A.SETUPS:
         sl, rr, s_in = grid_pick(px, setup, rules, ev, ms(2024), Bp)
@@ -205,7 +247,7 @@ def main():
         s_xau = stats(run(xau, setup, sl, rr, rules, ev, B=Bx))
         cur = cfg["thiet_lap"][setup]
         s_cur = stats(run(xau, setup, cur["sl_atr"], cur["rr"], rules, ev, B=Bx))
-        gold["thiet_lap"][setup] = {"ten": cur["ten"], "sl_atr_chon": sl, "rr_chon": rr, "trong_mau_paxg_2020_2023": s_in,
+        gold["thiet_lap"][setup] = {"ten": cur["ten"], "sl_atr_chon": sl, "rr_chon": rr, "loi_trong_mau": (s_in.get("tb_R") or 0) > 0, "trong_mau_paxg_2020_2023": s_in,
                                     "ngoai_mau_paxg_2024_nay": s_oos, "ngoai_mau_xau": s_xau, "xau_theo_cau_hinh": s_cur,
                                     "bang": [["PAXG 2020–23 (trong mẫu)", s_in], ["PAXG 2024→ (ngoài mẫu)", s_oos],
                                              ["XAUUSDT (ngoài mẫu)", s_xau]]}

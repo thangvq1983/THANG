@@ -99,7 +99,7 @@ function ticketText(r){
    'Vào lệnh: Limit '+fp(p.vao)+' (hoặc Market nếu giá vẫn trong vùng '+fp(p.vungTu)+'–'+fp(p.vungDen)+')',
    'Khối lượng: '+fq(p.klCoin)+' '+base+' ≈ '+fq(p.klUsdt)+' USDT · ký quỹ ≈ '+fq(r.kyQuy)+' USDT',
    'Cắt lỗ (Stop Market): '+fp(p.sl)+' → nếu dính mất ≈ '+fq(p.ruiRoUsdt)+' USDT ('+(+p.ruiRoPct).toFixed(1)+'% giá)',
-   'Chốt lời 1: '+fp(p.tp1)+' (lời 1R) – chốt 50%, rồi dời cắt lỗ về giá vào (hòa vốn)',
+   'Chốt lời 1: '+fp(p.tp1)+' (lời 1R) – chốt 50%, rồi dời cắt lỗ về giá vào '+(p.tp1>p.vao?'+':'−')+'0,12% (hòa vốn sau phí)',
    'Chốt lời 2: '+fp(p.tp2)+' (lời 2R) – chốt phần còn lại',
    'Huỷ lệnh chờ nếu sau 2 giờ chưa khớp, hoặc giá chạm TP1 trước khi khớp'].join('\n')}
 function sigCard(r,idx){
@@ -110,7 +110,7 @@ function sigCard(r,idx){
     <div><span class="k">Vào lệnh</span><b>${fp(p.vao)}</b><span class="k">vùng ${fp(p.vungTu)}–${fp(p.vungDen)}</span></div>
     <div><span class="k">Cắt lỗ (SL)</span><b class="dn">${fp(p.sl)}</b><span class="k">−${(+p.ruiRoPct).toFixed(1)}%</span></div>
     <div><span class="k">Đòn bẩy gợi ý</span><b>${r.donBay}x</b><span class="k">ký quỹ ≈ ${fq(r.kyQuy)}$</span></div>
-    <div><span class="k">TP1 · chốt 50%</span><b class="up">${fp(p.tp1)}</b><span class="k">+1R, dời SL hòa vốn</span></div>
+    <div><span class="k">TP1 · chốt 50%</span><b class="up">${fp(p.tp1)}</b><span class="k">+1R, dời SL về giá vào ± 0,12%</span></div>
     <div><span class="k">TP2 · phần còn lại</span><b class="up">${fp(p.tp2)}</b><span class="k">+2R</span></div>
     <div><span class="k">Khối lượng</span><b>${fq(p.klCoin)}</b><span class="k">≈ ${fq(p.klUsdt)} USDT</span></div></div>`:'<div class="mut">Không lập được kế hoạch lệnh.</div>';
   const skip=(r.boQua||[]).map(w=>`<div class="skip">⛔ ${esc(w)}</div>`).join('');

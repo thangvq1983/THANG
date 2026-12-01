@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
             m.put("nextAt", ScanService.nextAt);
             m.put("settings", ScanService.config(MainActivity.this).toMap());
             m.put("battery", batteryOk());
-            m.put("version", "1.2.0");
+            m.put("version", "1.2.1");
             return Json.write(m);
         }
 

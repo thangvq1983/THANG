@@ -112,6 +112,17 @@ class TestUnify(unittest.TestCase):
         self.assertEqual(by["AUSDT"]["muc"], "THEO DÕI")
         self.assertEqual(T.common_risk("BUSDT", -1, T.vote_ls(ls_out([ls_row("BUSDT", phu=["BTC < -50: chặn Long altcoin"])]))["BUSDT"], None), [])
 
+    def test_opposite_lean_caps_level(self):
+        """2 bộ SHORT + bộ thứ 3 không bỏ phiếu nhưng nghiêng LONG -> chỉ THEO DÕI (không được KHÁ)."""
+        out = T.unify({"short": [main_row("AUSDT")]}, [q6_row("AUSDT")],
+                      ls_out([ls_row("AUSDT", kl="ĐỨNG NGOÀI", tong=20)]))
+        r = out["rows"][0]
+        self.assertEqual(r["muc"], "THEO DÕI")
+        self.assertTrue(any("nghiêng ngược" in x for x in r["rui_ro"]))
+        out = T.unify({"short": [main_row("AUSDT")]}, [q6_row("AUSDT")],
+                      ls_out([ls_row("AUSDT", kl="ĐỨNG NGOÀI", tong=-5)]))
+        self.assertEqual(out["rows"][0]["muc"], "KHÁ")                           # trung tính -> vẫn KHÁ
+
     def test_plan_priority(self):
         out = T.unify({"short": [main_row("AUSDT")]}, [q6_row("AUSDT")], ls_out([ls_row("AUSDT")]))
         self.assertEqual(out["rows"][0]["ke_hoach"]["nguon"], T.TEN["ls"])

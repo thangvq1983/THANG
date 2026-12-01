@@ -74,8 +74,8 @@ class TestPlan(unittest.TestCase):
         # hỗ trợ 95 nằm trước TP1 (83.5) -> cảnh báo cản gần
         self.assertAlmostEqual(p["can_gan"], 95)
         # khối lượng = vốn × %rủi ro / khoảng cách SL = 1000 × 1% / 16.5
-        self.assertAlmostEqual(p["kl_coin"], 10 / 16.5)
-        self.assertAlmostEqual(p["kl_coin"] * (p["sl"] - p["vao"]), 10.0)
+        self.assertAlmostEqual(p["kl_coin"], 10 / (16.5 + p["vao"] * 0.0012))
+        self.assertAlmostEqual(p["kl_coin"] * (p["sl"] - p["vao"] + p["vao"] * 0.0012), 10.0)   # lỗ ở SL gồm phí = 1% vốn
         self.assertEqual(p["vung_vao"][0], 100.0)
         self.assertGreater(p["vung_vao"][1], 100.0)
 
@@ -100,7 +100,7 @@ class TestPlan(unittest.TestCase):
         cfg["von"].update(von_usdt=5000, rui_ro_moi_lenh_pct=2)
         p = sc.plan("SHORT", 100.0, self.c1h, 2.0, [70], [], cfg)
         self.assertAlmostEqual(p["rui_ro_usdt"], 100.0)
-        self.assertAlmostEqual(p["kl_coin"], 100 / 16.5)
+        self.assertAlmostEqual(p["kl_coin"], 100 / (16.5 + p["vao"] * 0.0012))     # khối lượng đã trừ phí khứ hồi
 
     def test_plan_settings(self):
         cfg = copy.deepcopy(CFG)

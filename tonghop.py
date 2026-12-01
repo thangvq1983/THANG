@@ -44,7 +44,7 @@ def vote_main(rows_by_mode):
             label = str(r.get("ket_luan") or "")
             hd = _f(r.get("huong_diem"), 0.0)
             ok = (("MẠNH" in label) or ("CÂN NHẮC" in label)) and not r.get("danger") and hd * sg > -15
-            v = {"phieu": sg if ok else 0, "do_manh": min(1.0, (_f(r.get("score"), 0) / 100) + (0.15 if r.get("xac_nhan") else 0)),
+            v = {"phieu": sg if ok else 0, "nghieng": (1 if hd > 0 else -1) if abs(hd) >= 15 else 0, "do_manh": min(1.0, (_f(r.get("score"), 0) / 100) + (0.15 if r.get("xac_nhan") else 0)),
                  "nhan": label or "–", "diem": _f(r.get("score")), "huong_ky_thuat": hd, "co_do": bool(r.get("danger")),
                  "xac_nhan": bool(r.get("xac_nhan")), "ke_hoach": r.get("plan"), "danh_sach": "SẮP TĂNG" if sg > 0 else "SUY YẾU",
                  "ly_do": [x.strip() for x in str(r.get("explanation") or "").split(";") if x.strip()][:4],
@@ -68,7 +68,8 @@ def vote_q6(rows):
         sides = a.get("side") or {}
         other = (sides.get("SHORT" if side == "LONG" else "LONG") or {}).get("diem", 0)
         ok = r.get("trang_thai") == "CÓ THỂ VÀO" and r["diem"] >= 4 and r["diem"] > other
-        v = {"phieu": (1 if side == "LONG" else -1) if ok else 0, "do_manh": r["diem"] / 6, "diem": r["diem"],
+        v = {"phieu": (1 if side == "LONG" else -1) if ok else 0,
+             "nghieng": ((1 if side == "LONG" else -1) if r["diem"] >= 4 and r["diem"] > other else 0), "do_manh": r["diem"] / 6, "diem": r["diem"],
              "huong": side, "trang_thai": r.get("trang_thai"), "tieu_chi": [bool(r["s"]["tieu_chi"][i]) for i in range(1, 7)],
              "ke_hoach": r["s"].get("ke_hoach"), "ve": r.get("ve"), "canh_bao": r.get("canh_bao", []) + r.get("bo_qua", []),
              "gia": a.get("gia"), "pct24": a.get("pct24"), "funding": a.get("funding"), "oi24": a.get("oi24")}
@@ -93,7 +94,7 @@ def vote_ls(ls_out):
         phieu = 1 if r["ket_luan"] == "LONG" else -1 if r["ket_luan"] == "SHORT" else 0
         st = "TÍN HIỆU" if sym in recent else "CHỜ KÍCH HOẠT" if sym in active else None
         bonus = 0.25 if st == "TÍN HIỆU" else 0.1 if st else 0.0
-        out[sym] = {"phieu": phieu, "do_manh": min(1.0, abs(r["tong"]) / 50 + bonus) if phieu else abs(r["tong"]) / 50,
+        out[sym] = {"phieu": phieu, "nghieng": (1 if r["tong"] > 0 else -1) if abs(r["tong"]) >= 12.5 else 0, "do_manh": min(1.0, abs(r["tong"]) / 50 + bonus) if phieu else abs(r["tong"]) / 50,
                     "tong": r["tong"], "ket_luan": r["ket_luan"], "phu_quyet": r.get("phu_quyet") or [],
                     "modules": {m: v["diem"] for m, v in (r.get("modules") or {}).items()},
                     "ly_do": {m: v["ly_do"] for m, v in (r.get("modules") or {}).items()},
@@ -168,6 +169,10 @@ def unify_votes(vm, vq, vl, now_ms=None, meta=None):
         else:
             d, muc = 0, "ĐỨNG NGOÀI"
         risks = common_risk(sym, d, votes["ls"], votes["chinh"]) if d else []
+        if d:                                  # bộ không bỏ phiếu nhưng đang NGHIÊNG NGƯỢC chiều -> không cho MẠNH / KHÁ
+            for k, v in have.items():
+                if not v["phieu"] and v.get("nghieng") == -d:
+                    risks.append(f"{TEN[k]} đang nghiêng ngược chiều")
         if risks and muc in ("MẠNH", "KHÁ"):
             muc = "THEO DÕI"
         signed = [v["phieu"] * v["do_manh"] if v["phieu"] else 0.0 for v in have.values()]

@@ -101,3 +101,73 @@ Cách chọn tham số: thử SL ∈ {1; 1,5; 2; 3} × ATR(1h, 14) và R:R ∈ {
 - Nhưng **lợi thế gần như biến mất từ 2024**: đa số kết quả ngoài mẫu quanh 0, một số âm (SOL −0,11 tới −0,13R).
 - Không thiết lập nào có kết quả ngoài mẫu đạt ý nghĩa thống kê.
 - Thiết lập nào lỗ ngay trong mẫu thì tắt sẵn (BNB: phá biên phiên Á).
+
+
+## 6. Bản 1.22: kiểm tra tổng thể (chuyên gia tin học + chuyên gia tài chính)
+
+**Số liệu ở mục này thay thế số liệu ở các mục 3 và 5.** Từ bản này, kiểm chứng và chạy trực tiếp dùng **cùng một luật**:
+- Vào lệnh ở giá mở của nến kế tiếp.
+- Khi giá **nhảy qua SL**, khớp ở giá mở (có trượt giá).
+- Giữ tối đa đúng 72 giờ. Với vàng, đóng lệnh đúng 20h UTC thứ 6.
+- Phá biên phiên Á chỉ tính lần đầu trong ngày.
+- Tránh cả FOMC lẫn NFP (ước tính).
+- Có thêm **chi phí funding** ước tính từ 1000 kỳ funding gần nhất.
+
+Quy tắc bật thiết lập: **chỉ bật thiết lập lãi trong mẫu**. Đây là đúng nguyên tắc walk-forward; không chọn theo kết quả ngoài mẫu.
+
+| Tài sản | Thiết lập | Tham số | Trong mẫu 2020–23 | Ngoài mẫu 2024 → | Trạng thái |
+|---|---|---|---|---|---|
+| XAUUSDT | Theo xu hướng khi giá hồi | SL 3.0×ATR, R:R 2.0 | -0.01R (t = -0.1) | 242 lệnh, **+0.06R**, t = 0.81; XAUUSDT: 40 lệnh, -0.25R | TẮT |
+| XAUUSDT | Phá đỉnh/đáy 20 ngày | SL 3.0×ATR, R:R 1.5 | -0.24R (t = -2.5) | 111 lệnh, **+0.17R**, t = 1.55; XAUUSDT: 39 lệnh, +0.10R | TẮT |
+| XAUUSDT | Phá biên phiên Á | SL 3.0×ATR, R:R 3.0 | -0.08R (t = -1.01) | 218 lệnh, **+0.09R**, t = 0.95; XAUUSDT: 78 lệnh, +0.09R | TẮT |
+| XAUUSDT | Hướng nghiêng hằng ngày | SL 3.0×ATR, R:R 3.0 | -0.14R (t = -1.8) | 261 lệnh, **+0.05R**, t = 0.61; XAUUSDT: 69 lệnh, -0.01R | TẮT |
+| BTCUSDT | Theo xu hướng khi giá hồi | SL 3.0×ATR, R:R 2.0 | +0.04R (t = 0.53) | 263 lệnh, **-0.03R**, t = -0.34 | bật |
+| BTCUSDT | Phá đỉnh/đáy 20 ngày | SL 3.0×ATR, R:R 3.0 | +0.21R (t = 1.57) | 114 lệnh, **+0.05R**, t = 0.33 | bật |
+| BTCUSDT | Phá biên phiên Á | SL 3.0×ATR, R:R 3.0 | +0.02R (t = 0.23) | 306 lệnh, **+0.10R**, t = 1.17 | bật |
+| BTCUSDT | Hướng nghiêng hằng ngày | SL 3.0×ATR, R:R 2.0 | +0.03R (t = 0.54) | 293 lệnh, **-0.01R**, t = -0.06 | bật |
+| ETHUSDT | Theo xu hướng khi giá hồi | SL 3.0×ATR, R:R 3.0 | +0.08R (t = 0.99) | 236 lệnh, **-0.13R**, t = -1.48 | bật |
+| ETHUSDT | Phá đỉnh/đáy 20 ngày | SL 3.0×ATR, R:R 3.0 | +0.26R (t = 1.97) | 103 lệnh, **+0.05R**, t = 0.34 | bật |
+| ETHUSDT | Phá biên phiên Á | SL 2.0×ATR, R:R 3.0 | +0.10R (t = 1.19) | 355 lệnh, **-0.05R**, t = -0.55 | bật |
+| ETHUSDT | Hướng nghiêng hằng ngày | SL 2.0×ATR, R:R 3.0 | +0.06R (t = 0.79) | 347 lệnh, **-0.08R**, t = -0.92 | bật |
+| BNBUSDT | Theo xu hướng khi giá hồi | SL 2.0×ATR, R:R 3.0 | +0.12R (t = 1.35) | 347 lệnh, **-0.08R**, t = -0.95 | bật |
+| BNBUSDT | Phá đỉnh/đáy 20 ngày | SL 2.0×ATR, R:R 3.0 | +0.35R (t = 2.41) | 130 lệnh, **+0.01R**, t = 0.08 | bật |
+| BNBUSDT | Phá biên phiên Á | SL 3.0×ATR, R:R 3.0 | -0.02R (t = -0.22) | 289 lệnh, **-0.02R**, t = -0.27 | TẮT |
+| BNBUSDT | Hướng nghiêng hằng ngày | SL 3.0×ATR, R:R 3.0 | +0.10R (t = 1.29) | 278 lệnh, **+0.03R**, t = 0.37 | bật |
+| SOLUSDT | Theo xu hướng khi giá hồi | SL 2.0×ATR, R:R 3.0 | +0.21R (t = 2.25) | 315 lệnh, **-0.10R**, t = -1.08 | bật |
+| SOLUSDT | Phá đỉnh/đáy 20 ngày | SL 2.0×ATR, R:R 3.0 | +0.34R (t = 2.41) | 133 lệnh, **-0.03R**, t = -0.23 | bật |
+| SOLUSDT | Phá biên phiên Á | SL 3.0×ATR, R:R 3.0 | -0.02R (t = -0.29) | 302 lệnh, **+0.01R**, t = 0.06 | TẮT |
+| SOLUSDT | Hướng nghiêng hằng ngày | SL 3.0×ATR, R:R 3.0 | +0.19R (t = 2.32) | 271 lệnh, **-0.08R**, t = -0.88 | bật |
+
+Kết luận:
+- **Vàng:** cả 4 thiết lập lỗ trong mẫu, nên **tắt hết**. Kết luận của vàng chỉ còn dựa trên hướng nghiêng, độ tin cậy THẤP hoặc RẤT THẤP.
+- **Coin:** lãi trong mẫu nhưng gần như hết lợi thế ngoài mẫu. Độ tin cậy "TRUNG BÌNH" chỉ dành cho thiết lập **lãi cả trong lẫn ngoài mẫu**.
+- Chỉ số t trong mẫu bị thổi phồng, vì tham số được chọn là tốt nhất trong 12 tổ hợp.
+
+**Lỗi tài chính đã sửa:**
+1. Phiếu của tín hiệu nay **neo ở giá lúc tín hiệu xuất hiện**. Trước đây SL/TP trôi theo giá hiện tại mỗi 5 phút. Nếu giá đã đi quá 0,5 ATR theo hướng lệnh thì báo "ĐÃ CHẠY XA – KHÔNG ĐUỔI LỆNH"; nếu đã chạm SL thì báo "BỎ".
+2. Tín hiệu bị chặn lúc nến đóng (sát giờ tin) không còn hiện là "CÓ THỂ VÀO".
+3. Nhật ký trên giấy vào lệnh ở giá mở nến kế tiếp. R tính trên khoảng cách thật tới SL, có tính trượt giá khi giá nhảy qua SL.
+4. Giá thanh lý dùng công thức chính xác của Binance cho lệnh ký quỹ riêng:
+   - LONG: EP(1−1/L)/(1−MMR)
+   - SHORT: EP(1+1/L)/(1+MMR)
+   - Công thức cũ báo lệnh SHORT bị thanh lý **xa hơn thực tế**. Đã sửa ở cả bộ vàng/coin và bộ Long/Short.
+5. Khi SL quá hẹp mà đòn bẩy tối đa vẫn vượt ký quỹ cho phép, khối lượng **tự giảm** và phiếu báo rõ.
+6. Kỳ funding được làm mới mỗi ngày, không còn đoán là 8 giờ. "Funding TB 7 ngày" nay đúng là 7 ngày (trước đây là 14 ngày với coin có kỳ 8 giờ).
+7. Bộ Long/Short và bộ 6 tiêu chí (cả app điện thoại) tính khối lượng **đã trừ phí**. Trước đây lỗ thật ở SL lớn hơn khoảng 14% so với mức 1% vốn đã đặt.
+8. Bước "dời SL về hòa vốn" đổi thành dời về giá vào ± 0,12%, tức hòa vốn sau phí.
+9. Giờ đóng/mở cửa của vàng tính theo giờ New York (17:00 thứ 6 → 18:00 Chủ nhật), có giờ mùa hè. Đã sửa nhãn phiên bị sai.
+10. Hướng nghiêng có |điểm| < 2 báo "KHÔNG NÊN VÀO – XU HƯỚNG KHÔNG RÕ". Không ra quyết định khi dữ liệu nến cũ hơn 70 phút.
+11. Kết luận gộp: một bộ không bỏ phiếu nhưng **nghiêng ngược chiều** sẽ hạ mức MẠNH/KHÁ xuống THEO DÕI.
+
+**Lỗi phần mềm đã sửa:**
+- Truy vấn tổng quan của bộ thu thập chậm dần theo bình phương lượng dữ liệu và khóa DB. Nay mất vài mili giây.
+- Luồng phân tích vàng/coin có thể chết khi `config.yaml` lỗi.
+- Engine sập khi khối lượng tính ra nhỏ hơn bước tối thiểu.
+- Khi trang Fed lỗi, lịch tin bị xóa hết, kể cả tin bạn nhập tay.
+- Lịch FOMC trong bộ nhớ không bao giờ được làm mới.
+- FRED lỗi khiến mỗi lượt phân tích kéo dài tới khoảng 16 phút. Nay nghỉ 30 phút rồi mới thử lại, và dùng dữ liệu đã lưu trong lúc đó.
+- Thông báo trùng, và file chống báo trùng bị hỏng, khi 3 bộ quét gộp kết luận cùng lúc.
+- Kết quả cũ hoặc lỗi hiện như kết quả mới. Nay có biểu ngữ cảnh báo.
+- Ghi số liệu thanh lý lỗi làm mất số liệu của phút đó.
+- Nến bị thiếu làm lệnh trên giấy treo mãi.
+- `Content-Length` sai làm treo luồng xử lý của máy chủ cục bộ.
