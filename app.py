@@ -371,6 +371,73 @@ def ls_maybe_auto(cfg):
         ls_job()
 
 
+# ---------------------------------------------------------------- DỮ LIỆU THỊ TRƯỜNG (collector/ chạy nền)
+TD = {"svc": None, "err": None}
+
+
+def td_extra():
+    """Coin đang có kết luận trên trang chính -> luôn có dữ liệu chi tiết (tối đa 20 coin, mạnh nhất trước)."""
+    try:
+        out = json.loads(th_result() or "{}")
+    except ValueError:
+        return []
+    rows = [r for r in out.get("rows") or [] if r.get("muc") != "ĐỨNG NGOÀI"]
+    return [r["sym"] for r in rows[:20]]
+
+
+def td_start(app_cfg):
+    """Khởi động dịch vụ thu thập dữ liệu (tắt bằng app.thu_thap_du_lieu: false trong config.yaml)."""
+    if not app_cfg.get("thu_thap_du_lieu", True):
+        TD["err"] = "Đã tắt trong config.yaml (app.thu_thap_du_lieu: false)"
+        return
+    try:
+        from collector.main import load_config as td_load, out_dir as td_dir
+        from collector.service import Service
+        ccfg = td_load()
+        d = td_dir(ccfg)
+        lg = logging.getLogger("collector")
+        lg.setLevel(logging.INFO)
+        lg.propagate = False
+        fh = logging.FileHandler(os.path.join(d, "thu_thap.log"), encoding="utf-8")
+        fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(message)s"))
+        lg.handlers = [fh]
+        TD["svc"] = Service(ccfg, d, extra_fn=td_extra)
+        TD["svc"].start()
+    except Exception as e:
+        TD["err"] = f"Không khởi động được: {type(e).__name__}: {e}"
+        log.exception("Không khởi động được dịch vụ thu thập dữ liệu")
+
+
+def td_status():
+    sv = TD["svc"]
+    if not sv:
+        return {"on": False, "message": TD["err"] or "Chưa chạy"}
+    st = sv.status()
+    st["on"] = True
+    try:
+        st["thi_truong"] = sv.market()
+    except Exception as e:
+        st["thi_truong"] = None
+        st["loi_doc"] = str(e)
+    return st
+
+
+def td_coin(sym):
+    sv = TD["svc"]
+    if not sv:
+        return {"error": TD["err"] or "Dịch vụ thu thập dữ liệu chưa chạy"}
+    if not sym.isalnum():
+        return {"error": "Tên coin không hợp lệ"}
+    try:
+        snap = sv.snapshot(sym)
+    except Exception as e:
+        return {"error": f"{type(e).__name__}: {e}"}
+    if snap["gia"]["hien_tai"] is None:
+        return {"error": f"Chưa có dữ liệu cho {sym}"}
+    snap["co_chi_tiet"] = sym in sv.detail_syms
+    return snap
+
+
 # ---------------------------------------------------------------- KẾT LUẬN CUỐI CÙNG (gộp 3 bộ)
 TH = {"lock": threading.Lock(), "phieu": None}
 TH_MAX_AGE_H = 3
@@ -439,6 +506,9 @@ def th_rebuild(cfg=None):
             os.replace(tmp, os.path.join(th_dir(), "tong_hop.json"))
         strong = [(tonghop.notify_row(r), "LONG" if r["huong"] > 0 else "SHORT")
                   for r in out["rows"] if r["muc"] in ("MẠNH", "KHÁ") and r["huong"]]
+        sv = TD["svc"]
+        if sv and any(r["symbol"] not in sv.detail_syms for r, _ in strong) and sv.busy != "chi_tiet":
+            sv.request_detail()          # để ngăn chi tiết có ngay dữ liệu OI / funding / thanh lý của coin vừa đạt kết luận
         dd = dedup_for(cfg)
         now = time.time()
         fresh = dd.fresh(strong, now, commit=False)
@@ -857,6 +927,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, PAGE, "text/html; charset=utf-8")
         if p == "/api/tonghop":
             return self._send(200, th_result())
+        if p == "/api/thitruong":
+            return self._send(200, json.dumps(td_status(), ensure_ascii=False, default=str))
+        if p == "/api/thitruong/coin":
+            import urllib.parse
+            q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+            return self._send(200, json.dumps(td_coin((q.get("s") or [""])[0].upper()), ensure_ascii=False, default=str))
         if p == "/api/longshort":
             return self._send(200, ls_result())
         if p == "/api/longshort/status":
@@ -1109,6 +1185,7 @@ def main():
         sc.LIQ = xs.LiquidationListener(X["liquidation_ws_url"], keep_hours=26)   # 26h: chuỗi thanh lý theo giờ cho Long/Short
         sc.LIQ.start()
     app_cfg = cfg.get("app") or {}
+    td_start(app_cfg)          # dữ liệu thị trường (OI, funding, long/short, CVD, sổ lệnh, thanh lý) chạy nền
     S.interval_min = cfg["watch"]["interval_min"]
     S.auto = bool(app_cfg.get("auto_scan", True)) or boot
     # khởi động cùng máy: chờ mạng sẵn sàng một chút trước lượt quét đầu

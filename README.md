@@ -38,10 +38,11 @@ Từ bản 1.18, phần mềm **không còn tách thành nhiều mục**. Bấm 
 - **Trung thực:** từng bộ đã được kiểm chứng riêng (6 tiêu chí ≈ hòa vốn; Long/Short +0.25R/lệnh ngoài mẫu, khoảng tin
   cậy còn chạm 0); **kết luận gộp chưa được backtest**. Hãy coi MẠNH/KHÁ là danh sách ưu tiên để tự kiểm tra, không phải lệnh.
 
-### Tóm tắt tính năng (phiên bản 1.18.0)
+### Tóm tắt tính năng (phiên bản 1.19.0)
 
 | Nhóm | Nội dung |
 |---|---|
+| **Dữ liệu thị trường** | Từ 1.19, app tự chạy nền **bộ thu thập dữ liệu** (`collector/`): quét nhanh mọi cặp mỗi 5 phút; mỗi 15 phút lấy chi tiết (nến 15m/1h/4h/1d, OI, funding, long/short, taker, sổ lệnh) cho top 30, BTC/ETH và các coin đang có kết luận; nghe thanh lý liên tục. Ngăn chi tiết mỗi coin có mục **Dữ liệu thị trường**; đầu trang có Fear & Greed, BTC.D, tổng vốn hóa. Tắt bằng `app.thu_thap_du_lieu: false` |
 | **Kết luận tổng hợp** | Trang chính gộp 3 bộ thành **một kết luận** cho mỗi coin (MẠNH / KHÁ / THEO DÕI / MÂU THUẪN / ĐỨNG NGOÀI), thẻ kết luận + phiếu lệnh, bảng toàn bộ coin, ngăn chi tiết từng bộ, giao diện sáng/tối, dùng được trên điện thoại |
 | Quét | 2 danh sách (SUY YẾU → short, SẮP TĂNG → long), tự quét mỗi 5 phút, chạy cùng Windows, bảng tín hiệu tự ẩn ở mép trái màn hình, tự hiện khi có tín hiệu |
 | Dữ liệu | Funding, OI, long/short, taker, nến 15m/1h/4h/1d, sổ lệnh, lệnh khớp, OKX/Bybit, spot, thanh lý, tin niêm yết, Upbit, lịch mở khóa, BTC, Fear & Greed |
@@ -56,11 +57,11 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)** · **1.17 bộ quyết định Long/Short theo tài liệu kiến trúc 7 tầng (mục 13)** · 1.17.1 kiểm tra toàn bộ, sửa 4 lỗi của bộ Long/Short (Wyckoff thất bại vẫn có điểm, tín hiệu lặp khi chạy trực tiếp, chạy thử trên giấy, phản biện phạt hai lần), chạy lại backtest · **1.18 gom cả 3 bộ thành một KẾT LUẬN CUỐI CÙNG trên trang chính, giao diện mới (một trang, thẻ kết luận, bảng lọc/sắp xếp, ngăn chi tiết, menu ⚙ Thêm), thông báo theo kết luận gộp MẠNH/KHÁ**.
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)** · **1.17 bộ quyết định Long/Short theo tài liệu kiến trúc 7 tầng (mục 13)** · 1.17.1 kiểm tra toàn bộ, sửa 4 lỗi của bộ Long/Short (Wyckoff thất bại vẫn có điểm, tín hiệu lặp khi chạy trực tiếp, chạy thử trên giấy, phản biện phạt hai lần), chạy lại backtest · **1.19 bộ thu thập dữ liệu thị trường chạy nền trong app (OI, funding, long/short, CVD, sổ lệnh, thanh lý, F&G, BTC.D), hiện trong ngăn chi tiết** · **1.18 gom cả 3 bộ thành một KẾT LUẬN CUỐI CÙNG trên trang chính, giao diện mới (một trang, thẻ kết luận, bảng lọc/sắp xếp, ngăn chi tiết, menu ⚙ Thêm), thông báo theo kết luận gộp MẠNH/KHÁ**.
 
 ### Module thu thập dữ liệu thị trường (thư mục `collector/`)
 
-Module chạy riêng, chỉ dùng endpoint công khai. Nó thu thập dữ liệu cho tất cả cặp USDT perpetual (danh sách coin, ticker, premiumIndex), và với top 30 + danh sách theo dõi + BTC/ETH thì lấy thêm nến 15m/1h/4h/1d, OI, tỷ lệ long/short, taker, sổ lệnh, funding và thanh lý. Mọi thứ được ghi vào SQLite và xuất thành snapshot JSON cho mỗi coin.
+Từ 1.19, app tự chạy module này ở nền khi mở phần mềm. Nó cũng chạy riêng được: bấm đúp `thu_thap_lien_tuc.bat` hoặc `thu_thap_mot_coin.bat`. Module chỉ dùng endpoint công khai. Nó thu thập dữ liệu cho tất cả cặp USDT perpetual (danh sách coin, ticker, premiumIndex), và với top 30 + danh sách theo dõi + BTC/ETH thì lấy thêm nến 15m/1h/4h/1d, OI, tỷ lệ long/short, taker, sổ lệnh, funding và thanh lý. Mọi thứ được ghi vào SQLite và xuất thành snapshot JSON cho mỗi coin.
 
 Lệnh chạy:
 - `python collect.py loop`

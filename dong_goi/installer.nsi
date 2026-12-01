@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.18.0"
+  !define VERSION "1.19.0"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -99,6 +99,19 @@ Section "Chương trình" SecMain
   File "${STAGE}\app\longshort\modules\*.py"
   SetOutPath "$INSTDIR\app\longshort\tests"
   File "${STAGE}\app\longshort\tests\*.py"
+  ; module thu thập dữ liệu thị trường (collector) – giữ nguyên collector\config.yaml bạn đã sửa khi cập nhật
+  SetOutPath "$INSTDIR\app\collector"
+  RMDir /r "$INSTDIR\app\collector\__pycache__"
+  File "${STAGE}\app\collector\*.py"
+  File "${STAGE}\app\collector\README.md"
+  SetOverwrite off
+  File "${STAGE}\app\collector\config.yaml"
+  SetOverwrite on
+  SetOutPath "$INSTDIR\app\collector\tests"
+  File "${STAGE}\app\collector\tests\*.py"
+  SetOutPath "$INSTDIR\app"
+  File "${STAGE}\app\thu_thap_lien_tuc.bat"
+  File "${STAGE}\app\thu_thap_mot_coin.bat"
   ; công cụ quét 6 tiêu chí (quet6) – giữ nguyên quet6\config.yaml bạn đã sửa khi cập nhật
   SetOutPath "$INSTDIR\app\quet6"
   RMDir /r "$INSTDIR\app\quet6\__pycache__"
@@ -181,6 +194,11 @@ Section "Uninstall"
   Delete "$INSTDIR\app\longshort\*.py"
   Delete "$INSTDIR\app\longshort\hieu_chuan.json"
   Delete "$INSTDIR\app\longshort\KET_QUA_BACKTEST.md"
+  RMDir /r "$INSTDIR\app\collector\__pycache__"
+  RMDir /r "$INSTDIR\app\collector\tests"
+  Delete "$INSTDIR\app\collector\*.py"
+  Delete "$INSTDIR\app\collector\README.md"
+  Delete "$INSTDIR\app\thu_thap_*.bat"
   RMDir /r "$INSTDIR\app\quet6\__pycache__"
   RMDir /r "$INSTDIR\app\quet6\tests"
   Delete "$INSTDIR\app\quet6\*.py"
@@ -211,7 +229,10 @@ Section "Uninstall"
     Delete "$INSTDIR\app\lich_su_longshort.db"
     RMDir /r "$INSTDIR\app\ket_qua_longshort"
     RMDir /r "$INSTDIR\app\quet6\ket_qua_6tieuchi"
+    Delete "$INSTDIR\app\collector\config.yaml"
+    RMDir /r "$INSTDIR\app\du_lieu_thi_truong"
   keep:
+    RMDir "$INSTDIR\app\collector"
     RMDir "$INSTDIR\app\longshort"
     RMDir "$INSTDIR\app\quet6"
     RMDir "$INSTDIR\app"

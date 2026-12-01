@@ -12,7 +12,7 @@ api:
   timeout_giay: 15
   thu_lai_toi_da: 5                          # lỗi mạng / 5xx / 429: thử lại có giãn cách (backoff)
   weight_toi_da_phan_tram: 70                # đọc header X-MBX-USED-WEIGHT-1m; vượt 70% của 2400/phút thì tự chờ phút mới
-  futures_data_moi_5_phut: 900               # /futures/data/*: Binance cho 1000 lần / 5 phút / IP – chừa 10%
+  futures_data_moi_5_phut: 300               # /futures/data/*: Binance cho 1000 lần / 5 phút / IP – chạy chung app nên chỉ dùng 300 (các bộ quét khác cũng dùng)
   funding_moi_5_phut: 450                    # /fapi/v1/fundingRate + fundingInfo: 500 lần / 5 phút / IP
   # HTTP 418 (IP bị cấm): luôn dừng gửi request tới khi hết hạn cấm – không cấu hình được, cố ý.
 

@@ -69,46 +69,18 @@ def run_detail(col, cfg, d, syms=None):
     return syms
 
 
-def loop(col, cfg, d):
-    cc = cfg["chu_ky"]
-    liq = LiqListener(cfg["ws_thanh_ly"], col.db)
-    liq.start()
-    nxt = {"nhanh": 0.0, "chi_tiet": 0.0, "boi_canh": 0.0, "don_dep": 0.0}
-    log.info("Bắt đầu chạy liên tục: nhanh %d′, chi tiết %d′, bối cảnh %d′ (Ctrl+C để dừng)",
-             cc["nhanh_phut"], cc["chi_tiet_phut"], cc["boi_canh_phut"])
+def loop(cfg, d):
+    """Chạy liên tục ở cửa sổ lệnh (cùng dịch vụ mà app dùng khi chạy nền)."""
+    from collector.service import Service
+    sv = Service(cfg, d)
     try:
-        while True:
-            now = time.time()
-            if col.cli.banned_until > now:
-                log.error("IP đang bị Binance cấm (HTTP 418) – tạm nghỉ %.0f giây, không gửi request", col.cli.banned_until - now)
-                time.sleep(min(col.cli.banned_until - now + 1, 600))
-                continue
-            try:
-                if now >= nxt["boi_canh"]:
-                    nxt["boi_canh"] = now + cc["boi_canh_phut"] * 60
-                    col.context()
-                if now >= nxt["nhanh"]:
-                    nxt["nhanh"] = now + cc["nhanh_phut"] * 60
-                    col.quick()
-                    if now < nxt["chi_tiet"]:          # snapshot tổng quan sau mỗi lượt nhanh
-                        SN._dump(SN.overview(col.db, cfg), os.path.join(d, "snapshots", "_tong_quan.json"))
-                if now >= nxt["chi_tiet"]:
-                    nxt["chi_tiet"] = now + cc["chi_tiet_phut"] * 60
-                    run_detail(col, cfg, d)
-                if now >= nxt["don_dep"]:
-                    nxt["don_dep"] = now + 6 * 3600
-                    n = col.db.prune(cfg["luu_tru"]["giu_ngay"])
-                    if n:
-                        log.info("Dọn dữ liệu cũ: xoá %d dòng", n)
-            except Exception:
-                log.exception("Lượt quét lỗi – thử lại ở chu kỳ sau")
-            log.info("Thanh lý: %s, %d tin đã nhận", "đang kết nối" if liq.connected else "MẤT KẾT NỐI", liq.count)
-            wake = min(nxt.values())
-            time.sleep(max(5.0, wake - time.time()))
+        sv.run()
     except KeyboardInterrupt:
         log.info("Dừng theo yêu cầu")
+        sv.stop()
+        sv.liq.stop()
     finally:
-        liq.stop()
+        sv.db.close()
 
 
 def main(argv=None):
@@ -157,7 +129,9 @@ def main(argv=None):
                 _wait_liq(liq, a.thanh_ly_giay - (time.time() - t0))
             run_detail(col, cfg, d)
         else:
-            loop(col, cfg, d)
+            db.close()
+            loop(cfg, d)
+            return 0
     finally:
         if liq:
             liq.stop()

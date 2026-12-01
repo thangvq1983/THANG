@@ -7,6 +7,17 @@ Module này thu thập dữ liệu thị trường cho app phân tích Long/Shor
 
 ## 1. Cài đặt và chạy
 
+**Trong app (từ bản 1.19):** mở phần mềm là module tự chạy nền. Không cần làm gì thêm.
+- Trang chính hiện trạng thái "Dữ liệu thị trường".
+- Bấm vào một coin để xem mục **Dữ liệu thị trường** trong ngăn chi tiết.
+- Các coin đang có kết luận luôn được lấy dữ liệu chi tiết.
+- Tắt bằng `app.thu_thap_du_lieu: false` trong `config.yaml` của app.
+- API cho chương trình khác:
+  - `GET http://127.0.0.1:8686/api/thitruong`: trạng thái và bối cảnh chung.
+  - `GET http://127.0.0.1:8686/api/thitruong/coin?s=SOLUSDT`: snapshot của coin, không kèm nến.
+
+**Chạy riêng ở cửa sổ lệnh:**
+
 Cần Python 3.10 trở lên. Ở thư mục phần mềm, cài thư viện một lần:
 
 ```bash
