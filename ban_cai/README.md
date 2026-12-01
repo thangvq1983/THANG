@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.19.0
+# Bộ cài Binance Futures Scanner 1.20.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.19.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.19.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.20.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.20.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.0.apk**:
@@ -29,7 +29,28 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.19.0: **dữ liệu thị trường đầy đủ, chạy ngay trong app**.
+Mới trong 1.20.0: **giao dịch VÀNG (XAUUSDT) trên Binance Futures**. Bấm nút **Au Vàng** trên trang chính.
+- **Bảng điều khiển riêng cho vàng:**
+  - Kết luận LONG / SHORT / CHỜ THIẾT LẬP / ĐỨNG NGOÀI.
+  - Phiếu lệnh tính sẵn: khối lượng XAU, đòn bẩy thấp nhất đủ ký quỹ, rủi ro 1% vốn, giá thanh lý ước tính.
+  - Biểu đồ 1 giờ / 4 giờ, kèm các mức kích hoạt.
+- **Luật riêng của vàng:**
+  - Không mở lệnh cuối tuần và tự đóng lệnh 3h sáng thứ 7 (giờ VN). Lý do: cuối tuần thị trường vàng thế giới đóng cửa, đến 6h sáng thứ 2 giá có thể nhảy tới 1,7%.
+  - Không vào lệnh trong ±3 giờ quanh FOMC (lấy lịch tự động từ Fed), NFP (ước tính) và các tin bạn tự nhập.
+- **Thông tin đi kèm:**
+  - Bối cảnh vĩ mô từ FRED: lãi suất thực, lợi suất 10 năm, chỉ số USD, lạm phát kỳ vọng.
+  - Vị thế trên Binance: OI, funding, tỷ lệ long/short.
+  - So sánh với PAXG, XAUT, bạc.
+  - Nhật ký chạy thử trên giấy, tự tính kết quả từng tín hiệu.
+- **Kết quả nghiên cứu, nói thẳng** (chi tiết trong `vang/KET_QUA_KIEM_CHUNG.md`):
+  - Đã kiểm chứng 3 thiết lập trên dữ liệu 2020–2026.
+  - Cả 3 đều lỗ giai đoạn 2020–2023 và chỉ lãi khi vàng chạy thành xu hướng mạnh (2024–2026). Chưa thiết lập nào có lợi thế chắc chắn.
+  - Funding và tỷ lệ long/short không dự báo được giá vàng.
+  - Hãy dùng như **công cụ kỷ luật** và theo dõi nhật ký trên giấy vài tháng trước khi dùng tiền thật.
+- Bộ thu thập dữ liệu nay có cả XAUUSDT. Trước đây các bộ quét bỏ sót XAUUSDT vì đây là loại hợp đồng TradFi.
+- **Đã kiểm tra:** 211 test tự động; chạy thật app và bản đóng gói; giao diện trên máy tính và điện thoại.
+
+1.19.0: **dữ liệu thị trường đầy đủ, chạy ngay trong app**.
 - Mở phần mềm là **bộ thu thập dữ liệu tự chạy nền**, chỉ dùng dữ liệu công khai, không cần key.
   - Quét nhanh toàn bộ 522 cặp mỗi 5 phút.
   - Mỗi 15 phút lấy chi tiết cho top 30 coin biến động + volume, BTC/ETH và **mọi coin đang có kết luận**: nến 15m/1h/4h/1d, OI, funding, tỷ lệ long/short, dòng lệnh chủ động, sổ lệnh.
