@@ -1,17 +1,17 @@
-# Bộ cài Binance Futures Scanner 1.22.0 (bản chính thức)
+# Bộ cài Binance Futures Scanner 1.23.0 (bản chính thức)
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.22.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.22.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.23.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.23.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
-1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.1.apk**:
-   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.2.1.apk
+1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.3.0.apk**:
+   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.3.0.apk
 2. Mở file vừa tải → cho phép **cài ứng dụng không rõ nguồn gốc** → nếu máy cảnh báo, chọn **Vẫn cài đặt** (ứng dụng không qua CH Play).
 3. Mở ứng dụng → cho phép **thông báo** → bấm **Quét ngay**.
 4. Muốn tự quét và báo khi tắt màn hình: bấm **Tự động: BẬT**, rồi vào tab **Cài đặt** làm 3 bước: Pin **Không giới hạn**, bật **Tự khởi động**, cho phép **thông báo**.
 
-Bản 1.2.1 tính khối lượng **đã trừ phí** (lỗ ở SL đúng % rủi ro) và hướng dẫn dời SL về hòa vốn sau phí. Từ 1.2.0 có **phiếu lệnh** và **kế hoạch lệnh mới** (xem mục "Mới trong 1.16.0" bên dưới). Cài đè lên bản cũ được.
+Bản 1.3.0 có tab **🧠 Chuyên gia** (xem bên dưới). Từ 1.2.1 tính khối lượng **đã trừ phí** (lỗ ở SL đúng % rủi ro) và hướng dẫn dời SL về hòa vốn sau phí. Từ 1.2.0 có **phiếu lệnh** và **kế hoạch lệnh mới** (xem mục "Mới trong 1.16.0" bên dưới). Cài đè lên bản cũ được.
 
 Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, khoảng 520 cặp USDT perpetual.
 - Lần đầu mất 3–4 phút và khoảng 20 MB (nên dùng Wi-Fi). Các lượt sau chỉ tải phần mới: vài chục giây, khoảng 1 MB.
@@ -29,7 +29,32 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.22.0 (bản chính thức – **nên cập nhật**): **kiểm tra tổng thể** bởi chuyên gia tin học và chuyên gia tài chính.
+Mới trong 1.23.0 (máy tính) và APK 1.3.0 (điện thoại): **🧠 Chuyên gia thường trực**.
+
+**Chuyên gia đọc gì:** Vàng, BTC, ETH, BNB, SOL, theo cách một trader futures đọc thị trường.
+- Đi theo **xu hướng lớn** (khung ngày).
+- Chỉ vào khi **nhịp hồi thất bại**: nến 4h đóng lại qua đường EMA50 (4h).
+
+**Chuyên gia trả về cho mỗi tài sản:**
+- Quyết định LONG/SHORT, kèm trạng thái:
+  - **CÓ THỂ VÀO**: vào được ngay.
+  - **CHỜ KÍCH HOẠT**: chỉ vào khi nến 4h đóng qua một mức giá cụ thể.
+  - **CHỜ NHỊP HỒI**: xu hướng đang chạy, không đuổi lệnh.
+  - **ĐỨNG NGOÀI**: xu hướng lớn không rõ.
+- Phiếu lệnh: giá vào, cắt lỗ (sau đỉnh/đáy 24h), chốt lời (2R), khối lượng theo % rủi ro, đòn bẩy, kèm điều kiện hủy.
+- **Một lệnh ưu tiên ⭐**. Các tài sản này thường chạy cùng chiều, nên vào nhiều lệnh là nhân rủi ro.
+- Thông báo khi một tài sản chuyển sang **CÓ THỂ VÀO**.
+
+**Xem ở đâu:**
+- Máy tính: khung đầu trang chính, và thẻ trên trang của từng tài sản. Cập nhật mỗi 5 phút.
+- Điện thoại (APK 1.3.0): tab **🧠 Chuyên gia**, cập nhật sau mỗi lượt quét. Logic giống bản máy tính 100% (đã so khớp 4.086 giá trị, sai 0).
+
+**Trung thực về hiệu quả:** đã kiểm chứng quy tắc trên dữ liệu 2020–2026.
+- Chỉ **ETH** lãi ở cả hai giai đoạn (khoảng +0,17R/lệnh), và vẫn chưa đủ chắc chắn về mặt thống kê.
+- BTC, BNB, SOL và vàng không ổn định.
+- Độ tin cậy hiển thị theo đúng kết quả này. Hãy coi đây là **công cụ kỷ luật**, không phải lệnh chắc thắng.
+
+1.22.0 (bản chính thức – **nên cập nhật**): **kiểm tra tổng thể** bởi chuyên gia tin học và chuyên gia tài chính.
 
 **Sửa 11 lỗi có thể dẫn tới quyết định vào lệnh sai:**
 1. **Phiếu lệnh của tín hiệu được giữ nguyên giá vào, SL, TP lúc tín hiệu xuất hiện.** Trước đây chúng trôi theo giá mỗi 5 phút. Nếu giá đã chạy quá 0,5 ATR, phần mềm báo **"ĐÃ CHẠY XA – KHÔNG ĐUỔI LỆNH"**; nếu đã chạm SL thì báo **"BỎ"**.
