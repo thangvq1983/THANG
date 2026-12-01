@@ -32,6 +32,7 @@ import report  # noqa: E402
 import report_html  # noqa: E402
 import scanner as sc  # noqa: E402
 import signals  # noqa: E402
+import tonghop  # noqa: E402
 import desktop  # noqa: E402
 from binance_client import BinanceError, GeoBlockedError  # noqa: E402
 from notifier import Telegram, load_env, read_env  # noqa: E402
@@ -79,7 +80,9 @@ class State:
             return {"busy": self.busy, "message": msg, "auto": self.auto, "interval_min": self.interval_min,
                     "last_ts": self.last_ts, "review_ready": self.review_ready, "alerts": list(self.alerts),
                     "mobile": IS_ANDROID, "windows": desktop.IS_WIN, "startup": desktop.startup_enabled(),
-                    "widget_open": time.time() - self.widget_seen < 25}
+                    "widget_open": time.time() - self.widget_seen < 25,
+                    "q6_busy": self.q6_busy, "q6_msg": self.q6_msg, "ls_busy": self.ls_busy, "ls_msg": self.ls_msg,
+                    "next_at": self.next_at if self.auto else None, "failed": self.failed}
 
 
 S = State()
@@ -163,7 +166,11 @@ def client_for(cfg):
 
 
 def job(kind, auto=False):
-    """Chạy một việc (scan / review) ở luồng nền. Mỗi việc dùng kết nối SQLite riêng của luồng đó."""
+    """Chạy một việc (scan / review) ở luồng nền. Mỗi việc dùng kết nối SQLite riêng của luồng đó.
+    Quét bằng tay: chạy cùng lúc cả 3 bộ (bộ quét chính, 6 tiêu chí, Long/Short) -> một kết luận cuối cùng."""
+    if kind == "scan" and not auto:
+        q6_job()
+        ls_job()
     with S.lock:
         if S.busy:
             return False
@@ -197,54 +204,10 @@ def _run_job(kind):
         if kind == "scan":
             results, ts_ms, ctx = sc.scan_once(client, cfg, store, modes_of(cfg))
             sc.output(results, ts_ms, cfg, open_browser=False, ctx=ctx)
-            first = not S.prev_above
-            new = sc.new_alerts(results, S.prev_above, cfg)
-            if first:
-                new = {}  # lượt quét đầu sau khi mở phần mềm: chỉ ghi nhận, không báo dồn dập (đã có phần GỢI Ý)
-            for mode, (th, rows) in new.items():
-                side = "SHORT" if mode == "short" else "LONG"
-                for r in rows:
-                    S.alert_id += 1
-                    pl = r.get("plan")
-                    body = f"{r['score']:.0f} điểm · giá {r['price']:.6g}"
-                    if pl:
-                        body += f" · vào {pl['entry']:.6g}, SL {pl['sl']:.6g}, TP1 {pl['tp1']:.6g}"
-                    S.alerts.append({"id": S.alert_id, "ts": int(time.time() * 1000),
-                                     "title": f"Theo dõi {side}: {r['symbol']} (chưa xác nhận – chưa vào lệnh)", "body": body})
-            if new and cfg["watch"].get("beep", True):
-                try:
-                    import winsound
-                    winsound.MessageBeep()
-                except Exception:
-                    pass
-            # tín hiệu ĐÃ XÁC NHẬN: thông báo Windows + Telegram + trên trang (mỗi coin/chiều chỉ báo lại sau N giờ)
-            confirmed = [(r, signals.SIDE_OF[m]) for m, rs in results.items() for r in rs if r.get("xac_nhan")]
-            dd = dedup_for(cfg)
-            now = time.time()
-            fresh = dd.fresh(confirmed, now, commit=False)
-            fresh_keys = {(r["symbol"], sd) for r, sd in fresh}
-            S.confirmed = [widget_item(r, sd, now if (r["symbol"], sd) in fresh_keys else dd.seen.get(f"{r['symbol']}|{sd}"),
-                                       (r["symbol"], sd) in fresh_keys)
-                           for r, sd in sorted(confirmed, key=lambda x: -x[0]["score"])]
-            if fresh:
-                # thông báo trên trang trước (không thể lỗi), rồi từng kênh riêng: một kênh lỗi không chặn kênh khác
-                for r, side in fresh:
-                    title, lines = signals.message(r, side)
-                    S.alert_id += 1
-                    S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "xac_nhan",
-                                     "title": title, "body": " · ".join(lines), "symbol": r["symbol"], "side": side})
-                if (cfg.get("app") or {}).get("bang_tin_hieu", True):
-                    try:
-                        ensure_widget(cfg, show=True)   # bảng trượt ra từ mép trái (đang đóng thì mở lại)
-                    except Exception:
-                        log.exception("Không mở được bảng tín hiệu")
-                try:
-                    reload_env()
-                    tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
-                    signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
-                except Exception:
-                    log.exception("Lỗi khi gửi thông báo")
-                dd.commit(fresh, now)   # chỉ ghi "đã báo" sau khi đã gửi
+            sc.new_alerts(results, S.prev_above, cfg)      # cập nhật trạng thái theo dõi của bộ quét chính
+            # phiếu của bộ quét chính -> gộp vào KẾT LUẬN CUỐI CÙNG (cảnh báo / bảng tín hiệu theo kết luận cuối cùng)
+            th_set("chinh", tonghop.vote_main(results))
+            th_rebuild(cfg)
             S.last_ts = datetime.fromtimestamp(ts_ms / 1000).strftime("%d/%m/%Y %H:%M:%S")
             n = sum(len(v) for v in results.values())
             S.message = f"Quét xong lúc {datetime.now():%H:%M:%S} ({n} coin)"
@@ -312,6 +275,8 @@ def _run_q6():
     try:
         from quet6 import main as q6
         res = q6.scan(q6.load_config(), quiet=True)
+        th_set("q6", tonghop.vote_q6(res["rows"]))
+        th_rebuild()
         S.q6_msg = (f"Quét xong lúc {datetime.now():%H:%M:%S} · {len(res['rows'])} coin từ 4/6 điểm"
                     + (f" · {len(res['errors'])} coin lỗi" if res["errors"] else ""))
     except Exception as e:
@@ -339,7 +304,7 @@ def ls_engine():
     if LS["engine"] is None:
         from longshort.engine import Engine
         from quet6 import main as q6
-        LS["engine"] = Engine(q6.load_config(), LS_DB, listener=sc.LIQ, notify=ls_notify)
+        LS["engine"] = Engine(q6.load_config(), LS_DB, listener=sc.LIQ, notify=None)   # cảnh báo theo kết luận cuối cùng
     return LS["engine"]
 
 
@@ -388,6 +353,7 @@ def _run_ls():
         S.ls_msg = m
     try:
         out = ls_engine().scan(prog)
+        th_rebuild()
         n = len(out.get("moi") or [])
         S.ls_msg = f"Quét xong lúc {datetime.now():%H:%M:%S} · {len(out['rows'])} coin · {n} tín hiệu mới"
     except Exception as e:
@@ -403,6 +369,106 @@ def ls_maybe_auto(cfg):
     every = float((cfg.get("app") or {}).get("longshort_moi_phut", 15) or 0)
     if every > 0 and time.time() - S.ls_last >= every * 60 - 30:
         ls_job()
+
+
+# ---------------------------------------------------------------- KẾT LUẬN CUỐI CÙNG (gộp 3 bộ)
+TH = {"lock": threading.Lock(), "phieu": None}
+TH_MAX_AGE_H = 3
+
+
+def th_dir():
+    try:
+        return report.ensure_dir(sc.resolve(cfg_now()["report"]["output_dir"]))
+    except Exception:
+        return report.ensure_dir(os.path.join(BASE_DIR, "ket_qua"))
+
+
+def th_votes():
+    """Phiếu đã lưu của bộ quét chính và 6 tiêu chí (giữ qua lần tắt/mở phần mềm)."""
+    if TH["phieu"] is None:
+        try:
+            with open(os.path.join(th_dir(), "tong_hop_phieu.json"), encoding="utf-8") as f:
+                TH["phieu"] = json.load(f)
+        except (OSError, ValueError):
+            TH["phieu"] = {}
+    return TH["phieu"]
+
+
+def th_set(kind, votes):
+    with TH["lock"]:
+        v = th_votes()
+        v[kind] = {"t": int(time.time() * 1000), "phieu": votes}
+        try:
+            tmp = os.path.join(th_dir(), "tong_hop_phieu.json.tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(v, f, ensure_ascii=False, default=str)
+            os.replace(tmp, os.path.join(th_dir(), "tong_hop_phieu.json"))
+        except OSError as e:
+            log.warning("Không lưu được phiếu tổng hợp: %s", e)
+
+
+def th_result():
+    f = os.path.join(th_dir(), "tong_hop.json")
+    if not os.path.exists(f):
+        return "{}"
+    with open(f, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def th_rebuild(cfg=None):
+    """Gộp phiếu mới nhất của 3 bộ -> kết luận cuối cùng; cảnh báo coin mới đạt MẠNH / KHÁ (mỗi coin/chiều 1 lần / N giờ)."""
+    try:
+        cfg = cfg or cfg_now()
+        with TH["lock"]:
+            v = th_votes()
+            try:
+                ls_out = json.loads(ls_result() or "{}")
+            except ValueError:
+                ls_out = {}
+            meta = {"chinh": (v.get("chinh") or {}).get("t"), "q6": (v.get("q6") or {}).get("t"), "ls": ls_out.get("time")}
+            fresh_ms = time.time() * 1000 - TH_MAX_AGE_H * 3_600_000      # phiếu cũ hơn 3 giờ (vd. từ hôm qua) không gộp
+            ok = {k: bool(t) and t >= fresh_ms for k, t in meta.items()}
+            vm = (v.get("chinh") or {}).get("phieu") or {} if ok["chinh"] else {}
+            vq = (v.get("q6") or {}).get("phieu") or {} if ok["q6"] else {}
+            out = tonghop.unify_votes(vm, vq, tonghop.vote_ls(ls_out) if ok["ls"] else {}, meta=meta)
+            out["btc"] = ls_out.get("btc")
+            out["ls_trang_thai"] = ls_out.get("trang_thai")
+            tmp = os.path.join(th_dir(), "tong_hop.json.tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(out, f, ensure_ascii=False, default=str)
+            os.replace(tmp, os.path.join(th_dir(), "tong_hop.json"))
+        strong = [(tonghop.notify_row(r), "LONG" if r["huong"] > 0 else "SHORT")
+                  for r in out["rows"] if r["muc"] in ("MẠNH", "KHÁ") and r["huong"]]
+        dd = dedup_for(cfg)
+        now = time.time()
+        fresh = dd.fresh(strong, now, commit=False)
+        fresh_keys = {(r["symbol"], sd) for r, sd in fresh}
+        S.confirmed = tonghop.widget_items(out, dd.seen, fresh_keys)     # thời điểm báo đầu tiên: giây (như trước)
+        for it in S.confirmed:
+            if it["first_ts"] is None:
+                it["first_ts"] = now
+        if fresh:
+            for r, side in fresh:
+                title, lines = signals.message(r, side)
+                S.alert_id += 1
+                S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "xac_nhan", "title": title,
+                                 "body": " · ".join(lines), "symbol": r["symbol"], "side": side})
+            if (cfg.get("app") or {}).get("bang_tin_hieu", True):
+                try:
+                    ensure_widget(cfg, show=True)
+                except Exception:
+                    log.exception("Không mở được bảng tín hiệu")
+            try:
+                reload_env()
+                tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+                signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+            except Exception:
+                log.exception("Lỗi khi gửi thông báo")
+            dd.commit(fresh, now)
+        return out
+    except Exception:
+        log.exception("Không gộp được kết luận cuối cùng")
+        return None
 
 
 def ls_result():
@@ -789,6 +855,8 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/long-short":
             from longshort.ui import PAGE
             return self._send(200, PAGE, "text/html; charset=utf-8")
+        if p == "/api/tonghop":
+            return self._send(200, th_result())
         if p == "/api/longshort":
             return self._send(200, ls_result())
         if p == "/api/longshort/status":
@@ -818,6 +886,9 @@ class Handler(BaseHTTPRequestHandler):
                               "text/html; charset=utf-8")
         out = sc.resolve(cfg["report"]["output_dir"])
         if p == "/":
+            from tonghop_ui import PAGE as TH_PAGE
+            return self._send(200, TH_PAGE, "text/html; charset=utf-8")
+        if p == "/bo-quet":
             latest = os.path.join(out, "moi_nhat.html")
             return self._file(latest if os.path.exists(latest) else placeholder_html(cfg))
         if p == "/review":

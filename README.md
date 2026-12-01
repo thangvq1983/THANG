@@ -14,10 +14,35 @@ Phần mềm quét Binance Futures (USDⓈ-M), mỗi lượt quét cho **hai dan
 - Tự giới hạn tần suất gọi API; tự chờ và thử lại khi Binance báo quá tải hoặc khi lỗi mạng.
 - Lưu mọi lượt quét vào lịch sử để **kiểm chứng** xem bộ chấm điểm có đúng thật không.
 
-### Tóm tắt tính năng (phiên bản 1.17.1)
+### Trang chính: KẾT LUẬN TỔNG HỢP (từ bản 1.18)
+
+Từ bản 1.18, phần mềm **không còn tách thành nhiều mục**. Bấm **Quét ngay** sẽ chạy cùng lúc cả 3 bộ phân tích
+(Bộ quét chính · 6 tiêu chí · Long/Short) và trang chính đưa ra **một kết luận cuối cùng cho mỗi coin**:
+
+| Mức | Ý nghĩa | Làm gì |
+|---|---|---|
+| **MẠNH** | 3/3 bộ cùng hướng, không bộ nào ngược | Ưu tiên kiểm tra biểu đồ, có sẵn phiếu lệnh |
+| **KHÁ** | 2/3 bộ cùng hướng, không bộ nào ngược | Kiểm tra kỹ hơn |
+| **THEO DÕI** | Chỉ 1 bộ ủng hộ, hoặc bị **rủi ro chung** (BTC chặn hướng altcoin, sắp có tin vĩ mô, biến động cực đoan, cờ đỏ) | Chưa vào |
+| **MÂU THUẪN** | Các bộ cho tín hiệu trái chiều | Đứng ngoài |
+| **ĐỨNG NGOÀI** | Không bộ nào bỏ phiếu | Đứng ngoài |
+
+- **Thẻ kết luận** (MẠNH / KHÁ): phiếu của từng bộ (▲ LONG / ▼ SHORT / – không bỏ phiếu), **điểm tổng hợp** −100…+100
+  (chỉ để xếp hạng, không phải xác suất), vùng vào, cắt lỗ, mục tiêu, lý do chính, nút **Sao chép phiếu lệnh**.
+- **Bảng toàn bộ coin**: lọc theo mức / Long / Short, tìm coin, sắp xếp theo cột; bấm một dòng để mở **ngăn chi tiết**
+  (kết luận + phương án lệnh đầy đủ + chi tiết riêng của từng bộ: 5 module Long/Short, 6 tiêu chí ✓/✗, nhãn và lý do của bộ quét chính).
+- **Phương án lệnh** lấy từ bộ có phiếu cùng hướng, ưu tiên Long/Short → 6 tiêu chí → Bộ quét chính.
+- **Thông báo** (Windows, Telegram, Google Calendar, bảng tín hiệu nổi) chỉ gửi khi một coin **mới** đạt **MẠNH hoặc KHÁ**.
+- Các trang riêng của từng bộ vẫn còn trong nút **⚙ Thêm** (cùng Kiểm chứng, Cấu hình, Thông báo, Bảng tín hiệu,
+  Khởi động cùng Windows, Lịch mở khóa, Thư mục kết quả, giao diện sáng/tối, Thoát).
+- **Trung thực:** từng bộ đã được kiểm chứng riêng (6 tiêu chí ≈ hòa vốn; Long/Short +0.25R/lệnh ngoài mẫu, khoảng tin
+  cậy còn chạm 0); **kết luận gộp chưa được backtest**. Hãy coi MẠNH/KHÁ là danh sách ưu tiên để tự kiểm tra, không phải lệnh.
+
+### Tóm tắt tính năng (phiên bản 1.18.0)
 
 | Nhóm | Nội dung |
 |---|---|
+| **Kết luận tổng hợp** | Trang chính gộp 3 bộ thành **một kết luận** cho mỗi coin (MẠNH / KHÁ / THEO DÕI / MÂU THUẪN / ĐỨNG NGOÀI), thẻ kết luận + phiếu lệnh, bảng toàn bộ coin, ngăn chi tiết từng bộ, giao diện sáng/tối, dùng được trên điện thoại |
 | Quét | 2 danh sách (SUY YẾU → short, SẮP TĂNG → long), tự quét mỗi 5 phút, chạy cùng Windows, bảng tín hiệu tự ẩn ở mép trái màn hình, tự hiện khi có tín hiệu |
 | Dữ liệu | Funding, OI, long/short, taker, nến 15m/1h/4h/1d, sổ lệnh, lệnh khớp, OKX/Bybit, spot, thanh lý, tin niêm yết, Upbit, lịch mở khóa, BTC, Fear & Greed |
 | Phân tích | Chấm điểm bộ quét · đa khung (EMA, MACD, RSI, Stoch RSI, Bollinger, ADX, OBV) · Wyckoff · 30+ mô hình nến · sổ lệnh & dòng tiền lớn |
@@ -31,7 +56,7 @@ Lịch sử: 1.4 đa khung + Wyckoff · 1.5 mô hình nến · 1.6 sổ lệnh &
 luận, chi tiết chia 5 mục, phần "Phương pháp"), kiểm chứng theo nhãn kết luận, sửa lỗi · 1.8 bot viết lại: LONG + SHORT,
 TP1/TP2, hòa vốn, SL bám giá, lọc BTC/trượt giá, giao dịch trực tiếp trên ứng dụng · 1.9 bản Android (Termux),
 sửa cấu hình ngay trên trang · **1.10 bỏ toàn bộ phần đặt lệnh (bot, lệnh tay, khoá API Binance); thêm báo tín hiệu
-đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)** · **1.17 bộ quyết định Long/Short theo tài liệu kiến trúc 7 tầng (mục 13)** · 1.17.1 kiểm tra toàn bộ, sửa 4 lỗi của bộ Long/Short (Wyckoff thất bại vẫn có điểm, tín hiệu lặp khi chạy trực tiếp, chạy thử trên giấy, phản biện phạt hai lần), chạy lại backtest.
+đã xác nhận trên máy tính** · 1.11 khởi động cùng Windows, bảng tín hiệu, tự quét mỗi 5 phút · 1.12 bảng tín hiệu tự ẩn ở mép trái, tự hiện khi có tín hiệu · 1.13 tín hiệu thành sự kiện trên Google Calendar · 1.14 sửa lỗi: không còn báo LONG khi kỹ thuật/dòng tiền đang nghiêng giảm (và ngược lại) · 1.15 thêm công cụ **quét 6 tiêu chí** (mục 10) · 1.15.1 kiểm tra toàn bộ, sửa 17 lỗi (xem mục 11) · 1.15.2 nhãn "ngay" đổi thành **"giá trong vùng"** (xám kèm "R:R thấp" khi lời ít hơn rủi ro) · **1.16 kiểm chứng 6 tháng bộ 6 tiêu chí; kế hoạch lệnh mới (SL rộng 1.5 lần, 50% ở 1R + hoà vốn, 50% ở 2R – thắng ~50%), trạng thái CÓ THỂ VÀO / BỎ QUA và phiếu lệnh (đòn bẩy, ký quỹ, các bước đặt lệnh)** · **1.17 bộ quyết định Long/Short theo tài liệu kiến trúc 7 tầng (mục 13)** · 1.17.1 kiểm tra toàn bộ, sửa 4 lỗi của bộ Long/Short (Wyckoff thất bại vẫn có điểm, tín hiệu lặp khi chạy trực tiếp, chạy thử trên giấy, phản biện phạt hai lần), chạy lại backtest · **1.18 gom cả 3 bộ thành một KẾT LUẬN CUỐI CÙNG trên trang chính, giao diện mới (một trang, thẻ kết luận, bảng lọc/sắp xếp, ngăn chi tiết, menu ⚙ Thêm), thông báo theo kết luận gộp MẠNH/KHÁ**.
 
 > ⚠️ Đây là công cụ lọc tham khảo, **không phải lời khuyên đầu tư**. Hãy để phần mềm chạy vài tuần rồi
 > dùng nút **Kiểm chứng** trước khi tin dùng.
@@ -110,8 +135,9 @@ truy cập được địa chỉ này. Phần mềm tự quét ngay, sau đó **
 
 | Nút | Việc làm |
 |---|---|
-| **Quét ngay** | Quét lại ngay lập tức. Mất khoảng 1–2 phút. |
+| **Quét ngay** | Chạy cùng lúc cả 3 bộ (Bộ quét chính, 6 tiêu chí, Long/Short) rồi gộp thành kết luận cuối cùng. Mất khoảng 1–3 phút. |
 | **Tự động: BẬT/TẮT** | Bật hoặc tắt tự quét theo chu kỳ. Khi có coin **mới** đạt ngưỡng, góc màn hình hiện thông báo kèm tiếng "ting". Hãy cho phép trình duyệt hiện thông báo. |
+| **⚙ Thêm** | Menu chứa các nút bên dưới và trang riêng của từng bộ (Bộ quét chính, Long/Short, 6 tiêu chí). |
 | **Kiểm chứng** | Xem các gợi ý trước đây đúng hay sai: giá sau 4h/12h/24h, kế hoạch chạm TP hay SL. |
 | **Cấu hình** | Mở trang sửa `config.yaml` (kiểm tra lỗi cú pháp trước khi lưu). |
 | **Thông báo** | Điền Telegram và **thử thông báo** (thông báo Windows + Telegram). |
@@ -439,6 +465,10 @@ Mở `config.yaml` bằng Notepad (lưu dạng UTF-8). Ví dụ:
 
 **Phần mềm không đặt lệnh.** Nó chỉ báo cho bạn khi một coin **đủ mọi điều kiện**. Bạn tự kiểm tra lại trên
 Binance và tự vào lệnh.
+
+> **Từ bản 1.18:** thông báo dựa trên **kết luận tổng hợp** – chỉ báo khi một coin mới đạt **MẠNH** (3/3 bộ) hoặc
+> **KHÁ** (2/3 bộ) cùng hướng và không bị rủi ro chung. Các điều kiện "đã xác nhận" bên dưới của bộ quét chính vẫn được
+> tính: coin đã xác nhận có phiếu mạnh hơn trong kết luận gộp. Các kênh báo (8.2) và thời gian nhắc lại giữ nguyên.
 
 ### 8.1 Khi nào một coin "đã xác nhận"
 
