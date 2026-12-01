@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.23.0 (bản chính thức)
+# Bộ cài Binance Futures Scanner 1.23.1 (bản chính thức)
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.23.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.23.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.23.1.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.23.1.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.3.0.apk**:
@@ -28,6 +28,11 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 4. Lần sau: chạm widget **Binance Scanner** hoặc gõ `bs` trong Termux. Tắt: `bs-tat`.
 
 Chi tiết: README mục 1b.
+
+1.23.1: **sửa lỗi "KeyError: XAUUSDT không có trong mục tai_san"** trên trang Vàng & coin lớn khi cài đè lên bản cũ.
+- Nguyên nhân: bộ cài giữ lại file cấu hình cũ của bạn, mà file đó thiếu các mục mới.
+- Nay phần mềm tự gộp: cấu hình mặc định mới + các cài đặt cá nhân của bạn (vốn, % rủi ro, tin tự nhập, thông báo).
+- Chỉ cần cài đè bản này, không phải xoá gì.
 
 Mới trong 1.23.0 (máy tính) và APK 1.3.0 (điện thoại): **🧠 Chuyên gia thường trực**.
 
