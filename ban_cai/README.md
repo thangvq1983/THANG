@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.20.0
+# Bộ cài Binance Futures Scanner 1.21.0
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.20.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.20.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.21.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.21.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.2.0.apk**:
@@ -29,7 +29,24 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 
 Chi tiết: README mục 1b.
 
-Mới trong 1.20.0: **giao dịch VÀNG (XAUUSDT) trên Binance Futures**. Bấm nút **Au Vàng** trên trang chính.
+Mới trong 1.21.0: **luôn có kết luận LONG / SHORT kèm cắt lỗ (SL) và chốt lời (TP)** cho **Vàng, BTC, ETH, BNB, SOL**.
+- Bấm nút **Au Vàng & coin lớn** trên trang chính, rồi chọn tài sản ở thanh trên cùng.
+- **Kết luận:**
+  - Mỗi tài sản luôn có kết luận LONG hoặc SHORT.
+  - Có 2 phương án: **vào ngay** (SL và TP theo biến động ATR) và **lệnh chờ** ở giá tốt hơn.
+  - Có **điểm sai**: mức giá mà nếu nến 4 giờ đóng qua thì kết luận không còn đúng.
+  - Phiếu lệnh tính sẵn khối lượng, đòn bẩy và ký quỹ, với rủi ro 1% vốn.
+- **Độ tin cậy ghi rõ trên phiếu:**
+  - TRUNG BÌNH: có thiết lập đã kiểm chứng vừa kích hoạt.
+  - THẤP hoặc RẤT THẤP: chỉ theo hướng nghiêng của xu hướng.
+- **Kiểm chứng riêng từng coin, nói thẳng:**
+  - Trên dữ liệu 2020–2026, các chiến lược theo xu hướng **có lãi giai đoạn 2020–2023 nhưng gần như hết lợi thế từ 2024**.
+  - Hướng nghiêng hằng ngày không có lợi thế.
+  - Hãy coi kết luận là gợi ý chiều ưu tiên và công cụ kỷ luật, không phải lệnh chắc thắng.
+  - Số liệu đầy đủ ở từng thẻ thiết lập và trong `vang/KET_QUA_KIEM_CHUNG.md`.
+- **Thông báo:** coin không có luật cuối tuần, nhưng vẫn không mở lệnh mới trong ±3 giờ quanh FOMC và NFP. Thông báo gửi khi có thiết lập mới kích hoạt.
+
+1.20.0: **giao dịch VÀNG (XAUUSDT) trên Binance Futures**. Bấm nút **Au Vàng** trên trang chính.
 - **Bảng điều khiển riêng cho vàng:**
   - Kết luận LONG / SHORT / CHỜ THIẾT LẬP / ĐỨNG NGOÀI.
   - Phiếu lệnh tính sẵn: khối lượng XAU, đòn bẩy thấp nhất đủ ký quỹ, rủi ro 1% vốn, giá thanh lý ước tính.
