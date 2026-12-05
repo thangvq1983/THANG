@@ -551,6 +551,98 @@ def cn_start(app_cfg):
     threading.Thread(target=cn_loop, args=(float(app_cfg.get("coin_nong_phut", 1)),), daemon=True, name="coin-nong").start()
 
 
+# ---------------------------------------------------------------- TIN NIÊM YẾT / HỦY NIÊM YẾT (coin_nong/tin_tuc.py – mỗi phút)
+TIN = {"tt": None, "out": {"su_kien": [], "msg": "Chưa chạy"}, "perps": set(), "perps_t": 0, "cli": None}
+
+
+def tin_run(now=None):
+    from coin_nong.tin_tuc import TinTuc
+    if TIN["tt"] is None:
+        TIN["tt"] = TinTuc()
+    T = TIN["tt"]
+    T.lay()
+    now = now or time.time()
+    tt = CN["tt"]
+    if tt and tt.onboard:
+        perps = set(tt.onboard)
+        gia = {s: float(x["lastPrice"]) for s, x in (tt.tick or {}).items() if x.get("lastPrice")}
+    else:                                          # màn hình coin nóng chưa tải xong: tự lấy danh sách hợp đồng + giá
+        if TIN["cli"] is None:
+            TIN["cli"] = sc.make_client(cfg_now())
+        cli = TIN["cli"]
+        if not TIN["perps"] or now - TIN["perps_t"] > 3600:
+            info = cli.exchange_info()
+            TIN["perps"] = {x["symbol"] for x in info["symbols"] if x.get("contractType") == "PERPETUAL"
+                            and x.get("quoteAsset") == "USDT" and x.get("status") == "TRADING"}
+            TIN["perps_t"] = now
+        perps = TIN["perps"]
+        gia = {x["symbol"]: float(x["lastPrice"]) for x in cli.ticker_24h() if x.get("lastPrice")}
+    von, rr = cn_von()
+    ev = T.su_kien(perps, gia, von, rr, int(now * 1000))
+    TIN["out"] = {"su_kien": ev, "msg": T.msg, "kiem_chung": T.tom_tat(), "time": int(now * 1000)}
+    tin_notify(ev, now)
+
+
+def tin_notify(ev, now):
+    """Báo 2 lần cho mỗi tin hủy niêm yết spot: khi phát hiện (CHỜ) và khi tới cửa sổ vào lệnh (CÓ THỂ SHORT)."""
+    items = []
+    for r in ev:
+        if r["loai"] != "HUY_SPOT" or r["trang_thai"] not in ("CHỜ", "CÓ THỂ SHORT"):
+            continue
+        p = r.get("ke_hoach") or {}
+        base = r["sym"].replace("USDT", "")
+        if r["trang_thai"] == "CHỜ":
+            tieu = f"📰 TIN HỦY NIÊM YẾT {base} – chờ {datetime.fromtimestamp(r['vao_tu_ms'] / 1000):%H:%M} rồi mới xét SHORT"
+        else:
+            tieu = f"🔻 SHORT {base} – trong cửa sổ sau tin hủy niêm yết (tới {datetime.fromtimestamp(r['vao_den_ms'] / 1000):%H:%M})"
+        dong = [r["tieu_de"], r["huong_dan"]]
+        if p:
+            dong.append(f"Giá ~{p['vao']:.6g} · cắt lỗ {p['sl']:.6g} (+{p['sl_pct']}%) · giữ {p['giu_gio']} giờ · giá trị lệnh ~{p['gia_tri_lenh']:.0f} USDT")
+        dong.append("Mẫu kiểm chứng nhỏ (24 tin) – rủi ro nhỏ, luôn đặt cắt lỗ")
+        items.append(({"symbol": f"{r['sym']}#{r['t']}#{r['trang_thai']}", "tieu_de": tieu, "dong": dong,
+                       "duong_dan": f"/?s={r['sym']}"}, "SHORT"))
+    if not items:
+        return
+    try:
+        cfg = cfg_now()
+    except Exception:
+        cfg = {}
+    with NOTIFY_LOCK:
+        dd = signals.Deduper(os.path.join(BASE_DIR, "ket_qua", "tin_da_bao.json"), hours=72)
+        fresh = dd.fresh(items, now, commit=False)
+        if not fresh:
+            return
+        for r, side in fresh:
+            S.alert_id += 1
+            S.alerts.append({"id": S.alert_id, "ts": int(now * 1000), "kind": "tin", "title": r["tieu_de"],
+                             "body": " · ".join(r["dong"]), "symbol": r["symbol"].split("#")[0], "side": side})
+        try:
+            reload_env()
+            tg = Telegram(os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+            signals.notify(fresh, cfg, tg, port=int((cfg.get("app") or {}).get("port", 8686)))
+        except Exception:
+            log.exception("Lỗi khi gửi thông báo tin hủy niêm yết")
+        dd.commit(fresh, now)
+
+
+def tin_loop():
+    time.sleep(5)
+    while True:
+        try:
+            tin_run()
+        except Exception as e:
+            TIN["out"] = dict(TIN["out"], msg=f"Lỗi tin Binance: {type(e).__name__}: {e}")
+            log.exception("Luồng tin niêm yết lỗi")
+        time.sleep(60)
+
+
+def tin_start(app_cfg):
+    if not app_cfg.get("tin_niem_yet", True):
+        TIN["out"] = {"su_kien": [], "msg": "Đã tắt trong config.yaml (app.tin_niem_yet: false)"}
+        return
+    threading.Thread(target=tin_loop, daemon=True, name="tin-niem-yet").start()
+
+
 def vg_loop(every_min):
     time.sleep(20)                                     # để các bộ quét khác khởi động trước
     while True:
@@ -1194,7 +1286,8 @@ class Handler(BaseHTTPRequestHandler):
             tt = CN["tt"]
             if p == "/api/san":
                 o = (tt.out if tt else None) or {"sap_nong": [], "dang_nong": [], "da_nong": [], "tat_ca": [], "chua_co": True}
-                return self._send(200, json.dumps(dict(o, busy=CN["busy"], message=cn_status_msg()), ensure_ascii=False, default=str))
+                return self._send(200, json.dumps(dict(o, busy=CN["busy"], message=cn_status_msg(), tin=TIN["out"]),
+                                                  ensure_ascii=False, default=str))
             if not tt or not sym:
                 return self._send(200, '{"error":"chưa có dữ liệu – đang tải lần đầu"}')
             try:
@@ -1480,6 +1573,7 @@ def main():
     app_cfg = cfg.get("app") or {}
     vg_start(app_cfg)          # bộ phân tích vàng XAUUSDT (trang /vang)
     cn_start(app_cfg)          # coin tăng nóng (trang /coin-nong)
+    tin_start(app_cfg)         # tin niêm yết / hủy niêm yết Binance
     td_start(app_cfg)          # dữ liệu thị trường (OI, funding, long/short, CVD, sổ lệnh, thanh lý) chạy nền
     S.interval_min = cfg["watch"]["interval_min"]
     S.auto = bool(app_cfg.get("auto_scan", True)) or boot

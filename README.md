@@ -51,6 +51,19 @@ Nó xếp hạng **biến động** tốt: nhóm 0,1% điểm cao nhất có 13%
 Long theo danh sách (vào ngay hoặc chờ phá đỉnh 24h, cắt lỗ 2 ATR) **lỗ −0,04 đến −0,13R/lệnh** ở cả hai giai đoạn. Đây là danh sách theo dõi, không phải tín hiệu mua.
 **Đoán hướng** (bản 1.25.1, `coin_nong/nghien_cuu_sap_nong/HUONG.md`): đã thử 28 chỉ báo – giá, khối lượng, lực mua chủ động, OI, tỷ lệ long/short top trader và toàn thị trường, funding – trên 238 nghìn lần “sắp biến động”. Mô hình tốt nhất đoán đúng hướng ~50% ngoài mẫu (như tung đồng xu); long/short theo nó đều lỗ. Phần mềm không đưa tín hiệu hướng.
 
+### Tin niêm yết / hủy niêm yết Binance (từ bản 1.26.0 – `coin_nong/tin_tuc.py`, tab **Tin sàn**)
+
+Phần mềm đọc trang thông báo công khai của Binance mỗi phút (mục niêm yết và hủy niêm yết, không cần API key) và chỉ giữ tin về coin có hợp đồng vĩnh cửu.
+Kiểm chứng (`coin_nong/nghien_cuu_tin/README.md`) dùng 66 coin trong 24 tin hủy niêm yết spot, 2024-01 đến 2026-11. Dữ liệu là nến 1 phút thật; kết quả đã trừ phí 0,3% và funding thật, cắt lỗ xét theo từng phút:
+- Khi có tin **“Binance Will Delist …”**, giá sập ngay (trung vị −11,7% sau 1 phút) và **thường giảm tiếp**.
+  **SHORT vào 30–120 phút sau tin, giữ 8 giờ, cắt lỗ +15%**: vào sau 60 phút được trung bình +4,1%/lệnh ở giai đoạn 2024-01..2025-06 và +6,2%/lệnh ở giai đoạn 2025-07..2026-11.
+  Khoảng 1/10 lệnh chạm cắt lỗ. **Mẫu nhỏ**: đây là lợi thế trong quá khứ, chưa chắc lặp lại.
+- Vào trong 5 phút đầu thì không có lợi thế, vì giá hay hồi kỹ thuật.
+- Tin tốt (niêm yết spot, Earn, HODLer, Launchpool) làm giá nhảy ngay, nhưng long hay short sau đó đều không có lợi thế chắc chắn, nên phần mềm chỉ hiển thị để bạn biết.
+  Tin hủy hợp đồng futures chỉ là cảnh báo đóng vị thế.
+- Phần mềm báo 2 lần cho mỗi tin hủy niêm yết spot, qua Windows, Telegram và Google Calendar: lần đầu khi phát hiện tin (CHỜ), lần sau khi tới cửa sổ vào lệnh (CÓ THỂ SHORT).
+  Tắt bằng `app.tin_niem_yet: false` trong `quet6/config.yaml`.
+
 ### Coin tăng nóng (từ bản 1.24.0 – thư mục `coin_nong/`, trang `/coin-nong`)
 
 Kiểm chứng **4.325 lần tăng nóng** (tăng ≥ 30%/24h) của 650 coin Binance Futures 2024–2026, **gồm cả coin đã hủy niêm yết**, có tính phí, trượt giá và funding thật:

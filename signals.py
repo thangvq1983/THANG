@@ -136,6 +136,8 @@ def mark(results, cfg, ctx=None):
 
 # ---------------------------------------------------------------- nội dung thông báo
 def message(r, side):
+    if r.get("tieu_de"):                         # thông báo tự soạn (vd tin hủy niêm yết)
+        return r["tieu_de"], list(r.get("dong") or [])
     pl = r.get("plan") or {}
     title = f"{'🔻' if side == 'SHORT' else '🔺'} {side} {r['symbol']} – ĐÃ XÁC NHẬN ({r['score']:.0f} điểm)"
     lines = [f"Kết luận: {r.get('ket_luan') or '–'}" + (f" · {r['huong']}" if r.get("huong") else "")]
@@ -243,7 +245,7 @@ def gcal_payload(r, side, token, port=8686, now=None):
     title, lines = message(r, side)
     now = now or time.time()
     desc = "\n".join(lines + ["", f"Xem chi tiết (khi phần mềm đang chạy trên máy tính): {deep_link(r, side, port)}",
-                               f"Binance: https://www.binance.com/vi/futures/{r['symbol']}",
+                               f"Binance: https://www.binance.com/vi/futures/{r['symbol'].split('#')[0]}",
                                "", "Phần mềm KHÔNG đặt lệnh. Kiểm tra lại giá trên Binance trước khi vào lệnh."])
     # bắt đầu sau 2 phút + nhắc trước 1 phút -> Google Calendar hiện thông báo ngay sau khi tạo
     return {"token": token, "title": title, "description": desc, "side": side,
