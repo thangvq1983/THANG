@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.26.0"
+  !define VERSION "1.27.0"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"

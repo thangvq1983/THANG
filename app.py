@@ -1279,7 +1279,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/static/lwc.js":
             with open(os.path.join(BASE_DIR, "giao_dien", "lwc.js"), "rb") as f:
                 return self._send(200, f.read(), "application/javascript; charset=utf-8")
-        if p in ("/api/san", "/api/san/coin", "/api/nen"):
+        if p in ("/api/san", "/api/san/coin", "/api/nen", "/api/oi"):
             import urllib.parse
             q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
             sym = "".join(ch for ch in (q.get("s") or [""])[0].upper() if ch.isalnum())[:30]
@@ -1291,6 +1291,8 @@ class Handler(BaseHTTPRequestHandler):
             if not tt or not sym:
                 return self._send(200, '{"error":"chưa có dữ liệu – đang tải lần đầu"}')
             try:
+                if p == "/api/oi":
+                    return self._send(200, json.dumps(tt.lmb.bieu_do(sym, (q.get("tf") or ["1h"])[0], (q.get("limit") or ["500"])[0])))
                 if p == "/api/nen":
                     return self._send(200, json.dumps(tt.nen(sym, (q.get("tf") or ["1h"])[0], (q.get("limit") or ["500"])[0])))
                 return self._send(200, json.dumps(tt.chi_tiet(sym), ensure_ascii=False, default=str))

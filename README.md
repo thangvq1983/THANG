@@ -51,6 +51,17 @@ Nó xếp hạng **biến động** tốt: nhóm 0,1% điểm cao nhất có 13%
 Long theo danh sách (vào ngay hoặc chờ phá đỉnh 24h, cắt lỗ 2 ATR) **lỗ −0,04 đến −0,13R/lệnh** ở cả hai giai đoạn. Đây là danh sách theo dõi, không phải tín hiệu mua.
 **Đoán hướng** (bản 1.25.1, `coin_nong/nghien_cuu_sap_nong/HUONG.md`): đã thử 28 chỉ báo – giá, khối lượng, lực mua chủ động, OI, tỷ lệ long/short top trader và toàn thị trường, funding – trên 238 nghìn lần “sắp biến động”. Mô hình tốt nhất đoán đúng hướng ~50% ngoài mẫu (như tung đồng xu); long/short theo nó đều lỗ. Phần mềm không đưa tín hiệu hướng.
 
+### OI & lực mua bán (từ bản 1.27.0 – `coin_nong/luc_mua_ban.py`)
+
+Màn hình giao dịch hiện OI và lực mua bán cho từng coin. Dữ liệu là bản ghi 5 phút từ API công khai của Binance:
+- **OI**: giá trị USDT, thay đổi 4h và 24h, tỷ lệ OI so với khối lượng 24h.
+- **Mua/bán chủ động** (taker) trong 1h và 4h.
+- **Tỷ lệ long/short**: của top trader và của toàn bộ tài khoản, kèm thay đổi 24h.
+
+Danh sách Đang nóng và Đã nóng có thêm dòng OI 24h, mua/bán chủ động và tỷ lệ long/short. Biểu đồ có đường **OI** (30 ngày gần nhất).
+Với coin đang nóng, mỗi chỉ số được so với **4.321 lần tăng nóng 2024–2026** (`coin_nong/nghien_cuu_oi/README.md`): nhóm tương tự sau 72h giá thấp hơn bao nhiêu % số lần, và còn tăng thêm ≥20% bao nhiêu %.
+**Kết quả kiểm chứng:** OI tăng mạnh và đám đông nghiêng long đi cùng khả năng giá thấp hơn sau 72h cao hơn một chút, từ khoảng 60–65% lên 71–73%. Nhưng short theo các chỉ số này **vẫn không có lãi ổn định sau phí**. Đây là thông tin để hiểu lực mua bán, không phải tín hiệu.
+
 ### Tin niêm yết / hủy niêm yết Binance (từ bản 1.26.0 – `coin_nong/tin_tuc.py`, tab **Tin sàn**)
 
 Phần mềm đọc trang thông báo công khai của Binance mỗi phút (mục niêm yết và hủy niêm yết, không cần API key) và chỉ giữ tin về coin có hợp đồng vĩnh cửu.

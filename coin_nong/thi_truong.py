@@ -13,6 +13,7 @@ import threading
 import time
 
 from coin_nong import du_bao as DB
+from coin_nong import luc_mua_ban as LMB
 from coin_nong import phan_tich as PT
 
 H = 3_600_000
@@ -72,6 +73,7 @@ class ThiTruong:
         self.loaded_hour = None
         self.lock = threading.Lock()
         self.kc = {}                   # bộ đệm nến cho biểu đồ
+        self.lmb = LMB.LucMuaBan(cli)  # OI, mua/bán chủ động, long/short (bộ đệm 5 phút/coin)
 
     # ------------------------------------------------------------------ dữ liệu
     def _universe(self):
@@ -112,10 +114,33 @@ class ThiTruong:
         self.tick = {t["symbol"]: t for t in self.cli.ticker_24h() if t["symbol"] in self.onboard}
         self.prem = {p["symbol"]: p for p in self.cli.premium_index_all()}
         out = self.compute(now_ms)
+        self._gan_oi(out)
         with self.lock:
             self.out = out
         self.msg = f"Cập nhật {time.strftime('%H:%M:%S')} · {len(self.k)} coin"
         return out
+
+    def _gan_oi(self, out):
+        """Gắn OI / lực mua bán cho coin đang nóng và đã nóng (lỗi một coin không làm hỏng cả lượt)."""
+        for lst in ("dang_nong", "da_nong"):
+            for r in out.get(lst) or []:
+                try:
+                    ct = self.lmb.lay(r["sym"], r.get("vol24"))
+                except Exception:
+                    ct = None
+                r["oi"] = ct
+                if ct and lst == "dang_nong":
+                    r["oi_nhom"] = LMB.xep_nhom(ct, self.lmb.K)
+
+    def luc_mua_ban(self, s, vol24=None, so_sanh=False):
+        try:
+            ct = self.lmb.lay(s, vol24)
+        except Exception as e:
+            return {"loi": f"Không lấy được OI: {type(e).__name__}"}
+        if not ct:
+            return {"loi": "Binance chưa có dữ liệu OI cho coin này"}
+        return {"chi_so": ct, "nhan_dinh": LMB.nhan_dinh(ct), "nhom": LMB.xep_nhom(ct, self.lmb.K) if so_sanh else None,
+                "mo_ta": self.lmb.K["mo_ta"]}
 
     # ------------------------------------------------------------------ phân tích
     def _price(self, s):
@@ -228,7 +253,9 @@ class ThiTruong:
             "SHORT": {"ten": "Short khi cạn đà (gãy cấu trúc 1h) sau tăng nóng",
                       "trong_mau": f"{(st.get('Short khi cạn đà (gãy cấu trúc 1h)') or {}).get('TP2.0', {}).get('trong_mau', {}).get('tbR', '–')}R/lệnh",
                       "ngoai_mau": f"{(st.get('Short khi cạn đà (gãy cấu trúc 1h)') or {}).get('TP2.0', {}).get('ngoai_mau', {}).get('tbR', '–')}R/lệnh"}}
-        return {"sym": s, "info": info, "gia": price, "atr1h": at, "dinh24": hi24, "day24": lo24, "funding": self._funding(s),
+        lmb = self.luc_mua_ban(s, float((self.tick.get(s) or {}).get("quoteVolume") or 0) or None,
+                               so_sanh=bool(info and info["danh_sach"] == "dang_nong"))
+        return {"sym": s, "info": info, "gia": price, "atr1h": at, "luc_mua_ban": lmb, "dinh24": hi24, "day24": lo24, "funding": self._funding(s),
                 "ke_hoach": plans, "kiem_chung": kiem_chung, "von": self.von, "rui_ro_pct": self.rr}
 
     def nen(self, s, tf="1h", limit=500):
