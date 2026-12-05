@@ -1,4 +1,35 @@
-# Bộ cài Binance Futures Scanner 1.27.0 (bản chính thức)
+# Coin Nóng 2.0.0 – bản mới, chỉ theo dõi coin tăng nóng (Windows)
+
+- **CoinNong_Setup_2.0.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.0.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**.
+- **CoinNong_Portable_2.0.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+
+Giới thiệu:
+- Phần mềm mở trong **cửa sổ riêng** và có 3 trang: **Giao dịch**, **Kiểm chứng** và **Cài đặt**, với nền tối hoặc sáng.
+  - Trang Giao dịch gồm:
+    - danh sách Sắp nóng / Đang nóng / Đã nóng / Tin sàn / Tất cả;
+    - biểu đồ nến có EMA và OI;
+    - lực mua bán;
+    - kế hoạch lệnh.
+- Phần mềm chạy nền và báo qua Windows, âm thanh, Telegram hoặc Google Calendar khi có:
+  - **coin vừa nóng**;
+  - **tin hủy niêm yết**.
+- Mọi cài đặt (vốn, rủi ro, Telegram…) đều chỉnh ngay trong giao diện.
+- Chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
+
+Nếu máy đang có bản cũ Binance Futures Scanner:
+- Bộ cài tắt bản cũ và bỏ chế độ tự khởi động của nó.
+- Bộ cài chép cài đặt Telegram sang bản mới.
+- Bộ cài **không xóa** bản cũ. Muốn xóa thì vào Settings → Apps.
+
+sha256:
+- `CoinNong_Setup_2.0.0.exe`: `4a3a29558c5915cba9d525e833f3b9910403bcfb9af8040dfa376ca9a6fd26ba`
+- `CoinNong_Portable_2.0.0.zip`: `dca4601b648b05f15c02ff61da447b6ab8dcb996c7b071a05b505b1ae06f31e6`
+
+Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
+
+---
+
+# Bản cũ: Binance Futures Scanner 1.27.0 (đầy đủ chức năng, kể cả Android)
 
 ## Máy tính Windows
 - **BinanceScanner_Setup_1.27.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
