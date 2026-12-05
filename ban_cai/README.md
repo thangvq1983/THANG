@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.26.0 (bản chính thức)
+# Bộ cài Binance Futures Scanner 1.27.0 (bản chính thức)
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.26.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.26.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.27.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.27.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.3.1.apk**:
@@ -28,6 +28,15 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 4. Lần sau: chạm widget **Binance Scanner** hoặc gõ `bs` trong Termux. Tắt: `bs-tat`.
 
 Chi tiết: README mục 1b.
+
+1.27.0: **OI & lực mua bán** trên màn hình giao dịch (máy tính và bản Termux).
+- Các chỉ số:
+  - OI (USDT), thay đổi 4h/24h, OI so với khối lượng;
+  - mua/bán chủ động 1h/4h;
+  - tỷ lệ long/short của top trader và của toàn bộ tài khoản.
+- Có đường **OI** trên biểu đồ, và một dòng OI trong danh sách Đang nóng và Đã nóng.
+- Coin đang nóng được so với 4.321 lần tăng nóng 2024–2026: nhóm tương tự sau 72h giá thấp hơn bao nhiêu % số lần, còn tăng ≥20% bao nhiêu %.
+- **Kiểm chứng:** OI tăng mạnh và đám đông nghiêng long thì giá dễ thấp hơn sau 72h hơn một chút (≈65% → 71–73%), nhưng short theo các chỉ số này vẫn không có lãi ổn định. Chỉ dùng để hiểu lực mua bán.
 
 1.26.0: **📰 Tin sàn – short sau tin HỦY NIÊM YẾT spot của Binance** (máy tính và bản Termux).
 - Phần mềm đọc thông báo niêm yết / hủy niêm yết của Binance mỗi phút. Tab **Tin sàn** trên màn hình giao dịch hiện các tin này kèm trạng thái **CHỜ → CÓ THỂ SHORT → HẾT CỬA SỔ** và kịch bản: giá vào, cắt lỗ +15%, giữ 8 giờ, giá trị lệnh theo 1% vốn.
