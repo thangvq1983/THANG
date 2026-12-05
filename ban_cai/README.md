@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.25.1 (bản chính thức)
+# Bộ cài Binance Futures Scanner 1.26.0 (bản chính thức)
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.25.1.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.25.1.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.26.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.26.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.3.1.apk**:
@@ -28,6 +28,16 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 4. Lần sau: chạm widget **Binance Scanner** hoặc gõ `bs` trong Termux. Tắt: `bs-tat`.
 
 Chi tiết: README mục 1b.
+
+1.26.0: **📰 Tin sàn – short sau tin HỦY NIÊM YẾT spot của Binance** (máy tính và bản Termux).
+- Phần mềm đọc thông báo niêm yết / hủy niêm yết của Binance mỗi phút. Tab **Tin sàn** trên màn hình giao dịch hiện các tin này kèm trạng thái **CHỜ → CÓ THỂ SHORT → HẾT CỬA SỔ** và kịch bản: giá vào, cắt lỗ +15%, giữ 8 giờ, giá trị lệnh theo 1% vốn.
+- Phần mềm báo qua Windows, Telegram và Google Calendar 2 lần: khi có tin, và khi tới cửa sổ vào lệnh (30–120 phút sau tin).
+- **Kiểm chứng** trên 24 tin (66 coin, 2024–2026, nến 1 phút, đã trừ phí và funding thật). Short vào 60 phút sau tin, giữ 8 giờ, cắt lỗ 15%:
+  - giai đoạn 2024-01..2025-06: **+4,1%/lệnh**;
+  - giai đoạn 2025-07..2026-11: **+6,2%/lệnh**.
+
+  Đây là kịch bản duy nhất trong mọi nghiên cứu của phần mềm còn dương ở cả hai giai đoạn. **Mẫu nhỏ**: khoảng 1/10 lệnh chạm cắt lỗ, nên giữ rủi ro ≤1% vốn.
+- Tin tốt (niêm yết, Earn, HODLer) chỉ hiển thị để bạn biết: giá đã nhảy ngay khi có tin, và long hay short sau đó đều không có lợi thế.
 
 1.25.1: **kiểm chứng đoán HƯỚNG biến động mạnh**. Đã thử 28 chỉ báo: giá, khối lượng, lực mua chủ động, OI, tỷ lệ long/short top trader và toàn thị trường, funding. Dữ liệu là 238 nghìn lần coin “sắp biến động”.
 - Kết quả: mô hình tốt nhất đoán đúng hướng **~50% ngoài mẫu**, tức như tung đồng xu. Long hay short theo nó đều lỗ sau phí.
