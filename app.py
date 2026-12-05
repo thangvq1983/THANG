@@ -30,8 +30,9 @@ import cua_so  # noqa: E402
 import thong_bao as TB  # noqa: E402
 from binance_client import BinanceFutures  # noqa: E402
 from coin_nong import ket_luan as KL  # noqa: E402
+from coin_nong import giam_sau as GS  # noqa: E402
 
-PHIEN_BAN = "2.1.0"
+PHIEN_BAN = "2.2.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -105,6 +106,34 @@ def bao_coin_nong(out, now, gieo=False):
     return gui_thong_bao(items, now, "nong")
 
 
+def bao_giam_sau(out, now):
+    """Coin giảm sâu khi CẢ THỊ TRƯỜNG SẬP, trong 2 giờ đầu: gộp thành MỘT thông báo (lúc sập có thể hàng trăm coin)."""
+    if not CFG.c["thong_bao"].get("coin_giam_sau"):
+        return []
+    rows = [r for r in out.get("giam_sau") or [] if r.get("trong_cua_so")]
+    if not rows:
+        return []
+    c = CFG.c
+    with NOTIFY_LOCK:
+        dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
+        moi = [r for r in rows if dd.moi(f"giam|{r['sym']}|{r['gia_luc_phat_hien']}", now)]
+        if not moi:
+            return []
+        moi.sort(key=lambda r: r["giam_luc_phat_hien"])
+        top = moi[0]
+        tieu = (f"📉 Thị trường sập (BTC {top['btc24_luc_do'] * 100:+.1f}%/24h) – {len(moi)} coin giảm sâu, có thể LONG HỒI (thử nghiệm)")
+        dong = [", ".join(f"{r['sym'].replace('USDT', '')} {r['giam_luc_phat_hien'] * 100:.0f}%" for r in moi[:8])
+                + (f" … +{len(moi) - 8}" if len(moi) > 8 else ""),
+                "Lợi thế yếu: rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ 72h; chỉ vào trong 2 giờ đầu"]
+        them_canh_bao("giam", tieu, dong, top["sym"], now)
+        try:
+            TB.gui(tieu, dong, f"http://127.0.0.1:{c['port']}/?s={top['sym']}", c["thong_bao"], CFG.env())
+        except Exception:
+            log.exception("Lỗi khi gửi thông báo")
+        dd.ghi([f"giam|{r['sym']}|{r['gia_luc_phat_hien']}" for r in moi], now)
+    return moi
+
+
 def bao_tin(ev, now):
     """Mỗi tin hủy niêm yết spot báo 2 lần: khi phát hiện (CHỜ) và khi tới cửa sổ vào lệnh (CÓ THỂ SHORT)."""
     if not CFG.c["thong_bao"]["tin_huy_niem_yet"]:
@@ -141,6 +170,7 @@ def chay_thi_truong():
         out = tt.update()
         S["msg"], S["loi"] = tt.msg, None
         bao_coin_nong(out, time.time(), gieo=S["lan_dau"])
+        bao_giam_sau(out, time.time())
         S["lan_dau"] = False
     except Exception as e:
         S["loi"] = f"{type(e).__name__}: {e}"
@@ -198,12 +228,12 @@ def vong_tin():
 def du_lieu_san():
     tt = S["tt"]
     o = (tt.out if tt else None) or {"sap_nong": [], "dang_nong": [], "da_nong": [], "tat_ca": [], "chua_co": True}
-    keep = ("sap_nong", "dang_nong", "da_nong", "tat_ca", "btc24", "so_coin", "time", "chua_co")
+    keep = ("sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co")
     d = {k: o[k] for k in keep if k in o}
     tin = {}
     for e in (S["tin_out"] or {}).get("su_kien") or []:
         tin.setdefault(e["sym"], []).append(e)
-    for lst in ("sap_nong", "dang_nong", "da_nong"):           # nhãn kết luận gọn cho từng dòng (bản sao, không sửa dữ liệu gốc)
+    for lst in ("sap_nong", "dang_nong", "da_nong", "giam_sau"):  # nhãn kết luận gọn cho từng dòng (bản sao, không sửa dữ liệu gốc)
         d[lst] = [dict(r, kl=KL.nhan_ngan(dict(r, danh_sach=lst), tin.get(r["sym"]))) for r in d.get(lst) or []]
     d.update(busy=S["busy"], message=(tt.msg if tt and S["busy"] else S["msg"]), loi=S["loi"], tin=S["tin_out"],
              canh_bao=S["canh_bao"][-20:], phien_ban=PHIEN_BAN, von=CFG.c["von_usdt"], rui_ro_pct=CFG.c["rui_ro_pct"])
@@ -219,7 +249,8 @@ def du_lieu_kiem_chung():
     M = DB.load_model()
     return {"coin_nong": {k: st.get(k) for k in ("so_su_kien", "so_coin", "giai_doan", "dinh_nghia", "chi_phi", "chien_luoc")},
             "sap_nong": {"goc": M.get("goc"), "bins": [{"phan_vi": b["phan_vi"], **b["ngoai_mau"]} for b in M["bins"]]},
-            "tin": TN.load_kiem_chung(), "oi": LMB.load_kiem_chung(), "ket_luan": KL.load_kiem_chung()}
+            "tin": TN.load_kiem_chung(), "oi": LMB.load_kiem_chung(), "ket_luan": KL.load_kiem_chung(),
+            "giam_sau": GS.load_kiem_chung()}
 
 
 def cai_dat():

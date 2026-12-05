@@ -34,13 +34,13 @@ a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inhe
 .al{padding:10px 14px;border-bottom:1px solid var(--ln);cursor:pointer}.al:hover{background:var(--p2)}.al b{display:block}.al small{color:var(--mu)}
 /* ---------- bố cục */
 .view{display:none;height:calc(100vh - 54px)}.view.on{display:block}
-.trade{display:grid;grid-template-columns:330px minmax(0,1fr) 390px;gap:8px;padding:8px;height:100%}
+.trade{display:grid;grid-template-columns:360px minmax(0,1fr) 390px;gap:8px;padding:8px;height:100%}
 .card{background:var(--p1);border:1px solid var(--ln);border-radius:12px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 /* danh sách */
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-bottom:1px solid var(--ln)}
-.tabs button{border:0;background:none;padding:7px 2px;border-radius:8px;color:var(--mu);font-weight:600;font-size:11.5px;line-height:1.2;white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:6px;border-bottom:1px solid var(--ln)}
+.tabs button{border:0;background:none;padding:7px 0;border-radius:8px;color:var(--mu);font-weight:600;font-size:11px;line-height:1.2;white-space:nowrap}
 .tabs button:hover{background:var(--p2)}.tabs button.on{background:var(--p3);color:var(--tx)}
-.tabs small{display:block;font-weight:700;font-size:12px;margin-top:2px}.tabs .hot small{color:var(--y)}.tabs .alert small{color:var(--dn)}
+.tabs small{display:block;font-weight:700;font-size:12px;margin-top:2px}.tabs .hot small{color:var(--y)}.tabs .alert small{color:var(--dn)}.tabs .rb small{color:var(--up)}
 .srch{margin:8px 10px 6px;position:relative}.srch input{width:100%;padding:8px 10px 8px 32px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);outline:none}
 .srch input:focus{border-color:var(--y)}.srch:before{content:"⌕";position:absolute;left:11px;top:5px;color:var(--mu);font-size:17px}
 .desc{padding:0 12px 8px;color:var(--mu);font-size:11.5px}
@@ -73,6 +73,7 @@ a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inhe
 .track{grid-column:1/3;height:6px;background:var(--p4);border-radius:3px;overflow:hidden}.track i{display:block;height:100%;border-radius:3px}
 .kl{border-radius:12px;padding:14px;margin-bottom:10px;border:1px solid var(--ln);background:var(--p2)}
 .kl.short{background:linear-gradient(135deg,color-mix(in srgb,var(--dn) 22%,var(--p2)),var(--p2));border-color:color-mix(in srgb,var(--dn) 45%,transparent)}
+.kl.long{background:linear-gradient(135deg,color-mix(in srgb,var(--up) 22%,var(--p2)),var(--p2));border-color:color-mix(in srgb,var(--up) 45%,transparent)}.kl.long .k2{color:var(--up)}
 .kl.cam{background:linear-gradient(135deg,color-mix(in srgb,var(--dn) 10%,var(--p2)),var(--p2))}
 .kl.cho{background:linear-gradient(135deg,color-mix(in srgb,var(--y) 14%,var(--p2)),var(--p2));border-color:color-mix(in srgb,var(--y) 35%,transparent)}
 .kl .k1{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mu);text-transform:uppercase;display:flex;justify-content:space-between}
@@ -87,7 +88,7 @@ table.sc .ev{display:block;color:var(--mu);font-size:11px;font-weight:400}
 .lean.LONG{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.lean.CAM{background:var(--dn);color:#fff}.lean.N{background:var(--p3);color:var(--mu)}
 .must{margin-top:10px;padding:9px 11px;border-radius:9px;background:var(--p1);font-size:12px;border-left:3px solid var(--y)}
 .klb{display:inline-block;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:800;margin-right:4px}
-.klb.short{background:var(--dn);color:#fff}.klb.cam{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}.klb.cho{background:color-mix(in srgb,var(--y) 18%,transparent);color:var(--y)}.klb.dung{background:var(--p3);color:var(--mu)}
+.klb.short{background:var(--dn);color:#fff}.klb.long{background:var(--up);color:#fff}.klb.cam{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}.klb.cho{background:color-mix(in srgb,var(--y) 18%,transparent);color:var(--y)}.klb.dung{background:var(--p3);color:var(--mu)}
 .plan{border-left:3px solid var(--up)}.plan.s{border-left-color:var(--dn)}
 table.t{width:100%;border-collapse:collapse}table.t td{padding:4px 0;vertical-align:top}table.t td:last-child{text-align:right}
 .sub td{font-size:11px;color:var(--mu);padding:0 0 6px!important}
@@ -117,7 +118,7 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.msg{margin-top:10px;font-size:12.5px}
 .toast{position:fixed;right:18px;bottom:18px;max-width:380px;background:var(--p1);border:1px solid var(--ln);border-left:4px solid var(--y);border-radius:10px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:60;display:none;cursor:pointer}
 .toast.on{display:block}.toast b{display:block;margin-bottom:3px}
-@media (max-width:1250px){.trade{grid-template-columns:300px minmax(0,1fr) 340px}.pills .hide2{display:none}}
+@media (max-width:1250px){.trade{grid-template-columns:340px minmax(0,1fr) 340px}.pills .hide2{display:none}}
 @media (max-width:1050px){body{overflow:auto}.view{height:auto}.trade{grid-template-columns:290px minmax(0,1fr);height:auto}.trade>.card:nth-child(1),.trade>.card:nth-child(2){height:calc(100vh - 70px)}
  .trade>.side-card{grid-column:1/3}.pills .hide1{display:none}}
 @media (max-width:720px){.trade{display:block}.trade>.card{margin-bottom:8px;height:auto!important}.list{max-height:50vh}#chart{height:56vh}.top{gap:8px;padding:0 8px}.brand small,.pills{display:none}.f{grid-template-columns:1fr}}
@@ -142,6 +143,7 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
    <button data-t="sap_nong">Sắp nóng<small id="n_sap_nong">–</small></button>
    <button data-t="dang_nong" class="hot">Đang nóng<small id="n_dang_nong">–</small></button>
    <button data-t="da_nong">Đã nóng<small id="n_da_nong">–</small></button>
+   <button data-t="giam_sau" class="rb">Giảm sâu<small id="n_giam_sau">–</small></button>
    <button data-t="tin" class="alert">Tin sàn<small id="n_tin">–</small></button>
    <button data-t="tat_ca">Tất cả<small id="n_tat_ca">–</small></button></div>
   <div class="srch"><input id="q" placeholder="Tìm coin, ví dụ BTC" autocomplete="off"></div>
@@ -200,6 +202,7 @@ const DESC={sap_nong:'Coin đi ngang hoặc tăng nhẹ (24h từ −10% đến 
  dang_nong:'Tăng ≥30% so với 24h trước (nến 1h đã đóng), giá còn gần đỉnh. Xác suất từ 4.325 lần tăng nóng thật.',
  da_nong:'Đã tăng nóng trong 72 giờ qua và giá đã rời đỉnh. “Gãy cấu trúc” = nến 1h đóng dưới đáy nến đỉnh.',
  tin:'Tin niêm yết / hủy niêm yết của Binance (3 ngày qua). Tin HỦY NIÊM YẾT SPOT là kịch bản duy nhất có lợi thế qua kiểm chứng: SHORT vào 30–120 phút sau tin, giữ 8 giờ, cắt lỗ +15%.',
+ giam_sau:'Giảm ≥20% so với 24h trước (nến 1h đã đóng) trong 72 giờ qua. Chỉ coin giảm khi CẢ THỊ TRƯỜNG SẬP (BTC 24h < −3%) và trong 2 giờ đầu mới có lợi thế hồi (yếu) qua kiểm chứng 5.981 lần. Không short coin vừa giảm sâu.',
  tat_ca:'Mọi cặp USDT vĩnh cửu, xếp theo khối lượng 24h.'};
 const TT={'CÓ THỂ SHORT':'dn','CHỜ':'y','HẾT CỬA SỔ':'mu','CHỈ ĐỂ BIẾT':'mu'};
 const ago=m=>m<60?m+' phút trước':m<1440?Math.floor(m/60)+' giờ '+(m%60)+' phút trước':Math.floor(m/1440)+' ngày trước';
@@ -219,15 +222,17 @@ document.onclick=e=>{if(!e.target.closest('#drop'))$('#drop').classList.remove('
 function tinRows(){return ((D&&D.tin&&D.tin.su_kien)||[]).map(e=>{const r=rowOf(e.sym)||{};return Object.assign({},r,e,{gia:r.gia??e.gia,pct24:r.pct24??0});});}
 function oiTxt(o){if(!o)return'';const tk=o.taker1;return `<br>OI 24h <b class="${o.oi24>=0?'up':'dn'}">${SP(o.oi24,0)}</b>`+
  (tk!=null?` · mua/bán CĐ <b class="${tk>=1.05?'up':tk<=0.95?'dn':''}">${tk.toFixed(2)}</b>`:'')+(o.glob!=null?` · TK long/short ${o.glob.toFixed(2)}`:'');}
-const KLB=k=>k?`<span class="klb ${k.muc}">${esc(k.huong==='SHORT'?'SHORT':k.muc==='cam'?'KHÔNG VÀO':k.muc==='cho'?'CHỜ':'ĐỨNG NGOÀI')}</span>`:'';
+const KLB=k=>k?`<span class="klb ${k.muc}">${esc(k.huong==='SHORT'?'SHORT':k.huong==='LONG'?'LONG HỒI':k.muc==='cam'?'KHÔNG VÀO':k.muc==='cho'?'CHỜ':'ĐỨNG NGOÀI')}</span>`:'';
 function metric(t,r){
  if(t==='tin')return `<span class="${TT[r.trang_thai]||'mu'}"><b>${esc(r.trang_thai)}</b></span> · ${esc(r.ten_loai)} · ${ago(r.phut)}`;
  if(t==='sap_nong'){const x=r.xs||{};return `${KLB(r.kl)}<span class="up">↑30%: ${P(x.tang30)}</span> · <span class="dn">↓20%: ${P(x.giam20)}</span> · top ${(100-(x.phan_vi||[0])[0]*100).toFixed(1)}%`;}
  if(t==='dang_nong')return `${KLB(r.kl)}còn tăng ≥50%: ${P((r.lich_su||{}).tang_them_50,0)}${oiTxt(r.oi)}`;
+ if(t==='giam_sau')return `${KLB(r.kl)}${r.gio_tu_su_kien}h trước giảm <b class="dn">${SP(r.giam_luc_phat_hien,0)}</b> · <span class="${r.nhom_giam==='thi_truong_sap'?'up':'mu'}">${esc(r.ten_nhom)}</span> · bật khỏi đáy ${SP(r.cach_day,0)}`;
  if(t==='da_nong')return `${KLB(r.kl)}${r.gio_tu_su_kien}h trước tăng ${SP(r.tang_luc_nong,0)} · cách đỉnh ${SP(r.cach_dinh,0)}${r.gay_cau_truc?' · <span class="dn">gãy cấu trúc</span>':''}${oiTxt(r.oi)}`;
  return `KL ${big(r.vol24)} · funding ${(r.funding*100).toFixed(4)}%`;}
 function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
  for(const t of ['sap_nong','dang_nong','da_nong','tat_ca'])$('#n_'+t).textContent=(D[t]||[]).length;
+ const GS=D.giam_sau||[],ngs=GS.filter(r=>r.trong_cua_so).length;$('#n_giam_sau').textContent=ngs?ngs+' cơ hội':GS.length;
  const TR=tinRows(),nsh=TR.filter(e=>e.trang_thai==='CÓ THỂ SHORT'||e.trang_thai==='CHỜ').length;$('#n_tin').textContent=nsh?nsh+' cơ hội':TR.length;
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));$('#desc').textContent=DESC[TAB];
  let rs=(TAB==='tin'?TR:(D[TAB]||[])).filter(r=>!q||r.sym.includes(q));if(q&&!rs.length)rs=(D.tat_ca||[]).filter(r=>r.sym.includes(q));
@@ -237,7 +242,7 @@ function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;ls.set('tab',TAB);renderList();};
 $('#q').oninput=renderList;
 $('#list').onclick=e=>{const r=e.target.closest('.row');if(r)pick(r.dataset.s);};
-function rowOf(s){if(!D)return null;for(const t of ['dang_nong','da_nong','sap_nong','tat_ca']){const r=(D[t]||[]).find(x=>x.sym===s);if(r)return r;}return null;}
+function rowOf(s){if(!D)return null;for(const t of ['giam_sau','dang_nong','da_nong','sap_nong','tat_ca']){const r=(D[t]||[]).find(x=>x.sym===s);if(r)return r;}return null;}
 
 // ---------------------------------------------------------------- dữ liệu chung + thông báo
 let lastAlert=+(ls.get('seen')||0),toastT=null;
@@ -294,6 +299,7 @@ async function loadChart(full){if(!SYM)return;const s=SYM,tf=TF,gen=full?++CGEN:
 function drawLines(){if(!cs||!S)return;lines.forEach(l=>cs.removePriceLine(l));lines=[];const kh=S.ke_hoach||{};
  const add=(p,c,t,st=2)=>lines.push(cs.createPriceLine({price:p,color:c,lineWidth:1,lineStyle:st,axisLabelVisible:true,title:t}));
  if(S.dinh24)add(S.dinh24,css('--mu'),'Đỉnh 24h',1);
+ const gl=S.info&&S.info.danh_sach==='giam_sau'&&S.info.ke_hoach_long;if(gl){add(gl.sl,css('--dn'),'Long hồi SL −20%',0);return;}
  const tp=tinRows().find(e=>e.sym===SYM&&e.ke_hoach);if(tp)add(tp.ke_hoach.sl,css('--dn'),'Tin: SL short',0);
  const auto=!(S.ket_luan&&S.ket_luan.muc==='cam');
  for(const side of ['LONG','SHORT'])if((SHOW[side]??auto)&&kh[side]){const p=kh[side];add(p.sl,css('--dn'),side+' SL');if(p.tp2)add(p.tp2,css('--up'),side+' TP 2R');}}
@@ -303,6 +309,11 @@ function prob(t,v,base,col){return `<div class="pr"><span class="t">${t}${base!=
  <div class="track"><i style="width:${Math.min(100,(v||0)*100)}%;background:var(--${col})"></i></div></div>`;}
 function lists(c,w){return (c&&c.length?`<ul class="flag">${c.map(x=>`<li>⛔ ${esc(x)}</li>`).join('')}</ul>`:'')+(w&&w.length?`<ul class="warn">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');}
 function infoBox(i){if(!i)return `<div class="box"><span class="tag g">KHÔNG TRONG DANH SÁCH NÓNG</span><div class="note" style="margin-top:6px">Coin này hiện không sắp/đang/đã tăng nóng (hoặc chưa đủ 30 ngày dữ liệu để chấm điểm).</div></div>`;
+ if(i.danh_sach==='giam_sau'){const l=i.lich_su||{};return `<div class="box"><span class="tag ${i.nhom_giam==='thi_truong_sap'?'ok':'g'}">📉 GIẢM SÂU ${SP(i.giam_luc_phat_hien,0)} · ${i.gio_tu_su_kien}h trước · ${esc(i.ten_nhom)}</span>
+  <div class="note" style="margin:8px 0">BTC 24h lúc đó ${SP(i.btc24_luc_do,1)}. Đáy sau khi giảm ${fx(i.day_sau_giam)}, giá hiện tại đã bật ${SP(i.cach_day,1)}; so với lúc phát hiện ${SP(i.so_voi_luc_phat_hien,1)}.</div>
+  ${lists([],i.canh_bao)}<div class="note">Trong ${(l.n||0).toLocaleString('en-US')} lần giảm sâu tương tự (${esc(i.ten_nhom.toLowerCase())}), tính từ giá mở nến kế tiếp:</div>
+  ${prob('Giá cao hơn sau 72h',l.cao_hon_72h,null,'up')}${prob('Hồi ≥ 20% trong 72h',l.hoi20_72h,null,'up')}${prob('Hồi ≥ 10% trong 24h',l.hoi10_24h,null,'up')}${prob('Giảm thêm ≥ 20% (chạm cắt lỗ −20%)',l.giam_them20_72h,null,'dn')}
+  <div class="note">Trung vị 72h: <b class="${l.trungvi_72h>=0?'up':'dn'}">${SP(l.trungvi_72h)}</b>.</div></div>`;}
  if(i.danh_sach==='sap_nong'){const x=i.xs||{},f=i.dac_trung||{};return `<div class="box"><span class="tag w">SẮP BIẾN ĐỘNG MẠNH · top ${(100-x.phan_vi[0]*100).toFixed(1)}%</span>
   <div class="note" style="margin:8px 0 2px">Trong ${x.n?.toLocaleString('en-US')} lần có điểm tương tự, trong 24h sau đó:</div>
   ${prob('Giá tăng thêm ≥ 30%',x.tang30,x.goc_tang30,'up')}${prob('Giá giảm ≥ 20%',x.giam20,x.goc_giam20,'dn')}${prob('Chạm +10%',x.tang10,null,'up')}${prob('Chạm −10%',x.giam10,null,'dn')}
@@ -342,6 +353,11 @@ function lmbBox(L){if(!L)return'';if(L.loi)return `<div class="box note">OI & l�
  ${row('glob_d24','… thay đổi 24h',c.glob_d24==null?'–':(c.glob_d24>=0?'+':'')+r2(c.glob_d24))}</table>
  ${(L.nhan_dinh||[]).length?`<ul class="warn">${L.nhan_dinh.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
  <div class="note">Kiểm chứng 4.321 lần tăng nóng: OI tăng mạnh và đám đông nghiêng long thì giá dễ thấp hơn sau 72h hơn một chút, nhưng short theo các chỉ số này <b>vẫn không có lãi ổn định sau phí</b>. Dùng để hiểu lực mua bán.</div></div>`;}
+function longHoi(p){if(!p)return'';return `<div class="box plan"><div class="bh"><b class="up">Kịch bản LONG HỒI (thử nghiệm)</b><span class="mu">rủi ro ${p.rui_ro_pct}% vốn</span></div><table class="t num">
+ <tr><td class="mu">Giá vào (hiện tại)</td><td>${fx(p.vao)}</td></tr><tr><td class="mu">Cắt lỗ</td><td class="dn">${fx(p.sl)} (−${p.sl_pct}%)</td></tr>
+ <tr><td class="mu">Thoát lệnh</td><td>sau ${p.giu_gio} giờ (~${new Date(p.thoat_luc_ms).toLocaleString('vi-VN',{weekday:'short',hour:'2-digit',minute:'2-digit'})})</td></tr>
+ <tr><td class="mu">Giá trị lệnh (mất ${p.rui_ro_pct}% của ${S.von} USDT)</td><td>${Math.round(p.gia_tri_lenh).toLocaleString('en-US')} USDT</td></tr><tr><td class="mu">Đòn bẩy tối đa</td><td>x${p.don_bay_toi_da}</td></tr></table>
+ <div class="note" style="margin-top:4px">Đúng như kiểm chứng: vào ngay, không chốt lời sớm, đóng sau 72 giờ. Rủi ro tối đa 0,5% vốn vì lợi thế yếu.</div></div>`;}
 function plan(side,p,kc){if(!p)return'';const s=side==='SHORT',nong=S.info&&S.info.danh_sach!=='sap_nong';return `<div class="box plan ${s?'s':''}"><div class="bh"><b class="${s?'dn':'up'}">Kịch bản ${side}</b>
  <button class="btn ${shown(side)?'on':''}" data-show="${side}">${shown(side)?'Ẩn':'Hiện'} trên biểu đồ</button></div><table class="t num">
  <tr><td class="mu">Giá vào (hiện tại)</td><td>${fx(p.vao)}</td></tr><tr><td class="mu">Cắt lỗ</td><td class="dn">${fx(p.sl)} (${p.sl_pct.toFixed(1)}%)</td></tr>
@@ -362,9 +378,9 @@ function klBox(K){if(!K)return'';const d=K.diem||{},B=K.bang||[];
  <div class="note" style="margin-top:6px">Số chỉ số nghiêng về một phía <b>không</b> quyết định kết luận: gộp 20 chỉ số thành điểm đã được kiểm chứng và không có lợi thế ngoài mẫu. Kết luận chỉ theo các luật đứng vững ở cả 2 giai đoạn.</div></details>`:''}</div>`;}
 async function loadSide(){if(!SYM)return;const s=SYM;let d;try{d=await api('/api/san/coin?s='+s);}catch(e){return;}if(s!==SYM)return;
  if(d.error){$('#side').innerHTML=`<div class="empty">${esc(d.error)}</div>`;return;}S=d;renderSide();}
-function renderSide(){const d=S;if(!d)return;const s=d.sym,kh=d.ke_hoach||{},kc=d.kiem_chung||{},nong=d.info&&d.info.danh_sach!=='sap_nong';
+function renderSide(){const d=S;if(!d)return;const s=d.sym,kh=d.ke_hoach||{},kc=d.kiem_chung||{},nong=!!d.info&&['dang_nong','da_nong'].includes(d.info.danh_sach);
  $('#side').innerHTML=`${klBox(d.ket_luan)}<h4>Chi tiết ${esc(s.replace(/USDT$/,''))}</h4>${tinBox(s)}${infoBox(d.info)}${lmbBox(d.luc_mua_ban)}
- <h4>Kịch bản vào lệnh</h4>${nong?'<div class="note" style="margin:0 2px 8px">Coin nóng: không hiện kịch bản LONG – mọi cách long coin nóng đều lỗ sau phí trong kiểm chứng.</div>':plan('LONG',kh.LONG,kc.LONG||{})}${plan('SHORT',kh.SHORT,kc.SHORT||{})}
+ <h4>Kịch bản vào lệnh</h4>${d.info&&d.info.danh_sach==='giam_sau'?(d.info.nhom_giam==='thi_truong_sap'?longHoi(d.info.ke_hoach_long):'')+'<div class="note" style="margin:0 2px 8px">Coin vừa giảm sâu: không hiện kịch bản SHORT – short tiếp lỗ ở cả hai giai đoạn kiểm chứng.</div>':`${nong?'<div class="note" style="margin:0 2px 8px">Coin nóng: không hiện kịch bản LONG – mọi cách long coin nóng đều lỗ sau phí trong kiểm chứng.</div>':plan('LONG',kh.LONG,kc.LONG||{})}${plan('SHORT',kh.SHORT,kc.SHORT||{})}`}
  <div class="disc"><b>Đọc trước khi vào lệnh.</b> Kiểm chứng 2024–2026 trên mọi cặp USDT (kể cả coin đã hủy niêm yết, có phí, trượt giá, funding thật): long coin “sắp nóng” hay short coin đã nóng đều <b>lỗ trung bình</b> sau phí.
  Ngoại lệ duy nhất còn lợi thế: <b>short sau tin hủy niêm yết spot</b> (tab “Tin sàn”, mẫu nhỏ). Không short khi funding ≥ 0,05% hoặc KL 24h &lt; 20 triệu USDT. Phần mềm không đặt lệnh.<br><br>Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div>
  <div class="note" style="margin-top:8px">Biểu đồ: TradingView Lightweight Charts™ (Apache 2.0).</div>`;
@@ -373,7 +389,7 @@ $('#side').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;SHOW
 
 // ---------------------------------------------------------------- KIỂM CHỨNG
 let KC=null;
-async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){return;}}const C=KC.coin_nong||{},T=KC.tin||{},O=KC.oi||{},M=KC.sap_nong||{},L=KC.ket_luan||{};
+async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){return;}}const C=KC.coin_nong||{},T=KC.tin||{},O=KC.oi||{},M=KC.sap_nong||{},L=KC.ket_luan||{},G=KC.giam_sau||{};
  const R=v=>v==null?'–':`<span class="${v>0?'up':'dn'}">${v>0?'+':''}${(+v).toFixed(2)}R</span>`;
  const strat=Object.entries(C.chien_luoc||{}).map(([n,v])=>{const t=v['TP2.0']||Object.values(v)[0]||{},a=t.trong_mau||{},b=t.ngoai_mau||{};
   return `<tr><td>${esc(n)}</td><td>${(a.n||0).toLocaleString('en-US')}</td><td>${R(a.tbR)}</td><td>${a.thang??'–'}%</td><td>${(b.n||0).toLocaleString('en-US')}</td><td>${R(b.tbR)}</td><td>${b.thang??'–'}%</td></tr>`;}).join('');
@@ -383,6 +399,17 @@ async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){re
  const ci=x=>x&&x.ci90?`<span class="mu">[${x.ci90[0]>0?'+':''}${x.ci90[0]}, ${x.ci90[1]>0?'+':''}${x.ci90[1]}]</span>`:'';
  const kl=(L.chien_luoc||[]).map(c=>`<tr><td><span class="lean ${c.huong}">${c.huong}</span> ${esc(c.ten)}</td><td>${R(c.trong_mau.tbR)}</td><td>${ci(c.trong_mau)}</td><td>${R(c.ngoai_mau.tbR)}</td><td>${ci(c.ngoai_mau)}</td></tr>`).join('');
  const cs0=(L.co_so||{}),gp=L.gop_chi_so||{};
+ const vv=(x,dv)=>x?`<span class="${x.tb>0?'up':'dn'}">${x.tb>0?'+':''}${dv==='%'?(x.tb*100).toFixed(1)+'%':x.tb.toFixed(2)+'R'}</span>`:'–';
+ const gcl=(G.chien_luoc||[]).map(c=>`<tr><td><span class="lean ${c.huong}">${c.huong}</span> ${esc(c.ten)}</td><td>${vv(c.thi_truong_sap_trong_mau,c.don_vi)}</td><td>${vv(c.thi_truong_sap_ngoai_mau,c.don_vi)}</td><td>${vv(c.rieng_coin_trong_mau,c.don_vi)}</td><td>${vv(c.rieng_coin_ngoai_mau,c.don_vi)}</td></tr>`).join('');
+ const GN=G.nhom||{},gs=GN.thi_truong_sap||{},gr=GN.rieng_coin||{};
+ const gtre=(G.tre||[]).map(x=>`<tr><td>vào trễ ${x.gio} giờ</td><td>${vv(x.trong_mau,'R')}</td><td>${(x.trong_mau.tb_theo_ngay*100).toFixed(1)}%·ngày</td><td>${vv(x.ngoai_mau,'R')}</td><td>${(x.ngoai_mau.tb_theo_ngay*100).toFixed(1)}%·ngày</td></tr>`).join('');
+ const gbox=G.so_su_kien?`<div class="pc" style="margin-bottom:14px"><h3>📉 Coin giảm sâu – có hồi mạnh không?</h3><p class="lead">${esc(G.dinh_nghia)} ${G.so_su_kien.toLocaleString('en-US')} lần, ${G.so_coin} coin.</p>
+  <div class="stat"><div><span>Cả thị trường sập (BTC 24h &lt; −3%): cao hơn sau 72h</span><b class="big up">${P((gs.tat_ca||{}).cao_hon_72h,0)}</b></div><div><span>hồi ≥20% trong 72h</span><b class="big up">${P((gs.tat_ca||{}).hoi20_72h,0)}</b></div>
+  <div><span>Giảm riêng lẻ: cao hơn sau 72h</span><b class="big">${P((gr.tat_ca||{}).cao_hon_72h,0)}</b></div><div><span>giảm thêm ≥20%</span><b class="big dn">${P((gr.tat_ca||{}).giam_them20_72h,0)}</b></div></div>
+  <table class="d"><tr><th>Cách vào lệnh</th><th colspan=2 style="text-align:center">Thị trường sập: trong / ngoài mẫu</th><th colspan=2 style="text-align:center">Giảm riêng lẻ: trong / ngoài mẫu</th></tr>${gcl}</table>
+  <table class="d" style="margin-top:10px"><tr><th>Long hồi khi thị trường sập (cắt lỗ −20%, giữ 72h)</th><th>trong mẫu</th><th>TB theo ngày</th><th>ngoài mẫu</th><th>TB theo ngày</th></tr>${gtre}</table>
+  <div class="verdict w">⚠️ <span><b>Lợi thế YẾU:</b> long hồi khi cả thị trường sập dương ở cả hai giai đoạn, nhưng lãi dồn vào vài cú sập lớn (ví dụ ${(G.ngay_lon||[]).slice(0,3).map(x=>`${x.ngay}: ${x.so_coin} coin, TB ${SP(x.tb_giu72,0)}`).join('; ')}). Tính theo từng ngày sập chỉ khoảng +2%, ~55% số ngày có lãi; vào trễ hơn 2 giờ thì gần như mất lợi thế. Ngưỡng BTC −3% được chọn khi đã nhìn cả hai giai đoạn – độ tin cậy thấp hơn kịch bản tin hủy niêm yết.</span></div>
+  <div class="verdict no">⛔ <span><b>Không bắt đáy coin giảm riêng lẻ</b> (chỉ ~42% cao hơn sau 72h) và <b>không short tiếp</b> coin vừa giảm sâu (lỗ hoặc hòa ở cả hai giai đoạn, cả hai nhóm).</span></div></div>`:'';
  const oi=Object.entries(O.chi_so||{}).map(([key,v])=>{const g=v.nhom;return `<tr><td>${esc(v.ten)}</td><td>${P(g[0].tat_ca.giam72,0)}</td><td>${P(g[4].tat_ca.giam72,0)}</td><td>${R(g[0].tat_ca.shortR)}</td><td>${R(g[4].tat_ca.shortR)}</td></tr>`;}).join('');
  $('#kc').innerHTML=`<h2>Kiểm chứng</h2><p class="lead">Mọi con số trong phần mềm đều đến từ dữ liệu thật của Binance 2024-01 → 2026-11 (gồm cả coin đã hủy niêm yết), tính phí, trượt giá và funding thật.
  “Trong mẫu” = 2024-01 → 2025-06 (dùng để xây quy tắc), “ngoài mẫu” = 2025-07 → nay (dữ liệu mô hình chưa thấy). Một cách chỉ đáng tin khi dương ở CẢ HAI giai đoạn.</p>
@@ -393,7 +420,7 @@ async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){re
   <div class="verdict w" style="margin-top:12px">🧪 <span><b>Gộp mọi chỉ số:</b> ${esc(gp.mo_ta||'')} Trong mẫu +${(gp.trong_mau_tbR||[])[0]}…+${(gp.trong_mau_tbR||[])[1]}R/lệnh → ngoài mẫu ${(gp.ngoai_mau_tbR||[])[0]}…+${(gp.ngoai_mau_tbR||[])[1]}R. Máy học (ridge, gradient boosting, walk-forward theo tháng): ${(gp.may_hoc_ngoai_mau_tbR||[])[0]}…+${(gp.may_hoc_ngoai_mau_tbR||[])[1]}R, không ổn định. ${esc(gp.ket_luan||'')}</span></div>
   <div class="verdict no">🧭 <span><b>Kết luận của phần mềm:</b> coin nóng → <b>không bao giờ LONG</b>; mặc định <b>ĐỨNG NGOÀI</b> (nghiêng SHORT nhưng lãi sau phí ≈ 0);
   <b>KHÔNG SHORT</b> khi funding ≥ 0,05% hoặc KL 24h &lt; 20 triệu; <b>SHORT</b> chỉ khi có tin hủy niêm yết spot và đang trong cửa sổ 30–120 phút.</span></div></div>
- <div class="grid2 kcg">
+ ${gbox}<div class="grid2 kcg">
  <div class="pc"><h3>🔥 Coin tăng nóng</h3><p class="lead">${esc(C.dinh_nghia||'')}</p>
   <div class="stat"><div><span>Số lần tăng nóng</span><b class="big">${(C.so_su_kien||0).toLocaleString('en-US')}</b></div><div><span>Số coin</span><b class="big">${C.so_coin||'–'}</b></div></div>
   <table class="d"><tr><th>Cách vào lệnh (chốt 2R)</th><th>n</th><th>TB</th><th>thắng</th><th>n</th><th>TB</th><th>thắng</th></tr>
@@ -411,7 +438,7 @@ async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){re
  </div><p class="note" style="margin-top:16px">Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</p>`;}
 
 // ---------------------------------------------------------------- CÀI ĐẶT
-const TBN=[['coin_vua_nong','Coin vừa tăng nóng','Coin vừa vào danh sách Đang nóng (tăng ≥30%/24h)'],['tin_huy_niem_yet','Tin hủy niêm yết spot','Báo khi có tin và khi tới cửa sổ vào lệnh short'],
+const TBN=[['coin_vua_nong','Coin vừa tăng nóng','Coin vừa vào danh sách Đang nóng (tăng ≥30%/24h)'],['tin_huy_niem_yet','Tin hủy niêm yết spot','Báo khi có tin và khi tới cửa sổ vào lệnh short'],['coin_giam_sau','Coin giảm sâu khi thị trường sập','Gộp thành 1 thông báo: các coin có thể long hồi (thử nghiệm) trong 2 giờ đầu'],
  ['windows','Thông báo Windows','Hiện ở góc phải màn hình'],['am_thanh','Âm thanh',''],['telegram','Telegram','Gửi về điện thoại'],['google_calendar','Google Calendar','Tạo sự kiện nhắc trên lịch']];
 let CD=null;
 async function loadCD(){try{CD=await api('/api/cai_dat');}catch(e){return;}const c=CD.cau_hinh,b=CD.bi_mat;

@@ -14,6 +14,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from coin_nong import du_bao as DB
+from coin_nong import giam_sau as GS
 from coin_nong import luc_mua_ban as LMB
 from coin_nong import phan_tich as PT
 
@@ -69,6 +70,7 @@ class ThiTruong:
         self.tick, self.prem = {}, {}
         self.stats = PT.load_stats()
         self.model = DB.load_model()
+        self.gs = GS.load_kiem_chung()
         self.von, self.rr = von, rui_ro_pct
         self.out = None
         self.msg = "Chưa chạy"
@@ -184,7 +186,8 @@ class ThiTruong:
     def compute(self, now_ms):
         btc = self.k.get("BTCUSDT") or []
         btc24 = btc[-1]["c"] / btc[-25]["c"] - 1 if len(btc) >= 25 else 0.0
-        sap, dang, da, all_rows = [], [], [], []
+        btc_map = {x["t"]: j for j, x in enumerate(btc)}
+        sap, dang, da, giam, all_rows = [], [], [], [], []
         for s, k in self.k.items():
             if len(k) < 30:
                 continue
@@ -195,13 +198,18 @@ class ThiTruong:
             if f is None:
                 continue
             i0 = su_kien_gan(k)
+            ig = GS.su_kien_giam(k)
+            if ig is not None:
+                bj = btc_map.get(k[ig]["t"])
+                b24 = btc[bj]["c"] / btc[bj - 24]["c"] - 1 if bj is not None and bj >= 24 else btc24
+                giam.append(GS.danh_gia(k, ig, row, b24, self.gs, self.von, self.rr, now_ms))
             if f["tang24"] >= PT.NGUONG and f["cach_dinh24"] > -0.15:
                 a = PT.analyze(s, f, self.stats, self.von, self.rr)
                 a.update(row)
                 dang.append(a)
             elif i0 is not None:
                 da.append(self._da_nong(s, k, i0, row, now_ms))
-            elif len(k) >= DB.CAN and DB.trong_pham_vi(f["tang24"], self.model):
+            elif ig is None and len(k) >= DB.CAN and DB.trong_pham_vi(f["tang24"], self.model):
                 ff = DB.features(k[-DB.CAN:], btc24)
                 sc = DB.score(ff, self.model)
                 r = dict(row, diem=sc, xs=DB.calib(sc, self.model), dac_trung={
@@ -214,8 +222,9 @@ class ThiTruong:
         sap.sort(key=lambda r: -r["diem"])
         dang.sort(key=lambda r: -r["dac_trung"]["tang24"])
         da.sort(key=lambda r: r["gio_tu_su_kien"])
+        giam.sort(key=lambda r: (not r["trong_cua_so"], r["gio_tu_su_kien"], r["giam_luc_phat_hien"]))
         all_rows.sort(key=lambda r: -r["vol24"])
-        return {"time": now_ms, "sap_nong": sap[:40], "dang_nong": dang, "da_nong": da, "tat_ca": all_rows,
+        return {"time": now_ms, "sap_nong": sap[:40], "dang_nong": dang, "da_nong": da, "giam_sau": giam, "tat_ca": all_rows,
                 "btc24": btc24, "so_coin": len(self.k),
                 "mo_hinh": {"goc": self.model["goc"], "bins": [{"phan_vi": b["phan_vi"], **b["ngoai_mau"]} for b in self.model["bins"]]},
                 "tong_ket": {"so_su_kien": self.stats.get("so_su_kien"), "so_coin": self.stats.get("so_coin"),
@@ -244,7 +253,7 @@ class ThiTruong:
         out = self.out or {}
         k = self.k.get(s)
         info = None
-        for lst in ("sap_nong", "dang_nong", "da_nong"):
+        for lst in ("sap_nong", "dang_nong", "da_nong", "giam_sau"):     # giảm sâu (mới nhất) được ưu tiên
             for r in out.get(lst) or []:
                 if r["sym"] == s:
                     info = dict(r, danh_sach=lst)

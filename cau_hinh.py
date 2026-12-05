@@ -21,6 +21,7 @@ MAC_DINH = {
         "google_calendar": False,   # cần GCAL_URL + GCAL_TOKEN
         "coin_vua_nong": True,      # coin vừa tăng ≥30%/24h
         "tin_huy_niem_yet": True,   # tin hủy niêm yết spot (kịch bản short có kiểm chứng)
+        "coin_giam_sau": True,      # coin giảm sâu khi cả thị trường sập (long hồi – thử nghiệm)
     },
 }
 GIOI_HAN = {"von_usdt": (10, 1e9), "rui_ro_pct": (0.1, 5), "cap_nhat_phut": (1, 30)}

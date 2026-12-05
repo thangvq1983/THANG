@@ -165,6 +165,19 @@ class TestApp(unittest.TestCase):
     def test_port_range(self):
         self.assertEqual(CH.chuan_hoa(dict(CH.copy.deepcopy(CH.MAC_DINH), port=99999))["port"], 8687)
 
+    def test_giam_sau_alert_gop(self):
+        app = self.app
+        rows = [{"sym": f"C{i}USDT", "trong_cua_so": True, "giam_luc_phat_hien": -0.2 - i / 100, "gia_luc_phat_hien": 1 + i,
+                 "btc24_luc_do": -0.07} for i in range(12)] + [{"sym": "ZUSDT", "trong_cua_so": False, "giam_luc_phat_hien": -0.5,
+                                                               "gia_luc_phat_hien": 3, "btc24_luc_do": 0.0}]
+        n0 = len(self.sent)
+        moi = app.bao_giam_sau({"giam_sau": rows}, 5000)
+        self.assertEqual(len(moi), 12)
+        self.assertEqual(len(self.sent), n0 + 1)                       # gộp thành 1 thông báo
+        self.assertIn("12 coin", self.sent[-1][0])
+        self.assertIn("C11", self.sent[-1][1][0])                       # coin giảm sâu nhất lên đầu
+        self.assertEqual(app.bao_giam_sau({"giam_sau": rows}, 5100), [])   # không báo lại
+
     def test_hot_coin_alerts(self):
         app = self.app
         out = {"dang_nong": [{"sym": "XUSDT", "ket_luan": "CHỈ THAM KHẢO", "funding": 0.0001, "vol24": 5e7, "so_mau": 800,

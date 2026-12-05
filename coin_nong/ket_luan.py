@@ -94,11 +94,41 @@ def bang_chi_so(info, lmb, ema20=None, gia=None):
     return rows
 
 
+def bang_giam(info):
+    """Bảng chỉ số cho coin giảm sâu."""
+    rows = []
+    g = info.get("giam_luc_phat_hien")
+    if g is not None:
+        rows.append(_dong("Mức giảm 24h lúc phát hiện", _pct(g), "",
+                          "Giảm càng sâu thì hồi càng mạnh trong mẫu, nhưng nhóm ≥30% chủ yếu từ 1–2 cú sập lớn – không dùng để chấm"))
+    b = info.get("btc24_luc_do")
+    if b is not None:
+        rows.append(_dong("BTC 24h lúc đó", _pct(b, 1), "LONG" if b < -0.03 else "CAM",
+                          "BTC < −3%: cả thị trường sập – nhóm có hồi" if b < -0.03 else "Coin giảm riêng lẻ – nhóm không có lợi thế hồi"))
+    h = info.get("gio_tu_su_kien")
+    if h is not None:
+        rows.append(_dong("Thời gian từ lúc giảm sâu", f"{h} giờ", "LONG" if h < 2 else "",
+                          "Trong 2 giờ đầu" if h < 2 else "Vào trễ: lợi thế gần như mất"))
+    cd = info.get("cach_day")
+    if cd is not None:
+        rows.append(_dong("Đã bật khỏi đáy", _pct(cd, 1), "", "Giá hiện tại so với đáy thấp nhất từ lúc giảm sâu"))
+    fund = info.get("funding")
+    if fund is not None:
+        rows.append(_dong("Funding", f"{fund * 100:.3f}%", "LONG" if fund < 0 else "",
+                          "Âm: phe short đông – dễ bị ép ngược" if fund < 0 else "Bình thường"))
+    vol = info.get("vol24")
+    if vol:
+        rows.append(_dong("Volume 24h", f"{vol / 1e6:,.0f} triệu USDT", "",
+                          "< 20 triệu: thanh khoản mỏng, trượt giá lớn" if vol < THANH_KHOAN_THAP else "Đủ thanh khoản"))
+    return rows
+
+
 def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
     """
     info: dòng của coin trong danh sách (có 'danh_sach': sap_nong / dang_nong / da_nong) hoặc None.
     lmb : kết quả luc_mua_ban (chi_so, nhom).   tin: danh sách sự kiện tin sàn của coin này.
-    Trả: huong (SHORT / ĐỨNG NGOÀI), nhan, muc (short / cho / cam / dung), ly_do, neu_bat_buoc, bang, diem.
+    Trả: huong (SHORT / LONG / ĐỨNG NGOÀI), nhan, muc (short / long / cho / cam / dung), ly_do, neu_bat_buoc, bang, diem.
+    LONG chỉ có ở danh sách GIẢM SÂU (cả thị trường sập, trong 2 giờ đầu) – không bao giờ LONG coin nóng.
     """
     info = info or {}
     ds = info.get("danh_sach")
@@ -123,7 +153,31 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
                         do_tin_cay="Theo thông báo của Binance", ly_do=[e.get("huong_dan") or ""],
                         neu_bat_buoc="Đóng vị thế đang có, không mở lệnh mới.", tin=e)
 
-    # 2) Coin đang / đã nóng
+    # 2) Coin giảm sâu
+    if ds == "giam_sau":
+        ls = info.get("lich_su") or {}
+        bang = bang_giam(info)
+        base = {"bang": bang, "diem": {"SHORT": sum(r["nghieng"] == "SHORT" for r in bang),
+                                       "LONG": sum(r["nghieng"] == "LONG" for r in bang), "CAM": 0}}
+        so = (f"{ls.get('n', 0):,} lần tương tự: {ls.get('cao_hon_72h', 0) * 100:.0f}% giá cao hơn sau 72h, "
+              f"{ls.get('hoi20_72h', 0) * 100:.0f}% hồi ≥20%, nhưng {ls.get('giam_them20_72h', 0) * 100:.0f}% giảm thêm ≥20%.")
+        khong_short = "Short tiếp sau khi giảm sâu: lỗ ở cả hai giai đoạn kiểm chứng (−0,31R / −0,16R mỗi lệnh)."
+        if info.get("trong_cua_so"):
+            return dict(base, huong="LONG", muc="long", nhan="LONG HỒI – thử nghiệm (cả thị trường sập)",
+                        do_tin_cay="Lợi thế YẾU: dương ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
+                        ly_do=[so, "Long ngay, giữ 72h: +6,3% (trong mẫu) / +11,4% (ngoài mẫu) mỗi lệnh; tính theo ngày chỉ +2,1%, "
+                                   "khoảng 55% số ngày sập có lãi.", "Vào trễ quá 2 giờ thì lợi thế gần như mất.", khong_short],
+                        neu_bat_buoc="Rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ tối đa 72 giờ rồi đóng. Nên chia nhỏ cho nhiều coin cùng lúc thay vì dồn một coin.")
+        if info.get("nhom_giam") == "thi_truong_sap":
+            return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="ĐỨNG NGOÀI – đã quá 2 giờ sau cú sập",
+                        do_tin_cay="Vào trễ: lợi thế kiểm chứng gần như mất", ly_do=[so, khong_short],
+                        neu_bat_buoc="Không đuổi theo. Chờ lần sập kế tiếp – phần mềm sẽ báo.")
+        return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="ĐỨNG NGOÀI – KHÔNG LONG, KHÔNG SHORT",
+                    do_tin_cay="Coin giảm riêng lẻ: không có lợi thế hồi",
+                    ly_do=[so, "Coin giảm riêng (BTC không sập) thường có lý do riêng: tin xấu, xả hàng, hủy niêm yết…", khong_short],
+                    neu_bat_buoc="Không bắt đáy coin giảm riêng lẻ.")
+
+    # 3) Coin đang / đã nóng
     if ds in ("dang_nong", "da_nong"):
         ls = info.get("lich_su") or {}
         g72, sq = ls.get("giam_72h"), ls.get("tang_them_20")
@@ -147,7 +201,7 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
                                   "Nếu vẫn muốn vào: CHỈ SHORT và chờ giá đóng nến 1h dưới EMA20 (hiện còn trên – short lúc này "
                                   "hay bị ép), cắt lỗ trên đỉnh 24h + 2 ATR, rủi ro ≤0,5% vốn."))
 
-    # 3) Sắp nóng / còn lại
+    # 4) Sắp nóng / còn lại
     if ds == "sap_nong":
         return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="ĐỨNG NGOÀI – chờ coin nóng thật",
                     do_tin_cay="Mô hình đoán được ĐỘ MẠNH biến động, không đoán được chiều",

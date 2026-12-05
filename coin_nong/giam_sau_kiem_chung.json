@@ -1,0 +1,639 @@
+{
+ "so_su_kien": 5981,
+ "so_coin": 704,
+ "chia": "2025-07-01",
+ "dinh_nghia": "Nến 1h đóng cửa thấp hơn ≥20% so với 24 giờ trước; chỉ tính lần đầu trong 72 giờ; coin đã niêm yết ≥7 ngày. Mọi cặp USDT-M kể cả coin đã hủy niêm yết (giá thanh lý cuối cùng được tính).",
+ "nhom": {
+  "thi_truong_sap": {
+   "tat_ca": {
+    "n": 2707,
+    "hoi20_72h": 0.44,
+    "hoi10_24h": 0.553,
+    "cao_hon_72h": 0.709,
+    "trungvi_72h": 0.089,
+    "giam_them20_72h": 0.199,
+    "cham_sl20_72h": 0.199
+   },
+   "trong_mau": {
+    "n": 1666,
+    "hoi20_72h": 0.419,
+    "hoi10_24h": 0.565,
+    "cao_hon_72h": 0.713,
+    "trungvi_72h": 0.086,
+    "giam_them20_72h": 0.197,
+    "cham_sl20_72h": 0.197
+   },
+   "ngoai_mau": {
+    "n": 1041,
+    "hoi20_72h": 0.474,
+    "hoi10_24h": 0.534,
+    "cao_hon_72h": 0.703,
+    "trungvi_72h": 0.104,
+    "giam_them20_72h": 0.201,
+    "cham_sl20_72h": 0.201
+   },
+   "theo_do_sau": {
+    "20-30": {
+     "n": 2418,
+     "hoi20_72h": 0.392,
+     "hoi10_24h": 0.522,
+     "cao_hon_72h": 0.687,
+     "trungvi_72h": 0.077,
+     "giam_them20_72h": 0.199,
+     "cham_sl20_72h": 0.199
+    },
+    "30+": {
+     "n": 289,
+     "hoi20_72h": 0.841,
+     "hoi10_24h": 0.82,
+     "cao_hon_72h": 0.896,
+     "trungvi_72h": 0.253,
+     "giam_them20_72h": 0.197,
+     "cham_sl20_72h": 0.197
+    }
+   }
+  },
+  "rieng_coin": {
+   "tat_ca": {
+    "n": 3274,
+    "hoi20_72h": 0.332,
+    "hoi10_24h": 0.414,
+    "cao_hon_72h": 0.424,
+    "trungvi_72h": -0.028,
+    "giam_them20_72h": 0.296,
+    "cham_sl20_72h": 0.296
+   },
+   "trong_mau": {
+    "n": 695,
+    "hoi20_72h": 0.315,
+    "hoi10_24h": 0.4,
+    "cao_hon_72h": 0.491,
+    "trungvi_72h": -0.002,
+    "giam_them20_72h": 0.243,
+    "cham_sl20_72h": 0.243
+   },
+   "ngoai_mau": {
+    "n": 2579,
+    "hoi20_72h": 0.336,
+    "hoi10_24h": 0.418,
+    "cao_hon_72h": 0.406,
+    "trungvi_72h": -0.035,
+    "giam_them20_72h": 0.31,
+    "cham_sl20_72h": 0.31
+   },
+   "theo_do_sau": {
+    "20-30": {
+     "n": 3003,
+     "hoi20_72h": 0.317,
+     "hoi10_24h": 0.4,
+     "cao_hon_72h": 0.425,
+     "trungvi_72h": -0.026,
+     "giam_them20_72h": 0.282,
+     "cham_sl20_72h": 0.282
+    },
+    "30+": {
+     "n": 271,
+     "hoi20_72h": 0.498,
+     "hoi10_24h": 0.572,
+     "cao_hon_72h": 0.413,
+     "trungvi_72h": -0.051,
+     "giam_them20_72h": 0.45,
+     "cham_sl20_72h": 0.45
+    }
+   }
+  }
+ },
+ "chien_luoc": [
+  {
+   "ten": "LONG hồi: vào ngay, giữ 72h, cắt lỗ −20% (R)",
+   "don_vi": "R",
+   "huong": "LONG",
+   "thi_truong_sap_trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": 0.214,
+    "ci90": [
+     -0.045,
+     0.443
+    ],
+    "tb_theo_ngay": 0.049,
+    "ngay_duong": 0.51,
+    "thang": 0.69
+   },
+   "thi_truong_sap_ngoai_mau": {
+    "n": 1041,
+    "so_ngay": 101,
+    "tb": 0.403,
+    "ci90": [
+     0.05,
+     0.604
+    ],
+    "tb_theo_ngay": 0.125,
+    "ngay_duong": 0.49,
+    "thang": 0.64
+   },
+   "rieng_coin_trong_mau": {
+    "n": 695,
+    "so_ngay": 233,
+    "tb": 0.04,
+    "ci90": [
+     -0.079,
+     0.147
+    ],
+    "tb_theo_ngay": -0.029,
+    "ngay_duong": 0.41,
+    "thang": 0.47
+   },
+   "rieng_coin_ngoai_mau": {
+    "n": 2579,
+    "so_ngay": 489,
+    "tb": 0.001,
+    "ci90": [
+     -0.051,
+     0.056
+    ],
+    "tb_theo_ngay": 0.026,
+    "ngay_duong": 0.4,
+    "thang": 0.38
+   }
+  },
+  {
+   "ten": "LONG hồi: vào ngay, giữ 72h, không cắt lỗ (% lãi/lỗ)",
+   "don_vi": "%",
+   "huong": "LONG",
+   "thi_truong_sap_trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": 0.063,
+    "ci90": [
+     0.021,
+     0.097
+    ],
+    "tb_theo_ngay": 0.021,
+    "ngay_duong": 0.54,
+    "thang": 0.71
+   },
+   "thi_truong_sap_ngoai_mau": {
+    "n": 1041,
+    "so_ngay": 101,
+    "tb": 0.114,
+    "ci90": [
+     0.019,
+     0.169
+    ],
+    "tb_theo_ngay": 0.021,
+    "ngay_duong": 0.57,
+    "thang": 0.71
+   },
+   "rieng_coin_trong_mau": {
+    "n": 695,
+    "so_ngay": 233,
+    "tb": 0.018,
+    "ci90": [
+     -0.008,
+     0.043
+    ],
+    "tb_theo_ngay": 0.003,
+    "ngay_duong": 0.43,
+    "thang": 0.49
+   },
+   "rieng_coin_ngoai_mau": {
+    "n": 2579,
+    "so_ngay": 489,
+    "tb": 0.005,
+    "ci90": [
+     -0.007,
+     0.018
+    ],
+    "tb_theo_ngay": 0.012,
+    "ngay_duong": 0.45,
+    "thang": 0.41
+   }
+  },
+  {
+   "ten": "LONG hồi: vào ngay, cắt lỗ dưới đáy 24h − 1 ATR, giữ 72h (R)",
+   "don_vi": "R",
+   "huong": "LONG",
+   "thi_truong_sap_trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": 0.405,
+    "ci90": [
+     -0.149,
+     1.013
+    ],
+    "tb_theo_ngay": 0.116,
+    "ngay_duong": 0.39,
+    "thang": 0.48
+   },
+   "thi_truong_sap_ngoai_mau": {
+    "n": 1041,
+    "so_ngay": 101,
+    "tb": 0.147,
+    "ci90": [
+     -0.107,
+     0.278
+    ],
+    "tb_theo_ngay": 0.178,
+    "ngay_duong": 0.4,
+    "thang": 0.57
+   },
+   "rieng_coin_trong_mau": {
+    "n": 695,
+    "so_ngay": 233,
+    "tb": -0.023,
+    "ci90": [
+     -0.252,
+     0.205
+    ],
+    "tb_theo_ngay": -0.212,
+    "ngay_duong": 0.27,
+    "thang": 0.3
+   },
+   "rieng_coin_ngoai_mau": {
+    "n": 2579,
+    "so_ngay": 489,
+    "tb": -0.02,
+    "ci90": [
+     -0.097,
+     0.063
+    ],
+    "tb_theo_ngay": 0.041,
+    "ngay_duong": 0.36,
+    "thang": 0.28
+   }
+  },
+  {
+   "ten": "LONG khi nến 1h đóng trên EMA20, chốt 2R (R)",
+   "don_vi": "R",
+   "huong": "LONG",
+   "thi_truong_sap_trong_mau": {
+    "n": 1257,
+    "so_ngay": 61,
+    "tb": 0.096,
+    "ci90": [
+     -0.097,
+     0.288
+    ],
+    "tb_theo_ngay": -0.104,
+    "ngay_duong": 0.43,
+    "thang": 0.51
+   },
+   "thi_truong_sap_ngoai_mau": {
+    "n": 459,
+    "so_ngay": 88,
+    "tb": 0.05,
+    "ci90": [
+     -0.048,
+     0.147
+    ],
+    "tb_theo_ngay": -0.015,
+    "ngay_duong": 0.44,
+    "thang": 0.45
+   },
+   "rieng_coin_trong_mau": {
+    "n": 478,
+    "so_ngay": 183,
+    "tb": 0.047,
+    "ci90": [
+     -0.098,
+     0.175
+    ],
+    "tb_theo_ngay": -0.033,
+    "ngay_duong": 0.4,
+    "thang": 0.43
+   },
+   "rieng_coin_ngoai_mau": {
+    "n": 1717,
+    "so_ngay": 462,
+    "tb": 0.018,
+    "ci90": [
+     -0.032,
+     0.066
+    ],
+    "tb_theo_ngay": 0.022,
+    "ngay_duong": 0.47,
+    "thang": 0.39
+   }
+  },
+  {
+   "ten": "LONG khi phá đỉnh 3 nến, chốt 2R (R)",
+   "don_vi": "R",
+   "huong": "LONG",
+   "thi_truong_sap_trong_mau": {
+    "n": 1621,
+    "so_ngay": 70,
+    "tb": 0.226,
+    "ci90": [
+     -0.072,
+     0.46
+    ],
+    "tb_theo_ngay": -0.103,
+    "ngay_duong": 0.41,
+    "thang": 0.7
+   },
+   "thi_truong_sap_ngoai_mau": {
+    "n": 921,
+    "so_ngay": 97,
+    "tb": 0.105,
+    "ci90": [
+     0.004,
+     0.167
+    ],
+    "tb_theo_ngay": 0.047,
+    "ngay_duong": 0.44,
+    "thang": 0.6
+   },
+   "rieng_coin_trong_mau": {
+    "n": 628,
+    "so_ngay": 217,
+    "tb": 0.045,
+    "ci90": [
+     -0.093,
+     0.174
+    ],
+    "tb_theo_ngay": -0.047,
+    "ngay_duong": 0.41,
+    "thang": 0.43
+   },
+   "rieng_coin_ngoai_mau": {
+    "n": 2282,
+    "so_ngay": 482,
+    "tb": -0.003,
+    "ci90": [
+     -0.05,
+     0.043
+    ],
+    "tb_theo_ngay": 0.016,
+    "ngay_duong": 0.46,
+    "thang": 0.38
+   }
+  },
+  {
+   "ten": "SHORT tiếp diễn ngay, chốt 2R (R)",
+   "don_vi": "R",
+   "huong": "SHORT",
+   "thi_truong_sap_trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": -0.387,
+    "ci90": [
+     -0.66,
+     -0.054
+    ],
+    "tb_theo_ngay": -0.207,
+    "ngay_duong": 0.36,
+    "thang": 0.23
+   },
+   "thi_truong_sap_ngoai_mau": {
+    "n": 1041,
+    "so_ngay": 101,
+    "tb": -0.47,
+    "ci90": [
+     -0.629,
+     -0.178
+    ],
+    "tb_theo_ngay": -0.174,
+    "ngay_duong": 0.33,
+    "thang": 0.22
+   },
+   "rieng_coin_trong_mau": {
+    "n": 695,
+    "so_ngay": 233,
+    "tb": -0.126,
+    "ci90": [
+     -0.272,
+     0.04
+    ],
+    "tb_theo_ngay": -0.004,
+    "ngay_duong": 0.42,
+    "thang": 0.37
+   },
+   "rieng_coin_ngoai_mau": {
+    "n": 2579,
+    "so_ngay": 489,
+    "tb": -0.028,
+    "ci90": [
+     -0.073,
+     0.018
+    ],
+    "tb_theo_ngay": -0.027,
+    "ngay_duong": 0.44,
+    "thang": 0.43
+   }
+  }
+ ],
+ "tre": [
+  {
+   "gio": 0,
+   "trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": 0.214,
+    "ci90": [
+     -0.045,
+     0.443
+    ],
+    "tb_theo_ngay": 0.049,
+    "ngay_duong": 0.51,
+    "thang": 0.69
+   },
+   "ngoai_mau": {
+    "n": 1041,
+    "so_ngay": 101,
+    "tb": 0.403,
+    "ci90": [
+     0.05,
+     0.604
+    ],
+    "tb_theo_ngay": 0.125,
+    "ngay_duong": 0.49,
+    "thang": 0.64
+   }
+  },
+  {
+   "gio": 2,
+   "trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": 0.178,
+    "ci90": [
+     -0.109,
+     0.395
+    ],
+    "tb_theo_ngay": 0.018,
+    "ngay_duong": 0.49,
+    "thang": 0.7
+   },
+   "ngoai_mau": {
+    "n": 1041,
+    "so_ngay": 101,
+    "tb": 0.458,
+    "ci90": [
+     -0.001,
+     0.724
+    ],
+    "tb_theo_ngay": 0.05,
+    "ngay_duong": 0.41,
+    "thang": 0.68
+   }
+  },
+  {
+   "gio": 4,
+   "trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": 0.141,
+    "ci90": [
+     -0.142,
+     0.368
+    ],
+    "tb_theo_ngay": -0.031,
+    "ngay_duong": 0.47,
+    "thang": 0.66
+   },
+   "ngoai_mau": {
+    "n": 1041,
+    "so_ngay": 101,
+    "tb": 0.459,
+    "ci90": [
+     -0.034,
+     0.747
+    ],
+    "tb_theo_ngay": 0.015,
+    "ngay_duong": 0.42,
+    "thang": 0.68
+   }
+  },
+  {
+   "gio": 8,
+   "trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": 0.12,
+    "ci90": [
+     -0.132,
+     0.334
+    ],
+    "tb_theo_ngay": -0.044,
+    "ngay_duong": 0.44,
+    "thang": 0.63
+   },
+   "ngoai_mau": {
+    "n": 1040,
+    "so_ngay": 100,
+    "tb": 0.235,
+    "ci90": [
+     -0.042,
+     0.382
+    ],
+    "tb_theo_ngay": 0.006,
+    "ngay_duong": 0.42,
+    "thang": 0.63
+   }
+  },
+  {
+   "gio": 12,
+   "trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": 0.081,
+    "ci90": [
+     -0.163,
+     0.275
+    ],
+    "tb_theo_ngay": -0.087,
+    "ngay_duong": 0.43,
+    "thang": 0.65
+   },
+   "ngoai_mau": {
+    "n": 1040,
+    "so_ngay": 100,
+    "tb": 0.115,
+    "ci90": [
+     -0.038,
+     0.187
+    ],
+    "tb_theo_ngay": -0.017,
+    "ngay_duong": 0.44,
+    "thang": 0.57
+   }
+  },
+  {
+   "gio": 24,
+   "trong_mau": {
+    "n": 1666,
+    "so_ngay": 70,
+    "tb": -0.061,
+    "ci90": [
+     -0.306,
+     0.199
+    ],
+    "tb_theo_ngay": -0.155,
+    "ngay_duong": 0.37,
+    "thang": 0.48
+   },
+   "ngoai_mau": {
+    "n": 1040,
+    "so_ngay": 100,
+    "tb": 0.316,
+    "ci90": [
+     -0.027,
+     0.497
+    ],
+    "tb_theo_ngay": 0.013,
+    "ngay_duong": 0.45,
+    "thang": 0.65
+   }
+  }
+ ],
+ "ngay_lon": [
+  {
+   "ngay": "2025-10-10",
+   "so_coin": 421,
+   "tb_giu72": 0.233,
+   "btc24": -0.067
+  },
+  {
+   "ngay": "2025-02-03",
+   "so_coin": 259,
+   "tb_giu72": 0.078,
+   "btc24": -0.07
+  },
+  {
+   "ngay": "2024-08-05",
+   "so_coin": 203,
+   "tb_giu72": 0.155,
+   "btc24": -0.139
+  },
+  {
+   "ngay": "2024-12-20",
+   "so_coin": 189,
+   "tb_giu72": 0.138,
+   "btc24": -0.087
+  },
+  {
+   "ngay": "2024-12-09",
+   "so_coin": 165,
+   "tb_giu72": 0.089,
+   "btc24": -0.032
+  },
+  {
+   "ngay": "2024-04-12",
+   "so_coin": 148,
+   "tb_giu72": -0.1,
+   "btc24": -0.052
+  }
+ ],
+ "bo_ngay_lon_nhat": {
+  "trong_mau": 0.063,
+  "ngoai_mau": 0.034
+ },
+ "quy_tac": {
+  "btc24_toi_da": -0.03,
+  "vao_trong_gio": 2,
+  "sl_pct": 20,
+  "giu_gio": 72,
+  "nguong_giam": -0.2
+ }
+}

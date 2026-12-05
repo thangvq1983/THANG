@@ -1,4 +1,4 @@
-# Coin Nóng 2.1 – theo dõi coin tăng nóng trên Binance Futures
+# Coin Nóng 2.2 – theo dõi coin tăng nóng trên Binance Futures
 
 Phần mềm Windows chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
@@ -7,7 +7,7 @@ Phần mềm Windows chỉ làm **một việc**: theo dõi các coin **tăng n�
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.1.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.2.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -15,7 +15,7 @@ Phần mềm Windows chỉ làm **một việc**: theo dõi các coin **tăng n�
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.1.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.2.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
 ## Giao diện
 
@@ -45,6 +45,21 @@ Phần mềm mở trong cửa sổ riêng (dùng Edge hoặc Chrome có sẵn tr
   - Kết quả với máy học (ridge, gradient boosting) cũng tương tự.
   - Xem trang **Kiểm chứng** để biết chi tiết.
 
+### Coin giảm sâu – có hồi mạnh không? (tab **Giảm sâu**)
+
+Tab này liệt kê các coin đã giảm ≥20% so với 24 giờ trước (tính theo nến 1h đã đóng) trong 72 giờ qua. Số liệu được kiểm chứng trên 5.981 lần giảm sâu của 704 coin, từ 2024 đến 2026, kể cả coin đã bị hủy niêm yết.
+
+| Trường hợp | Kết quả | Kết luận của phần mềm |
+|---|---|---|
+| **Cả thị trường sập** (BTC 24h < −3%), trong **2 giờ đầu** | Khoảng 71% số lần giá cao hơn sau 72h. Long ngay rồi giữ 72h: +6,3% (giai đoạn dò) và +11,4% (giai đoạn kiểm tra lại) mỗi lệnh. | **LONG HỒI – thử nghiệm**: rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ 72 giờ |
+| Cả thị trường sập nhưng **đã quá 2 giờ** | Lợi thế gần như mất. | ĐỨNG NGOÀI |
+| **Coin giảm riêng lẻ** (BTC không sập) | Chỉ khoảng 42% số lần giá cao hơn sau 72h, và 30% số lần giảm thêm ≥20%. | ĐỨNG NGOÀI – không long, không short |
+| **Short tiếp** sau khi giảm sâu | Lỗ hoặc hòa ở cả hai giai đoạn. | Không bao giờ short coin vừa giảm sâu |
+
+> **Lợi thế yếu.** Lãi chủ yếu đến từ vài cú sập lớn (ví dụ ngày 10/10/2025). Tính trung bình theo từng ngày sập thì chỉ được khoảng +2%, và chỉ khoảng 55% số ngày sập có lãi. Ngưỡng BTC −3% được chọn khi đã nhìn cả hai giai đoạn. Vì vậy kịch bản này kém chắc chắn hơn kịch bản short sau tin hủy niêm yết. Hãy chia nhỏ vốn cho nhiều coin thay vì dồn vào một coin.
+
+Khi thị trường sập, phần mềm gửi **một** thông báo gộp liệt kê các coin đủ điều kiện, thay vì một thông báo cho mỗi coin. Bạn có thể tắt thông báo này trong trang Cài đặt.
+
 ### 1. Giao dịch
 
 - **Cột trái:** danh sách coin theo 5 tab.
@@ -55,6 +70,7 @@ Phần mềm mở trong cửa sổ riêng (dùng Edge hoặc Chrome có sẵn tr
   | **Đang nóng** | Coin tăng ≥30% trong 24h, còn đang chạy. |
   | **Đã nóng** | Coin đã nóng, nay đang nguội hoặc giảm. |
   | **Tin sàn** | Tin niêm yết / hủy niêm yết mới nhất của Binance. |
+  | **Giảm sâu** | Coin giảm ≥20% trong 24h. Chỉ có cơ hội long hồi (thử nghiệm) khi cả thị trường sập và trong 2 giờ đầu. |
   | **Tất cả** | Mọi coin, có ô tìm kiếm. |
 
 - **Giữa:** biểu đồ nến, kèm EMA20, EMA50, khối lượng và đường OI (vị thế mở). Nếu có kế hoạch thì biểu đồ vẽ thêm các đường SL và TP.
