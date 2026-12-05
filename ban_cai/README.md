@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.25.0 (bản chính thức)
+# Bộ cài Binance Futures Scanner 1.25.1 (bản chính thức)
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.25.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.25.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.25.1.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.25.1.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.3.1.apk**:
@@ -28,6 +28,10 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 4. Lần sau: chạm widget **Binance Scanner** hoặc gõ `bs` trong Termux. Tắt: `bs-tat`.
 
 Chi tiết: README mục 1b.
+
+1.25.1: **kiểm chứng đoán HƯỚNG biến động mạnh**. Đã thử 28 chỉ báo: giá, khối lượng, lực mua chủ động, OI, tỷ lệ long/short top trader và toàn thị trường, funding. Dữ liệu là 238 nghìn lần coin “sắp biến động”.
+- Kết quả: mô hình tốt nhất đoán đúng hướng **~50% ngoài mẫu**, tức như tung đồng xu. Long hay short theo nó đều lỗ sau phí.
+- Màn hình giao dịch vì thế ghi rõ **“Hướng: CHƯA XÁC ĐỊNH ĐƯỢC”**; phần mềm không đưa tín hiệu hướng giả.
 
 Mới trong 1.25.0 (máy tính, và bản Termux trên điện thoại): **⚡ màn hình giao dịch kiểu sàn** – trang chính mới.
 - **Biểu đồ nến** 5m/15m/1h/4h/1D, khối lượng, EMA20/EMA50, đỉnh 24h, đường cắt lỗ/chốt lời; cập nhật mỗi 5 giây; nền tối (nút Sáng/Tối).
