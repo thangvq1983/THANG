@@ -1,29 +1,30 @@
-# Coin Nóng 2.0.0 – bản mới, chỉ theo dõi coin tăng nóng (Windows)
+# Coin Nóng 2.1.0 – chỉ theo dõi coin tăng nóng (Windows)
 
-- **CoinNong_Setup_2.0.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.0.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**.
-- **CoinNong_Portable_2.0.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_Setup_2.1.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.1.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản 2.0 được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.1.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-Giới thiệu:
-- Phần mềm mở trong **cửa sổ riêng** và có 3 trang: **Giao dịch**, **Kiểm chứng** và **Cài đặt**, với nền tối hoặc sáng.
-  - Trang Giao dịch gồm:
-    - danh sách Sắp nóng / Đang nóng / Đã nóng / Tin sàn / Tất cả;
-    - biểu đồ nến có EMA và OI;
-    - lực mua bán;
-    - kế hoạch lệnh.
-- Phần mềm chạy nền và báo qua Windows, âm thanh, Telegram hoặc Google Calendar khi có:
-  - **coin vừa nóng**;
-  - **tin hủy niêm yết**.
-- Mọi cài đặt (vốn, rủi ro, Telegram…) đều chỉnh ngay trong giao diện.
-- Chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
+**Mới trong 2.1.0**
+- Thẻ **🧭 Kết luận cuối cùng** cho từng coin:
+  - gộp mọi chỉ số (mức tăng, funding, volume, EMA20, nhóm lịch sử, OI, long/short, mua/bán chủ động) và chấm từng chỉ số nghiêng về SHORT hay LONG;
+  - rồi kết luận **SHORT / CHỜ / ĐỨNG NGOÀI / KHÔNG SHORT** theo các luật đã kiểm chứng;
+  - **không bao giờ kết luận LONG coin nóng**, vì mọi cách long đều lỗ sau phí ngoài mẫu.
+- Trang Kiểm chứng có thêm bảng "Long hay Short?" và kết quả thử gộp 20 chỉ số hoặc dùng máy học:
+  - trên dữ liệu dùng để dò: +0,37 đến +0,50R/lệnh;
+  - trên dữ liệu mới: khoảng 0R, tức là không có lợi thế thật.
+- Lần đầu tải dữ liệu nhanh hơn khoảng 5 lần: từ khoảng 160 giây còn khoảng 30 giây.
+- Sửa lỗi bảo mật: chặn trang web lạ gửi lệnh vào phần mềm.
+- Sửa lỗi biểu đồ khi đổi coin nhanh hoặc đổi nền sáng/tối.
+
+Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 Nếu máy đang có bản cũ Binance Futures Scanner:
 - Bộ cài tắt bản cũ và bỏ chế độ tự khởi động của nó.
 - Bộ cài chép cài đặt Telegram sang bản mới.
-- Bộ cài **không xóa** bản cũ. Muốn xóa thì vào Settings → Apps.
+- Bộ cài **không xóa** bản cũ.
 
 sha256:
-- `CoinNong_Setup_2.0.0.exe`: `4a3a29558c5915cba9d525e833f3b9910403bcfb9af8040dfa376ca9a6fd26ba`
-- `CoinNong_Portable_2.0.0.zip`: `dca4601b648b05f15c02ff61da447b6ab8dcb996c7b071a05b505b1ae06f31e6`
+- `CoinNong_Setup_2.1.0.exe`: `e280edc7e5d4ac4ccec2ad7c301594ebd94dc54e703fb3ddaf1e66125d112702`
+- `CoinNong_Portable_2.1.0.zip`: `a7546d053b4c5e05d8e6d0240194dfc29b5a44dd2552af4c31346315a6f12e5e`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
