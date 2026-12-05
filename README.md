@@ -1,6 +1,6 @@
 # Coin Nóng 2.2 – theo dõi coin tăng nóng trên Binance Futures
 
-Phần mềm Windows chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
+Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
@@ -16,6 +16,27 @@ Phần mềm Windows chỉ làm **một việc**: theo dõi các coin **tăng n�
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
 Bản **portable** (`CoinNong_Portable_2.2.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+
+### Điện thoại Android (`CoinNong_2.2.0.apk`)
+
+Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Tất cả), cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
+
+Cài trên Redmi / Xiaomi (Android 7 trở lên):
+
+1. Tải file `.apk` về điện thoại rồi mở nó. Nếu máy hỏi, cho phép **cài ứng dụng không rõ nguồn gốc** cho trình duyệt hoặc trình quản lý tệp.
+2. Nếu Google Play Protect cảnh báo (vì ứng dụng không có trên Play Store), bấm **Thêm chi tiết → Vẫn cài đặt**.
+3. Mở **Coin Nóng** và bấm **Cho phép** khi máy hỏi quyền thông báo. Lần đầu mất khoảng 1–2 phút để tải nến 1h của mọi coin.
+4. Để vẫn nhận thông báo khi tắt màn hình, vào **Cài đặt** trong ứng dụng → **Mở cài đặt** (chạy nền không giới hạn pin) → **Cho phép**. Trên Xiaomi/Redmi còn cần:
+   - **Cài đặt → Ứng dụng → Coin Nóng → Tiết kiệm pin → Không hạn chế**
+   - **Cài đặt → Ứng dụng → Coin Nóng → Tự khởi chạy → Bật** (để tự chạy lại sau khi khởi động máy)
+   - Trong màn hình đa nhiệm, kéo thẻ Coin Nóng xuống và bấm biểu tượng **khóa** để MIUI/HyperOS không tự đóng.
+
+Lưu ý:
+
+- Ứng dụng chạy nền liên tục (có biểu tượng cố định trên thanh thông báo) và giữ CPU thức để cập nhật mỗi phút, nên **tốn pin hơn bình thường**. Muốn dừng hẳn: **Cài đặt → Thoát**.
+- Dữ liệu mạng: lần đầu tải khoảng 20 MB; sau đó khoảng 10–15 MB mỗi giờ (≈ 300 MB/ngày) khi cập nhật mỗi phút. Nên dùng Wi-Fi; muốn tiết kiệm dữ liệu di động, tăng **Cập nhật mỗi (phút)** trong Cài đặt.
+- Bấm nút **Quay lại** chỉ ẩn ứng dụng; nó vẫn chạy nền để báo tin.
+- Cài bản mới đè lên bản cũ được, cài đặt vẫn giữ nguyên.
 
 ## Giao diện
 
@@ -144,9 +165,19 @@ python app.py          # mở cửa sổ
 python app.py --nen    # chỉ chạy nền
 python -m unittest discover -s tests -t . && python -m unittest discover -s coin_nong/tests -t .
 bash dong_goi/build.sh # dựng bộ cài Windows (cần nsis, zip, Pillow)
+bash dong_goi/apk/build_apk.sh   # dựng APK Android (cần aapt, dalvik-exchange, android-sdk-platform-23, apksigner, zipalign, JDK)
 ```
 
 Thư mục `coin_nong/nghien_cuu_*` chứa các script nghiên cứu đã dùng để tạo số liệu kiểm chứng.
+
+Kiểm tra bản Android cho kết quả giống bản Python (cùng dữ liệu Binance ghi lại):
+
+```bash
+python3 dong_goi/apk/test/rec.py /tmp/fx                      # ghi dữ liệu Binance + kết quả Python
+# biên dịch src/vn/thang/coinnong/engine/*.java + test/ParityTest.java, rồi:
+java -Dcoinnong.assets=<thư mục chứa coin_nong/*.json> -cp <lớp> ParityTest /tmp/fx
+python3 dong_goi/apk/test/so_sanh.py /tmp/fx                  # in số khác biệt (phải là 0)
+```
 
 ---
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.

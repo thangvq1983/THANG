@@ -1,0 +1,27 @@
+package vn.thang.coinnong.engine;
+
+import java.math.BigDecimal;
+import java.util.Locale;
+
+/** Định dạng số giống f-string của Python. */
+public final class Fmt {
+    private Fmt() {}
+    public static String f(String fmt, Object... a) { return String.format(Locale.US, fmt, a); }
+    /** {x:+.Nf}% của (x*100), None -> "–" */
+    public static String pct(Double x, int d) { return x == null ? "–" : f("%+." + d + "f%%", x * 100); }
+    /** {x:,.0f} */
+    public static String comma0(double x) { return f("%,.0f", x); }
+    /** {x:.6g} (bỏ số 0 thừa như Python). */
+    public static String g6(double x) {
+        if (x == 0) return "0";
+        if (Double.isNaN(x) || Double.isInfinite(x)) return String.valueOf(x);
+        BigDecimal b = new BigDecimal(x).round(new java.math.MathContext(6));
+        int exp = b.precision() - b.scale() - 1;
+        if (exp < -4 || exp >= 6) {
+            String m = new BigDecimal(b.unscaledValue(), b.precision() - 1).stripTrailingZeros().toPlainString();
+            return m + (exp < 0 ? "e-" : "e+") + (Math.abs(exp) < 10 ? "0" : "") + Math.abs(exp);
+        }
+        String r = b.stripTrailingZeros().toPlainString();
+        return r;
+    }
+}

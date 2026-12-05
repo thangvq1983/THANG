@@ -121,7 +121,14 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
 @media (max-width:1250px){.trade{grid-template-columns:340px minmax(0,1fr) 340px}.pills .hide2{display:none}}
 @media (max-width:1050px){body{overflow:auto}.view{height:auto}.trade{grid-template-columns:290px minmax(0,1fr);height:auto}.trade>.card:nth-child(1),.trade>.card:nth-child(2){height:calc(100vh - 70px)}
  .trade>.side-card{grid-column:1/3}.pills .hide1{display:none}}
-@media (max-width:720px){.trade{display:block}.trade>.card{margin-bottom:8px;height:auto!important}.list{max-height:50vh}#chart{height:56vh}.top{gap:8px;padding:0 8px}.brand small,.pills{display:none}.f{grid-template-columns:1fr}}
+@media (max-width:720px){.trade{display:block}.trade>.card{margin-bottom:8px;height:auto!important}.list{max-height:50vh}#chart{height:56vh}.top{gap:8px;padding:0 8px}.brand small,.pills .hide1,.pills .hide2{display:none}.f{grid-template-columns:1fr}
+ .top{height:auto;min-height:50px;flex-wrap:wrap;padding:6px 8px;gap:6px}.brand{font-size:15px}.brand img{width:24px;height:24px}
+ .nav button{padding:6px 9px;font-size:12.5px}.pills{gap:5px}.pill{padding:4px 8px;max-width:118px}#st{overflow:hidden;text-overflow:ellipsis}.ib{width:30px;height:30px}
+ .tabs{display:flex;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:0 0 auto;padding:7px 11px;font-size:12px}
+ .list{max-height:46vh}.chd{gap:12px;padding:10px 12px}#chart{height:52vh}.page{padding:14px 10px}.grid2,.kcg{grid-template-columns:1fr}
+ .pc{overflow-x:auto;padding:14px}table.d td:first-child{min-width:120px}
+ .toast{left:10px;right:10px;bottom:10px;max-width:none}#totop{display:block}}
+#totop{display:none;position:fixed;right:12px;bottom:14px;z-index:55;border:0;border-radius:999px;padding:9px 14px;background:var(--y);color:#111;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 </style></head><body>
 <div class="top">
  <div class="brand"><img src="/static/icon.png" alt=""><div>Coin <span>Nóng</span><small id="ver"></small></div></div>
@@ -178,15 +185,17 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
   <div class="pc"><h3>📅 Google Calendar</h3><p class="lead">Địa chỉ Web app của Apps Script (https://script.google.com/macros/s/…) và mã bí mật. Để trống = giữ nguyên.</p>
    <div class="f"><label for="gu">Địa chỉ Apps Script</label><input type="password" id="gu" autocomplete="off">
    <label for="gt">Mã bí mật</label><input type="password" id="gt" autocomplete="off"></div></div>
-  <div class="pc"><h3>🖥️ Windows</h3>
-   <div class="sw"><span>Khởi động cùng Windows<small>Chạy nền khi đăng nhập để không bỏ lỡ thông báo</small></span><label class="tg"><input type="checkbox" id="kd"><i></i></label></div>
-   <div class="sw"><span>Thoát hẳn phần mềm<small>Đóng cửa sổ thì phần mềm vẫn chạy nền để báo tin</small></span><button class="btn d" id="quit">Thoát</button></div>
+  <div class="pc"><h3 id="oscard">🖥️ Windows</h3>
+   <div class="sw"><span id="kdt">Khởi động cùng Windows<small>Chạy nền khi đăng nhập để không bỏ lỡ thông báo</small></span><label class="tg"><input type="checkbox" id="kd"><i></i></label></div>
+   <div class="sw" id="pinrow" style="display:none"><span>Cho phép chạy nền không giới hạn pin<small>Cần để vẫn nhận thông báo khi tắt màn hình. Trên Xiaomi/Redmi: Pin → Không hạn chế, và bật Tự khởi chạy</small></span><button class="btn" id="pin">Mở cài đặt</button></div>
+   <div class="sw"><span id="quitt">Thoát hẳn phần mềm<small>Đóng cửa sổ thì phần mềm vẫn chạy nền để báo tin</small></span><button class="btn d" id="quit">Thoát</button></div>
    <div class="note" id="info" style="margin-top:8px"></div></div>
  </div>
  <div class="acts"><button class="btn y" id="save">Lưu cài đặt</button><button class="btn" id="test">Gửi thử thông báo</button></div>
  <div class="msg" id="cmsg"></div>
 </div></div></div>
 <div class="toast" id="toast"></div>
+<button id="totop" title="Lên danh sách">▲ Danh sách</button>
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -241,7 +250,8 @@ function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
   :`<div class="empty">${TAB==='tin'?'Chưa có tin niêm yết / hủy niêm yết nào trong 3 ngày qua với coin có hợp đồng vĩnh cửu.<br><small>'+esc((D.tin&&D.tin.msg)||'')+'</small>':D.chua_co?'⏳ Đang tải dữ liệu lần đầu (khoảng 2–3 phút)…':'Hiện không có coin nào trong danh sách này.'}</div>`;}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;ls.set('tab',TAB);renderList();};
 $('#q').oninput=renderList;
-$('#list').onclick=e=>{const r=e.target.closest('.row');if(r)pick(r.dataset.s);};
+$('#list').onclick=e=>{const r=e.target.closest('.row');if(r){pick(r.dataset.s);if(innerWidth<=720)$('#chd').scrollIntoView({behavior:'smooth',block:'start'});}};
+$('#totop').onclick=()=>{if(VIEW!=='trade')go('trade');scrollTo({top:0,behavior:'smooth'});};
 function rowOf(s){if(!D)return null;for(const t of ['giam_sau','dang_nong','da_nong','sap_nong','tat_ca']){const r=(D[t]||[]).find(x=>x.sym===s);if(r)return r;}return null;}
 
 // ---------------------------------------------------------------- dữ liệu chung + thông báo
@@ -443,10 +453,13 @@ const TBN=[['coin_vua_nong','Coin vừa tăng nóng','Coin vừa vào danh sách
 let CD=null;
 async function loadCD(){try{CD=await api('/api/cai_dat');}catch(e){return;}const c=CD.cau_hinh,b=CD.bi_mat;
  $('#von').value=c.von_usdt;$('#rr').value=c.rui_ro_pct;$('#cn').value=c.cap_nhat_phut;
- $('#tbsw').innerHTML=TBN.map(([k,n,h])=>`<div class="sw"><span>${n}<small>${h}${k==='telegram'?(b.TELEGRAM_BOT_TOKEN&&b.TELEGRAM_CHAT_ID?' · đã điền':' · chưa điền token/chat ID'):k==='google_calendar'?(b.GCAL_URL&&b.GCAL_TOKEN?' · đã điền':' · chưa điền'):''}</small></span><label class="tg"><input type="checkbox" data-k="${k}" ${c.thong_bao[k]?'checked':''}><i></i></label></div>`).join('');
+ const AND=CD.nen_tang==='android';
+ $('#tbsw').innerHTML=TBN.map(([k,n,h])=>AND&&k==='windows'?[k,'Thông báo trên điện thoại','Hiện trên thanh thông báo, có rung']:[k,n,h]).map(([k,n,h])=>`<div class="sw"><span>${n}<small>${h}${k==='telegram'?(b.TELEGRAM_BOT_TOKEN&&b.TELEGRAM_CHAT_ID?' · đã điền':' · chưa điền token/chat ID'):k==='google_calendar'?(b.GCAL_URL&&b.GCAL_TOKEN?' · đã điền':' · chưa điền'):''}</small></span><label class="tg"><input type="checkbox" data-k="${k}" ${c.thong_bao[k]?'checked':''}><i></i></label></div>`).join('');
  $('#tgt').placeholder=b.TELEGRAM_BOT_TOKEN?'đã điền – để trống để giữ nguyên':'chưa điền';$('#tgc').placeholder=b.TELEGRAM_CHAT_ID?'đã điền – để trống để giữ nguyên':'chưa điền';
  $('#gu').placeholder=b.GCAL_URL?'đã điền':'chưa điền';$('#gt').placeholder=b.GCAL_TOKEN?'đã điền':'chưa điền';
- $('#kd').checked=CD.khoi_dong;$('#kd').disabled=!CD.la_windows;$('#info').textContent=`Phiên bản ${CD.phien_ban} · thư mục: ${CD.thu_muc}`;}
+ if(AND){$('#oscard').textContent='📱 Điện thoại';$('#kdt').innerHTML='Tự chạy khi bật máy<small>Chạy nền sau khi khởi động lại điện thoại để không bỏ lỡ thông báo</small>';
+  $('#quitt').innerHTML='Thoát hẳn<small>Dừng chạy nền và đóng ứng dụng – sẽ không nhận được thông báo cho tới khi mở lại</small>';$('#pinrow').style.display='';}
+ $('#kd').checked=CD.khoi_dong;$('#kd').disabled=!(CD.la_windows||AND);$('#info').textContent=`Phiên bản ${CD.phien_ban} · thư mục: ${CD.thu_muc}`;}
 $('#save').onclick=async()=>{const tb={};$$('#tbsw input').forEach(i=>tb[i.dataset.k]=i.checked);const bm={};
  [['tgt','TELEGRAM_BOT_TOKEN'],['tgc','TELEGRAM_CHAT_ID'],['gu','GCAL_URL'],['gt','GCAL_TOKEN']].forEach(([id,k])=>{const v=$('#'+id).value.trim();if(v)bm[k]=v;});
  const r=await api('/api/cai_dat',{cau_hinh:{von_usdt:+$('#von').value,rui_ro_pct:+$('#rr').value,cap_nhat_phut:+$('#cn').value,thong_bao:tb},bi_mat:bm});
@@ -455,6 +468,7 @@ $('#save').onclick=async()=>{const tb={};$$('#tbsw input').forEach(i=>tb[i.datas
 $('#test').onclick=async()=>{$('#cmsg').textContent='Đang gửi…';const r=await api('/api/thu_thong_bao',{});
  $('#cmsg').innerHTML=(r.ket_qua||[]).map(x=>`<div class="${x.ok?'up':'dn'}">${x.ok?'✔':'✖'} ${esc(x.kenh)} ${esc(x.ghi_chu||'')}</div>`).join('')||'<span class="mu">Chưa bật kênh thông báo nào.</span>';};
 $('#kd').onchange=async e=>{const r=await api('/api/khoi_dong',{bat:e.target.checked});$('#cmsg').innerHTML=`<span class="${r.ok?'up':'dn'}">${esc(r.thong_bao)}</span>`;e.target.checked=r.khoi_dong;};
+$('#pin').onclick=async()=>{const r=await api('/api/pin',{});$('#cmsg').innerHTML=`<span class="up">${esc(r.thong_bao||'')}</span>`;};
 $('#quit').onclick=async()=>{if(!confirm('Thoát hẳn Coin Nóng? Bạn sẽ không nhận được thông báo cho tới khi mở lại.'))return;await api('/api/thoat',{});document.body.innerHTML='<div class="empty" style="padding-top:30vh">Đã thoát Coin Nóng. Bạn có thể đóng cửa sổ này.</div>';};
 
 loadData();setInterval(loadData,20000);setInterval(()=>{if(VIEW==='trade')loadChart(false)},5000);setInterval(()=>{if(VIEW==='trade')loadSide()},60000);setInterval(()=>{if(VIEW==='trade')loadOI()},60000);

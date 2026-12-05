@@ -1,0 +1,342 @@
+package vn.thang.coinnong.engine;
+
+import java.io.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import static vn.thang.coinnong.engine.Json.*;
+
+/** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
+public final class Core {
+    public static final String PHIEN_BAN = "2.2.0";
+
+    /** Phần riêng của nền tảng (Android / máy tính). */
+    public interface NenTang {
+        String ten();                                   // "android" | "desktop"
+        void thongBao(String tieuDe, List<Object> dong, String sym, boolean amThanh);
+        boolean khoiDong();
+        String datKhoiDong(boolean bat);                // trả thông báo
+        void thoat();
+        String moCaiDatPin();                           // trả thông báo
+        void trangThai(String msg);                     // cập nhật dòng chạy nền
+    }
+
+    public final File thuMuc;
+    public final CauHinh CFG;
+    public final NenTang nt;
+    public final Binance cli = new Binance();
+    public volatile ThiTruong tt;
+    TinTuc tin;
+    public volatile boolean busy = false;
+    public volatile String msg = "Đang khởi động…", loi = null;
+    volatile boolean lanDau = true, daNap = false;
+    final List<Object> canhBao = new ArrayList<>();
+    volatile Map<String, Object> tinOut = map("su_kien", new ArrayList<>(), "msg", "Chưa chạy");
+    final Object kick = new Object();
+    volatile boolean kicked = false, dung = false;
+    final Object notifyLock = new Object();
+    public Binance.Nguon nguonTin = null;     // để kiểm thử
+
+    public Core(File thuMuc, NenTang nt) {
+        this.thuMuc = thuMuc;
+        thuMuc.mkdirs();
+        this.CFG = new CauHinh(thuMuc);
+        this.nt = nt;
+    }
+
+    File daBao() { return new File(thuMuc, "da_bao.json"); }
+
+    // ---------------------------------------------------------------- thông báo
+    void themCanhBao(String loai, String tieuDe, List<Object> dong, String sym, double now) {
+        synchronized (canhBao) {
+            canhBao.add(map("ts", (double) (long) (now * 1000), "loai", loai, "tieu_de", tieuDe, "dong", dong, "sym", sym));
+            while (canhBao.size() > 60) canhBao.remove(0);
+        }
+    }
+
+    /** Gửi qua mọi kênh đang bật. Trả kết quả từng kênh. */
+    public List<Object[]> gui(final String tieuDe, List<Object> dong, String sym, Map<String, Object> tb) {
+        List<Object[]> kq = new ArrayList<>();
+        if (Json.b(tb, "windows")) {
+            try { nt.thongBao(tieuDe, dong, sym, Json.b(tb, "am_thanh")); kq.add(new Object[]{"điện thoại", true, ""}); }
+            catch (Exception e) { kq.add(new Object[]{"điện thoại", false, e.getClass().getSimpleName()}); }
+        }
+        Map<String, String> env = CFG.env();
+        StringBuilder text = new StringBuilder(tieuDe);
+        for (Object x : dong) text.append('\n').append(x);
+        if (Json.b(tb, "telegram") && env.get("TELEGRAM_BOT_TOKEN") != null && !env.get("TELEGRAM_BOT_TOKEN").isEmpty()) {
+            Object[] r = ThongBao.telegram(env.get("TELEGRAM_BOT_TOKEN"), env.get("TELEGRAM_CHAT_ID"), text + "\n(Phần mềm không đặt lệnh – tự kiểm tra trước khi vào)");
+            kq.add(new Object[]{"telegram", r[0], r[1]});
+        }
+        if (Json.b(tb, "google_calendar") && env.get("GCAL_URL") != null && !env.get("GCAL_URL").isEmpty()) {
+            final String mt = text.substring(tieuDe.length()).trim();
+            final Map<String, String> ev = env;
+            new Thread(new Runnable() { public void run() { ThongBao.gcal(ev.get("GCAL_URL"), ev.get("GCAL_TOKEN"), tieuDe, mt); } }, "gcal").start();
+            kq.add(new Object[]{"google_calendar", true, "đang gửi"});
+        }
+        return kq;
+    }
+
+    List<Object[]> guiThongBao(List<Object[]> items, double now, String loai) {
+        List<Object[]> moi = new ArrayList<>();
+        if (items.isEmpty()) return moi;
+        synchronized (notifyLock) {
+            ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
+            List<String> ks = new ArrayList<>();
+            for (Object[] x : items) if (dd.moi((String) x[0], now)) moi.add(x);
+            for (Object[] x : moi) {
+                @SuppressWarnings("unchecked") List<Object> dong = (List<Object>) x[2];
+                themCanhBao(loai, (String) x[1], dong, (String) x[3], now);
+                try { gui((String) x[1], dong, (String) x[3], CFG.tb()); } catch (Exception ignored) {}
+                ks.add((String) x[0]);
+            }
+            dd.ghi(ks, now);
+        }
+        return moi;
+    }
+
+    static String base(String sym) { return sym.replace("USDT", ""); }
+
+    List<Object[]> baoCoinNong(Map<String, Object> out, double now, boolean gieo) {
+        List<Object[]> items = new ArrayList<>();
+        for (Object o : ll(out, "dang_nong")) {
+            Map<String, Object> r = m(o);
+            Map<String, Object> f = mm(r, "dac_trung"), l = mm(r, "lich_su");
+            Map<String, Object> kl = KetLuan.nhanNgan(with(r, "danh_sach", "dang_nong"), null);
+            List<Object> dong = list(Fmt.f("Kết luận: %s · funding %.3f%% · KL 24h %.0fM USDT", kl.get("nhan"), d0(r, "funding") * 100, d0(r, "vol24") / 1e6),
+                    Fmt.f("%d lần tương tự: %.0f%% giá thấp hơn sau 72h, %.0f%% còn tăng ≥20%% – không long; short chưa có lợi thế",
+                            (long) d0(r, "so_mau"), d0(l, "giam_72h") * 100, d0(l, "tang_them_20") * 100));
+            items.add(new Object[]{"nong|" + s(r, "sym"), Fmt.f("🔥 %s tăng nóng %+.0f%%/24h", base(s(r, "sym")), d0(f, "tang24") * 100), dong, s(r, "sym")});
+        }
+        if (gieo) {
+            synchronized (notifyLock) {
+                ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
+                List<String> ks = new ArrayList<>();
+                for (Object[] x : items) if (dd.moi((String) x[0], now)) ks.add((String) x[0]);
+                dd.ghi(ks, now);
+            }
+            return new ArrayList<>();
+        }
+        if (!Json.b(CFG.tb(), "coin_vua_nong")) return new ArrayList<>();
+        return guiThongBao(items, now, "nong");
+    }
+
+    List<Map<String, Object>> baoGiamSau(Map<String, Object> out, double now) {
+        List<Map<String, Object>> moi = new ArrayList<>();
+        if (!Json.b(CFG.tb(), "coin_giam_sau")) return moi;
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Object o : ll(out, "giam_sau")) if (Json.b(m(o), "trong_cua_so")) rows.add(m(o));
+        if (rows.isEmpty()) return moi;
+        synchronized (notifyLock) {
+            ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
+            for (Map<String, Object> r : rows) if (dd.moi(khoaGiam(r), now)) moi.add(r);
+            if (moi.isEmpty()) return moi;
+            Collections.sort(moi, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(a, "giam_luc_phat_hien"), d0(b, "giam_luc_phat_hien")); } });
+            Map<String, Object> top = moi.get(0);
+            String tieu = Fmt.f("📉 Thị trường sập (BTC %+.1f%%/24h) – %d coin giảm sâu, có thể LONG HỒI (thử nghiệm)", d0(top, "btc24_luc_do") * 100, moi.size());
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < Math.min(8, moi.size()); i++) {
+                if (i > 0) b.append(", ");
+                b.append(base(s(moi.get(i), "sym"))).append(' ').append(Fmt.f("%.0f%%", d0(moi.get(i), "giam_luc_phat_hien") * 100));
+            }
+            if (moi.size() > 8) b.append(" … +").append(moi.size() - 8);
+            List<Object> dong = list(b.toString(), "Lợi thế yếu: rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ 72h; chỉ vào trong 2 giờ đầu");
+            themCanhBao("giam", tieu, dong, s(top, "sym"), now);
+            try { gui(tieu, dong, s(top, "sym"), CFG.tb()); } catch (Exception ignored) {}
+            List<String> ks = new ArrayList<>();
+            for (Map<String, Object> r : moi) ks.add(khoaGiam(r));
+            dd.ghi(ks, now);
+        }
+        return moi;
+    }
+
+    static String pyFloat(double x) {
+        if (x == Math.rint(x) && Math.abs(x) < 1e16) return String.valueOf(x);       // 2.0
+        return String.valueOf(x);
+    }
+
+    static String khoaGiam(Map<String, Object> r) { return "giam|" + s(r, "sym") + "|" + pyFloat(d0(r, "gia_luc_phat_hien")); }
+
+    static String hm(double ms) { return new SimpleDateFormat("HH:mm", Locale.US).format(new Date((long) ms)); }
+
+    List<Object[]> baoTin(List<Object> ev, double now) {
+        if (!Json.b(CFG.tb(), "tin_huy_niem_yet")) return new ArrayList<>();
+        List<Object[]> items = new ArrayList<>();
+        for (Object o : ev) {
+            Map<String, Object> r = m(o);
+            String tt = s(r, "trang_thai");
+            if (!"HUY_SPOT".equals(s(r, "loai")) || !("CHỜ".equals(tt) || "CÓ THỂ SHORT".equals(tt))) continue;
+            Map<String, Object> p = mm(r, "ke_hoach");
+            String b = base(s(r, "sym"));
+            String tieu = "CHỜ".equals(tt) ? "📰 Tin hủy niêm yết " + b + " – chờ " + hm(d0(r, "vao_tu_ms")) + " rồi mới xét SHORT"
+                    : "🔻 SHORT " + b + " – trong cửa sổ sau tin hủy niêm yết (đến " + hm(d0(r, "vao_den_ms")) + ")";
+            List<Object> dong = list(s(r, "tieu_de"), s(r, "huong_dan"));
+            if (p != null && !p.isEmpty())
+                dong.add("Giá ~" + Fmt.g6(d0(p, "vao")) + " · cắt lỗ " + Fmt.g6(d0(p, "sl")) + " (+" + TinTuc.num(p.get("sl_pct")) + "%) · giữ "
+                        + TinTuc.num(p.get("giu_gio")) + " giờ · " + Fmt.f("giá trị lệnh ~%.0f USDT", d0(p, "gia_tri_lenh")));
+            dong.add("Mẫu kiểm chứng nhỏ (24 tin) – rủi ro nhỏ, luôn đặt cắt lỗ");
+            items.add(new Object[]{"tin|" + s(r, "sym") + "|" + (long) d0(r, "t") + "|" + tt, tieu, dong, s(r, "sym")});
+        }
+        return guiThongBao(items, now, "tin");
+    }
+
+    // ---------------------------------------------------------------- luồng nền
+    void chayThiTruong() {
+        busy = true;
+        try {
+            if (tt == null) tt = new ThiTruong(cli, CFG.von(), CFG.rr());
+            tt.von = CFG.von();
+            tt.rr = CFG.rr();
+            if (!daNap) { daNap = true; tt.napBoDem(new File(thuMuc, "nen_1h.bin")); }
+            Map<String, Object> out = tt.update();
+            msg = tt.msg;
+            loi = null;
+            double now = System.currentTimeMillis() / 1000.0;
+            baoCoinNong(out, now, lanDau);
+            baoGiamSau(out, now);
+            lanDau = false;
+            tt.luuBoDem(new File(thuMuc, "nen_1h.bin"));
+        } catch (Throwable e) {
+            loi = e.getClass().getSimpleName() + ": " + e.getMessage();
+            msg = "Lỗi tải dữ liệu – sẽ thử lại";
+        } finally {
+            busy = false;
+            try { nt.trangThai(msg); } catch (Exception ignored) {}
+        }
+    }
+
+    public void lamMoi() { synchronized (kick) { kicked = true; kick.notifyAll(); } }
+
+    void vongThiTruong() {
+        while (!dung) {
+            try { chayThiTruong(); } catch (Throwable ignored) {}
+            long until = System.currentTimeMillis() + (long) Math.max(1, d0(CFG.c, "cap_nhat_phut")) * 60_000;
+            synchronized (kick) {
+                while (!kicked && !dung && System.currentTimeMillis() < until) {
+                    try { kick.wait(Math.max(1, until - System.currentTimeMillis())); } catch (InterruptedException e) { return; }
+                }
+                kicked = false;
+            }
+        }
+    }
+
+    void chayTin() {
+        if (tin == null) tin = new TinTuc(new TinTuc.GetJson() { public Object get(String u) throws Exception {
+            if (nguonTin != null) return Json.parse(nguonTin.get(u, null));
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://www.binance.com" + u).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(20000);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0");
+            c.setRequestProperty("Accept", "application/json");
+            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+            return Json.parse(Binance.readAll(c.getInputStream()));
+        } });
+        long nowMs = System.currentTimeMillis();
+        tin.lay(nowMs);
+        Set<String> perps;
+        Map<String, Double> gia = new HashMap<>();
+        ThiTruong t = tt;
+        if (t != null && !t.onboard.isEmpty()) {
+            perps = new HashSet<>(t.onboard.keySet());
+            for (Map.Entry<String, Map<String, Object>> e : t.tick.entrySet()) { Double p = d(e.getValue(), "lastPrice"); if (p != null) gia.put(e.getKey(), p); }
+        } else {
+            perps = new HashSet<>();
+            for (Object o : ll(cli.exchangeInfo(), "symbols")) {
+                Map<String, Object> x = m(o);
+                if ("PERPETUAL".equals(s(x, "contractType")) && "USDT".equals(s(x, "quoteAsset")) && "TRADING".equals(s(x, "status"))) perps.add(s(x, "symbol"));
+            }
+            for (Object o : cli.ticker24h()) { Map<String, Object> x = m(o); Double p = d(x, "lastPrice"); if (p != null) gia.put(s(x, "symbol"), p); }
+        }
+        List<Object> ev = tin.suKien(perps, gia, CFG.von(), CFG.rr(), nowMs);
+        tinOut = map("su_kien", ev, "msg", tin.msg, "kiem_chung", tin.tomTat(), "time", (double) nowMs);
+        baoTin(ev, nowMs / 1000.0);
+    }
+
+    void vongTin() {
+        try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
+        while (!dung) {
+            try { chayTin(); } catch (Throwable e) { tinOut = with(tinOut, "msg", "Lỗi đọc tin Binance: " + e.getClass().getSimpleName()); }
+            try { Thread.sleep(60_000); } catch (InterruptedException e) { return; }
+        }
+    }
+
+    public void batDau() {
+        Thread a = new Thread(new Runnable() { public void run() { vongThiTruong(); } }, "thi-truong");
+        a.setDaemon(true);
+        a.start();
+        Thread b = new Thread(new Runnable() { public void run() { vongTin(); } }, "tin");
+        b.setDaemon(true);
+        b.start();
+    }
+
+    public void dung() { dung = true; lamMoi(); }
+
+    // ---------------------------------------------------------------- dữ liệu cho giao diện
+    public Map<String, Object> duLieuSan() {
+        ThiTruong t = tt;
+        Map<String, Object> o = t != null ? t.out : null;
+        if (o == null) o = map("sap_nong", new ArrayList<>(), "dang_nong", new ArrayList<>(), "da_nong", new ArrayList<>(), "tat_ca", new ArrayList<>(), "chua_co", true);
+        Map<String, Object> d = new LinkedHashMap<>();
+        for (String k : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co"})
+            if (o.containsKey(k)) d.put(k, o.get(k));
+        Map<String, List<Object>> tin = new HashMap<>();
+        Map<String, Object> to = tinOut;
+        for (Object e : ll(to, "su_kien")) {
+            String sy = s(m(e), "sym");
+            if (!tin.containsKey(sy)) tin.put(sy, new ArrayList<Object>());
+            tin.get(sy).add(e);
+        }
+        for (String lst : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau"}) {
+            List<Object> L = new ArrayList<>();
+            List<Object> src = ll(d, lst);
+            if (src != null) for (Object r : src) {
+                Map<String, Object> rr = m(r);
+                L.add(with(rr, "kl", KetLuan.nhanNgan(with(rr, "danh_sach", lst), tin.get(s(rr, "sym")))));
+            }
+            d.put(lst, L);
+        }
+        List<Object> cb;
+        synchronized (canhBao) { cb = new ArrayList<>(canhBao.subList(Math.max(0, canhBao.size() - 20), canhBao.size())); }
+        d.put("busy", busy);
+        d.put("message", t != null && busy ? t.msg : msg);
+        d.put("loi", loi);
+        d.put("tin", to);
+        d.put("canh_bao", cb);
+        d.put("phien_ban", PHIEN_BAN);
+        d.put("von", CFG.von());
+        d.put("rui_ro_pct", CFG.rr());
+        return d;
+    }
+
+    public Map<String, Object> duLieuKiemChung() {
+        Map<String, Object> st = PhanTich.loadStats(), M = DuBao.loadModel();
+        Map<String, Object> cn = new LinkedHashMap<>();
+        for (String k : new String[]{"so_su_kien", "so_coin", "giai_doan", "dinh_nghia", "chi_phi", "chien_luoc"}) cn.put(k, st.get(k));
+        List<Object> bins = new ArrayList<>();
+        for (Object o : ll(M, "bins")) { Map<String, Object> b = m(o); Map<String, Object> x = map("phan_vi", b.get("phan_vi")); x.putAll(mm(b, "ngoai_mau")); bins.add(x); }
+        return map("coin_nong", cn, "sap_nong", map("goc", M.get("goc"), "bins", bins), "tin", TinTuc.loadKiemChung(), "oi", LucMuaBan.loadKiemChung(),
+                "ket_luan", KetLuan.loadKiemChung(), "giam_sau", GiamSau.loadKiemChung());
+    }
+
+    public Map<String, Object> caiDat() {
+        return map("cau_hinh", CFG.c, "bi_mat", CFG.trangThaiBiMat(), "khoi_dong", nt.khoiDong(), "la_windows", false,
+                "nen_tang", nt.ten(), "phien_ban", PHIEN_BAN, "thu_muc", thuMuc.getPath());
+    }
+
+    public Map<String, Object> chiTietCoin(String sym) {
+        ThiTruong t = tt;
+        Map<String, Object> ct = t.chiTiet(sym);
+        List<Object> tinC = new ArrayList<>();
+        for (Object e : ll(tinOut, "su_kien")) if (sym.equals(s(m(e), "sym"))) tinC.add(e);
+        ct.put("ket_luan", KetLuan.ketLuan(mm(ct, "info"), mm(ct, "luc_mua_ban"), tinC, d(ct, "ema20_1h"), d(ct, "gia")));
+        return ct;
+    }
+
+    public Map<String, Object> thuThongBao() {
+        List<Object> kq = new ArrayList<>();
+        Map<String, Object> tb = with(CFG.tb(), "google_calendar", false);
+        for (Object[] r : gui("🔔 Coin Nóng – thử thông báo", list("Nếu bạn thấy tin này, thông báo đã hoạt động."), "", tb))
+            kq.add(map("kenh", r[0], "ok", r[1], "ghi_chu", r[2]));
+        themCanhBao("thu", "🔔 Thử thông báo", list("Đã gửi tới các kênh đang bật"), "", System.currentTimeMillis() / 1000.0);
+        return map("ok", true, "ket_qua", kq);
+    }
+}
