@@ -1,30 +1,28 @@
-# Coin Nóng 2.1.0 – chỉ theo dõi coin tăng nóng (Windows)
+# Coin Nóng 2.2.0 – coin tăng nóng & coin giảm sâu (Windows)
 
-- **CoinNong_Setup_2.1.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.1.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản 2.0 được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_2.1.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_Setup_2.2.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.2.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.2.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-**Mới trong 2.1.0**
-- Thẻ **🧭 Kết luận cuối cùng** cho từng coin:
-  - gộp mọi chỉ số (mức tăng, funding, volume, EMA20, nhóm lịch sử, OI, long/short, mua/bán chủ động) và chấm từng chỉ số nghiêng về SHORT hay LONG;
-  - rồi kết luận **SHORT / CHỜ / ĐỨNG NGOÀI / KHÔNG SHORT** theo các luật đã kiểm chứng;
-  - **không bao giờ kết luận LONG coin nóng**, vì mọi cách long đều lỗ sau phí ngoài mẫu.
-- Trang Kiểm chứng có thêm bảng "Long hay Short?" và kết quả thử gộp 20 chỉ số hoặc dùng máy học:
-  - trên dữ liệu dùng để dò: +0,37 đến +0,50R/lệnh;
-  - trên dữ liệu mới: khoảng 0R, tức là không có lợi thế thật.
-- Lần đầu tải dữ liệu nhanh hơn khoảng 5 lần: từ khoảng 160 giây còn khoảng 30 giây.
-- Sửa lỗi bảo mật: chặn trang web lạ gửi lệnh vào phần mềm.
-- Sửa lỗi biểu đồ khi đổi coin nhanh hoặc đổi nền sáng/tối.
+**Mới trong 2.2.0:** tab **📉 Giảm sâu**, liệt kê coin giảm ≥20% trong 24h. Số liệu được kiểm chứng trên 5.981 lần giảm sâu từ 2024 đến 2026.
+- **Cả thị trường sập** (BTC 24h < −3%), trong **2 giờ đầu**: phần mềm kết luận **LONG HỒI – thử nghiệm**.
+  - Long ngay rồi giữ 72h: +6,3% (giai đoạn dò) và +11,4% (giai đoạn kiểm tra lại) mỗi lệnh.
+  - Đây là **lợi thế yếu**: lãi dồn vào vài cú sập lớn. Tính theo từng ngày sập chỉ khoảng +2%.
+  - Rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ 72 giờ.
+- **Coin giảm riêng lẻ**: đứng ngoài. Chỉ khoảng 42% số lần giá cao hơn sau 72h.
+- **Không bao giờ short tiếp** coin vừa giảm sâu: short tiếp lỗ hoặc hòa ở cả hai giai đoạn kiểm chứng.
+- Khi thị trường sập, phần mềm gửi **một** thông báo gộp liệt kê các coin đủ điều kiện.
+
+Bản 2.1.0 đã có:
+- thẻ **🧭 Kết luận cuối cùng** cho từng coin;
+- bảng chấm chỉ số;
+- tải dữ liệu nhanh hơn khoảng 5 lần;
+- các bản sửa lỗi bảo mật.
 
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
-Nếu máy đang có bản cũ Binance Futures Scanner:
-- Bộ cài tắt bản cũ và bỏ chế độ tự khởi động của nó.
-- Bộ cài chép cài đặt Telegram sang bản mới.
-- Bộ cài **không xóa** bản cũ.
-
 sha256:
-- `CoinNong_Setup_2.1.0.exe`: `e280edc7e5d4ac4ccec2ad7c301594ebd94dc54e703fb3ddaf1e66125d112702`
-- `CoinNong_Portable_2.1.0.zip`: `a7546d053b4c5e05d8e6d0240194dfc29b5a44dd2552af4c31346315a6f12e5e`
+- `CoinNong_Setup_2.2.0.exe`: `4fda091b56d40779c7f5be6e6757635e0aea2a42534522a06c83da61a14b31ef`
+- `CoinNong_Portable_2.2.0.zip`: `d09d6fca24a328afb61ff8cebb7d4476a90d7e8e89e1da6d76e18967fdb40a15`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
