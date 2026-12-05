@@ -152,9 +152,12 @@ def chay_thi_truong():
 
 def vong_thi_truong():
     while True:
-        chay_thi_truong()
-        S["kick"].wait(max(1, CFG.c["cap_nhat_phut"]) * 60)
-        S["kick"].clear()
+        try:
+            chay_thi_truong()
+        except Exception:                                   # không để luồng nền chết vì một lỗi bất ngờ
+            log.exception("Luồng thị trường lỗi")
+        if S["kick"].wait(max(1, CFG.c["cap_nhat_phut"]) * 60):
+            S["kick"].clear()
 
 
 def chay_tin(now=None):
@@ -241,10 +244,27 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, obj, code=200):
         self._send(code, json.dumps(obj, ensure_ascii=False, default=str))
 
+    def _host_ok(self):
+        """Chỉ phục vụ đúng địa chỉ nội bộ (chặn DNS rebinding: tên miền lạ trỏ về 127.0.0.1)."""
+        port = self.server.server_address[1]
+        return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+    def _origin_ok(self):
+        """POST: không có Origin (tiến trình trên máy, ví dụ bộ cài) hoặc đúng trang của phần mềm và gửi JSON.
+        Từ chối Origin 'null' (iframe sandbox / trang data:) và mọi trang web khác."""
+        o = self.headers.get("Origin")
+        if o is None:
+            return True
+        port = self.server.server_address[1]
+        return o in (f"http://127.0.0.1:{port}", f"http://localhost:{port}") and \
+            (self.headers.get("Content-Type") or "").startswith("application/json")
+
     def _q(self):
         return urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
 
     def do_GET(self):
+        if not self._host_ok():
+            return self._send(403, '{"error":"forbidden"}')
         p = self.path.split("?", 1)[0]
         q = self._q()
         if p in ("/", "/index.html"):
@@ -285,18 +305,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = self.path.split("?", 1)[0]
-        if self.headers.get("Origin") not in (None, "null") and not str(self.headers.get("Origin")).startswith(
-                ("http://127.0.0.1:", "http://localhost:")):
+        if not (self._host_ok() and self._origin_ok()):
             return self._send(403, '{"error":"forbidden"}')                 # chặn trang web lạ gọi vào máy chủ nội bộ
         n = int(self.headers.get("Content-Length") or 0)
         try:
             body = json.loads(self.rfile.read(n) or b"{}") if n else {}
         except ValueError:
             body = {}
+        if not isinstance(body, dict):
+            body = {}
         if p == "/api/cai_dat":
             old_port = CFG.c["port"]
+            try:
+                CFG.luu_bi_mat(body.get("bi_mat") or {})
+            except ValueError as e:
+                return self._json(dict(cai_dat(), ok=False, thong_bao=str(e)))
             CFG.luu(body.get("cau_hinh") or {})
-            CFG.luu_bi_mat(body.get("bi_mat") or {})
             S["kick"].set()
             return self._json(dict(cai_dat(), ok=True, thong_bao="Đã lưu." + (
                 " Cổng mới có hiệu lực sau khi mở lại phần mềm." if CFG.c["port"] != old_port else "")))

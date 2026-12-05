@@ -70,6 +70,8 @@ Section "Chương trình" SecMain
   StrCpy $0 "moi"
   IfFileExists "$INSTDIR\app\app.py" 0 +2
     StrCpy $0 "capnhat"
+  IfFileExists "$INSTDIR\app\cau_hinh.json" 0 +2
+    StrCpy $0 "capnhat"
 
   RMDir /r "$INSTDIR\python"
   SetOutPath "$INSTDIR\python"
@@ -79,6 +81,7 @@ Section "Chương trình" SecMain
   RMDir /r "$INSTDIR\app\giao_dien"
   RMDir /r "$INSTDIR\app\tests"
   RMDir /r "$INSTDIR\app\__pycache__"
+  Delete "$INSTDIR\app\*.py"
   SetOutPath "$INSTDIR\app"
   File /r "${STAGE}\app\*.*"
 

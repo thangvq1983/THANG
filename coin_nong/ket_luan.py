@@ -74,7 +74,7 @@ def bang_chi_so(info, lmb, ema20=None, gia=None):
         g = ls["giam_72h"]
         rows.append(_dong("Nhóm lịch sử giống nhất", f"{g * 100:.0f}% giảm sau 72h", "SHORT" if g >= 0.70 else "",
                           f"Trung vị 72h {_pct(ls.get('trungvi_72h'))}; còn tăng thêm ≥20%: "
-                          f"{'–' if ls.get('tang_them_20') is None else f'{ls['tang_them_20'] * 100:.0f}%'}"))
+                          + ("–" if ls.get("tang_them_20") is None else f"{ls.get('tang_them_20') * 100:.0f}%")))
     nhom = (lmb or {}).get("nhom") or {}
     ct = (lmb or {}).get("chi_so") or {}
     for k, ten, fmt in (("oi24", "OI thay đổi 24h", lambda v: _pct(v)), ("oi4", "OI thay đổi 4h", lambda v: _pct(v)),

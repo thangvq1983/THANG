@@ -103,6 +103,8 @@ def chuan_hoa(c):
         c["port"] = int(c["port"])
     except (TypeError, ValueError):
         c["port"] = MAC_DINH["port"]
+    if not 1024 <= c["port"] <= 65535:
+        c["port"] = MAC_DINH["port"]
     for k in MAC_DINH["thong_bao"]:
         c["thong_bao"][k] = bool(c["thong_bao"].get(k))
     return c
@@ -144,5 +146,7 @@ class CauHinh:
 
     def luu_bi_mat(self, thay_doi):
         sach = {k: str(v).strip() for k, v in (thay_doi or {}).items() if k in BI_MAT and v is not None and str(v).strip()}
+        if any(ch in v for v in sach.values() for ch in "\r\n\x00"):
+            raise ValueError("Giá trị không được chứa xuống dòng")
         if sach:
             ghi_env(self.env_path, sach)

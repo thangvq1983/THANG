@@ -29,7 +29,7 @@ import time
 
 import requests
 
-log = logging.getLogger("scanner")
+log = logging.getLogger("coin_nong.binance")
 
 
 class BinanceError(Exception):

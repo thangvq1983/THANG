@@ -148,6 +148,22 @@ class TestApp(unittest.TestCase):
         self.assertNotIn("99", json.dumps(r))                           # không trả giá trị bí mật
         st, _ = self.post("/api/cai_dat", {"cau_hinh": {"von_usdt": 1}}, origin="https://evil.example.com")
         self.assertEqual(st, 403)
+        for o in ("null", "http://127.0.0.1:1", f"http://127.0.0.1:{self.port}.evil.com"):
+            st, _ = self.post("/api/cai_dat", {"cau_hinh": {"von_usdt": 1}}, origin=o)
+            self.assertEqual(st, 403, o)
+        st, r = self.post("/api/cai_dat", {"bi_mat": {"GCAL_TOKEN": "a\nGCAL_URL=https://x"}}, origin=f"http://127.0.0.1:{self.port}")
+        self.assertEqual((st, r["ok"]), (200, False))                  # chặn chèn dòng vào .env
+        self.assertEqual(self.app.CFG.c["von_usdt"], 2500)
+
+    def test_host_header(self):
+        import http.client
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        c.request("GET", "/api/san", headers={"Host": "evil.example.com"})
+        self.assertEqual(c.getresponse().status, 403)                    # chặn DNS rebinding
+        c.close()
+
+    def test_port_range(self):
+        self.assertEqual(CH.chuan_hoa(dict(CH.copy.deepcopy(CH.MAC_DINH), port=99999))["port"], 8687)
 
     def test_hot_coin_alerts(self):
         app = self.app

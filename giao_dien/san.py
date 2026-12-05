@@ -208,7 +208,7 @@ async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'Content
 
 // ---------------------------------------------------------------- điều hướng, giao diện sáng/tối
 function th(){const t=ls.get('theme');if(t)document.documentElement.dataset.theme=t;}th();
-$('#theme').onclick=()=>{const n=(document.documentElement.dataset.theme||'dark')==='light'?'dark':'light';document.documentElement.dataset.theme=n;ls.set('theme',n);if(CT){CT.remove();CT=null;loadChart(true);}};
+$('#theme').onclick=()=>{const n=(document.documentElement.dataset.theme||'dark')==='light'?'dark':'light';document.documentElement.dataset.theme=n;ls.set('theme',n);if(CT){CT.remove();CT=null;cs=vs=e20=e50=ois=null;lines=[];window._D=null;loadChart(true);}};
 function go(v){VIEW=v;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  if(v==='kc')loadKC();if(v==='cd')loadCD();if(v==='trade'&&CT)setTimeout(()=>CT.timeScale().scrollToRealTime(),50);}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);};
@@ -279,8 +279,10 @@ function prec(p){const a=Math.abs(p);const d=a>=1000?1:a>=1?(a>=100?2:4):a>=0.01
 const volC=x=>({time:x.time,value:x.v,color:x.close>=x.open?'rgba(14,203,129,.35)':'rgba(246,70,93,.35)'});
 async function loadOI(){if(!SYM||!ois)return;const s=SYM,tf=TF;let d;try{d=await api(`/api/oi?s=${s}&tf=${tf}&limit=500`);}catch(e){return;}
  if(s!==SYM||tf!==TF)return;ois.setData(Array.isArray(d)?d.filter(x=>x[1]!=null).map(x=>({time:x[0]/1000+TZ,value:x[1]})):[]);}
-async function loadChart(full){if(!SYM)return;if($('#cload'))$('#cload').textContent='Đang tải biểu đồ…';
- let k;try{k=await api(`/api/nen?s=${SYM}&tf=${TF}&limit=${full?600:3}`);}catch(e){return;}
+let CGEN=0;
+async function loadChart(full){if(!SYM)return;const s=SYM,tf=TF,gen=full?++CGEN:CGEN;if(full&&$('#cload'))$('#cload').textContent='Đang tải biểu đồ…';
+ let k;try{k=await api(`/api/nen?s=${s}&tf=${tf}&limit=${full?600:3}`);}catch(e){return;}
+ if(s!==SYM||tf!==TF||gen!==CGEN||(!full&&!window._D))return;          // bỏ kết quả cũ khi đã đổi coin / khung
  $$('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.f===TF));
  if(!Array.isArray(k)||!k.length){if($('#cload'))$('#cload').textContent=(k&&k.error)||'Không có dữ liệu';return;}
  const d=k.map(x=>({time:x[0]/1000+TZ,open:x[1],high:x[2],low:x[3],close:x[4],v:x[5]}));
@@ -421,6 +423,7 @@ async function loadCD(){try{CD=await api('/api/cai_dat');}catch(e){return;}const
 $('#save').onclick=async()=>{const tb={};$$('#tbsw input').forEach(i=>tb[i.dataset.k]=i.checked);const bm={};
  [['tgt','TELEGRAM_BOT_TOKEN'],['tgc','TELEGRAM_CHAT_ID'],['gu','GCAL_URL'],['gt','GCAL_TOKEN']].forEach(([id,k])=>{const v=$('#'+id).value.trim();if(v)bm[k]=v;});
  const r=await api('/api/cai_dat',{cau_hinh:{von_usdt:+$('#von').value,rui_ro_pct:+$('#rr').value,cap_nhat_phut:+$('#cn').value,thong_bao:tb},bi_mat:bm});
+ if(r.ok===false){$('#cmsg').innerHTML=`<span class="dn">✖ ${esc(r.thong_bao)}</span>`;return;}
  ['tgt','tgc','gu','gt'].forEach(id=>$('#'+id).value='');$('#cmsg').innerHTML=`<span class="up">✔ ${esc(r.thong_bao||'Đã lưu')}</span>`;loadCD();};
 $('#test').onclick=async()=>{$('#cmsg').textContent='Đang gửi…';const r=await api('/api/thu_thong_bao',{});
  $('#cmsg').innerHTML=(r.ket_qua||[]).map(x=>`<div class="${x.ok?'up':'dn'}">${x.ok?'✔':'✖'} ${esc(x.kenh)} ${esc(x.ghi_chu||'')}</div>`).join('')||'<span class="mu">Chưa bật kênh thông báo nào.</span>';};

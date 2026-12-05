@@ -11,12 +11,14 @@ Mọi con số là thống kê lịch sử (coin_nong/thong_ke.json, coin_nong/m
 """
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from coin_nong import du_bao as DB
 from coin_nong import luc_mua_ban as LMB
 from coin_nong import phan_tich as PT
 
 H = 3_600_000
+LUONG = 6                      # số luồng tải nến song song
 GIU = 760                      # số nến 1h giữ mỗi coin (cần 721 cho điểm sắp nóng)
 LOAI = {"XAUUSDT", "XAGUSDT", "PAXGUSDT", "XAUTUSDT", "USDCUSDT", "FDUSDUSDT", "BTCDOMUSDT"}
 
@@ -82,29 +84,46 @@ class ThiTruong:
                         if s.get("contractType") == "PERPETUAL" and s.get("quoteAsset") == "USDT"
                         and s.get("status") == "TRADING" and s["symbol"] not in LOAI}
 
+    def _mot_coin(self, s, hour, now_ms):
+        k = self.k.get(s)
+        if k and hour * H - k[-1]["t"] <= 10 * H:            # đã có: chỉ tải vài nến mới (weight 1)
+            new = parse(self.cli.klines(s, "1h", limit=int((hour * H - k[-1]["t"]) // H) + 2), now_ms)
+            last = k[-1]["t"]
+            k = k + [x for x in new if x["t"] > last]
+        else:
+            k = parse(self.cli.klines(s, "1h", limit=GIU + 1), now_ms)
+        return k[-GIU:]
+
     def _klines(self, now_ms):
+        """Tải nến 1h song song (bộ giới hạn weight của client giữ dưới mức Binance cho phép).
+        Mất mạng giữa chừng: dừng sau nhiều lỗi liên tiếp thay vì thử lần lượt hàng trăm coin."""
         hour = now_ms // H
         if self.loaded_hour == hour:
             return
         syms = sorted(self.onboard)
-        for n, s in enumerate(syms):
-            if n % 25 == 0:
-                self.msg = f"Đang tải nến 1h {n}/{len(syms)} coin…"
-            k = self.k.get(s)
-            try:
-                if k and hour * H - k[-1]["t"] <= 10 * H:
-                    new = parse(self.cli.klines(s, "1h", limit=int((hour * H - k[-1]["t"]) // H) + 2), now_ms)
-                    last = k[-1]["t"]
-                    k = k + [x for x in new if x["t"] > last]
-                else:
-                    k = parse(self.cli.klines(s, "1h", limit=GIU + 1), now_ms)
-                self.k[s] = k[-GIU:]
-            except Exception:
-                continue
+        ok = loi = lien_tiep = 0
+        with ThreadPoolExecutor(max_workers=LUONG) as ex:
+            futs = {ex.submit(self._mot_coin, s, hour, now_ms): s for s in syms}
+            for n, f in enumerate(as_completed(futs)):
+                s = futs[f]
+                try:
+                    self.k[s] = f.result()
+                    ok += 1
+                    lien_tiep = 0
+                except Exception:
+                    loi += 1
+                    lien_tiep += 1
+                    if lien_tiep >= 15:
+                        for x in futs:
+                            x.cancel()
+                        raise RuntimeError("Mất kết nối Binance khi tải nến 1h – sẽ thử lại")
+                if n % 25 == 0:
+                    self.msg = f"Đang tải nến 1h {n}/{len(syms)} coin…"
         for s in list(self.k):
             if s not in self.onboard:
                 del self.k[s]
-        self.loaded_hour = hour
+        if ok >= 0.9 * len(syms):                         # chỉ coi là xong giờ này khi tải được gần hết
+            self.loaded_hour = hour
 
     def update(self, now_ms=None):
         now_ms = now_ms or int(time.time() * 1000)
@@ -114,6 +133,9 @@ class ThiTruong:
         self.tick = {t["symbol"]: t for t in self.cli.ticker_24h() if t["symbol"] in self.onboard}
         self.prem = {p["symbol"]: p for p in self.cli.premium_index_all()}
         out = self.compute(now_ms)
+        with self.lock:
+            self.out = out                                 # hiện danh sách ngay, OI gắn sau
+        out = dict(out, dang_nong=[dict(r) for r in out["dang_nong"]], da_nong=[dict(r) for r in out["da_nong"]])
         self._gan_oi(out)
         with self.lock:
             self.out = out
@@ -261,7 +283,7 @@ class ThiTruong:
 
     def nen(self, s, tf="1h", limit=500):
         tf = tf if tf in ("1m", "5m", "15m", "1h", "4h", "1d", "1w") else "1h"
-        limit = max(50, min(1000, int(limit)))
+        limit = max(2, min(1000, int(limit)))
         key = (s, tf, limit)
         hit = self.kc.get(key)
         if hit and time.time() - hit[0] < 10:
