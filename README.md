@@ -49,6 +49,7 @@ Mở phần mềm là vào màn hình kiểu sàn giao dịch (nền tối, có 
 **Trung thực về “sắp nóng”** (`coin_nong/du_bao.py`, mã nghiên cứu trong `coin_nong/nghien_cuu_sap_nong/`): mô hình học trên 6 triệu thời điểm của mọi coin 2024-01..2025-06, kiểm tra trên 2025-07..2026-11.
 Nó xếp hạng **biến động** tốt: nhóm 0,1% điểm cao nhất có 13% số lần tăng ≥30% trong 24h (bình thường 0,6%), **nhưng 23% số lần giảm ≥20%**.
 Long theo danh sách (vào ngay hoặc chờ phá đỉnh 24h, cắt lỗ 2 ATR) **lỗ −0,04 đến −0,13R/lệnh** ở cả hai giai đoạn. Đây là danh sách theo dõi, không phải tín hiệu mua.
+**Đoán hướng** (bản 1.25.1, `coin_nong/nghien_cuu_sap_nong/HUONG.md`): đã thử 28 chỉ báo – giá, khối lượng, lực mua chủ động, OI, tỷ lệ long/short top trader và toàn thị trường, funding – trên 238 nghìn lần “sắp biến động”. Mô hình tốt nhất đoán đúng hướng ~50% ngoài mẫu (như tung đồng xu); long/short theo nó đều lỗ. Phần mềm không đưa tín hiệu hướng.
 
 ### Coin tăng nóng (từ bản 1.24.0 – thư mục `coin_nong/`, trang `/coin-nong`)
 

@@ -82,7 +82,7 @@ const big=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const U=new URLSearchParams(location.search);
 let D=null,TAB=ls.get('tab')||'sap_nong',SYM=U.get('s')||ls.get('sym')||'',TF=U.get('tf')||ls.get('tf')||'1h',CT=null,lines=[],SHOW={LONG:false,SHORT:true};
-const DESC={sap_nong:'Coin đi ngang hoặc tăng nhẹ (24h từ −10% đến +30%), xếp theo điểm “sắp biến động mạnh”. Kiểm chứng: báo trước biến động chứ KHÔNG báo hướng – cột phải là xác suất tăng ≥30% / giảm ≥20% trong 24h.',
+const DESC={sap_nong:'Coin đi ngang hoặc tăng nhẹ (24h từ −10% đến +30%), xếp theo điểm “sắp biến động mạnh”. Kiểm chứng: báo trước biến động chứ KHÔNG báo hướng (đã thử 28 chỉ báo kể cả OI, long/short, funding – đoán hướng ~50%) – dòng dưới là xác suất tăng ≥30% / giảm ≥20% trong 24h.',
  dang_nong:'Tăng ≥30% so với 24h trước (nến 1h đã đóng), giá còn gần đỉnh. Xác suất từ 4.325 lần tăng nóng thật.',
  da_nong:'Đã tăng nóng trong 72 giờ qua và giá đã rời đỉnh – theo dõi pha giảm. “Gãy cấu trúc” = nến 1h đóng dưới đáy nến đỉnh.',tat_ca:'Mọi cặp USDT, xếp theo khối lượng 24h.'};
 function th(){const t=ls.get('theme');if(t)document.documentElement.dataset.theme=t;}th();
@@ -156,6 +156,7 @@ function infoBox(i){if(!i)return `<div class="box"><span class="tag w">KHÔNG TR
   ${prob('Giá tăng thêm ≥ 30%',x.tang30,x.goc_tang30,'up')}${prob('Giá giảm ≥ 20%',x.giam20,x.goc_giam20,'dn')}${prob('Tăng ≥ 10% (chạm)',x.tang10,null,'up')}${prob('Giảm ≥ 10% (chạm)',x.giam10,null,'dn')}
   <div class="note">Trung vị biến động 24h: <b>${SP(x.r24_tv)}</b> · trung bình ${SP(x.r24_tb)}. Giai đoạn 2024-01..2025-06: tăng ≥30% ${P(x.trong_mau_tang30)}, giảm ≥20% ${P(x.trong_mau_giam20)}.</div>
   <div class="note" style="margin-top:6px">Đặc điểm: tăng 4h ${SP(f.tang4h)} · 24h ${SP(f.tang24)} · 7 ngày ${SP(f.tang7d)} · volume 4h gấp ${(+f.vol4x).toFixed(1)}× · biên độ 72h ${P(f.bien_do72h,0)} · mua chủ động 4h ${P(f.mua_chu_dong4h,0)} · cách đỉnh 30 ngày ${SP(f.cach_dinh30d,0)}</div>
+  <div class="box" style="background:var(--p3);margin:8px 0 0"><b>Hướng: CHƯA XÁC ĐỊNH ĐƯỢC.</b> <span class="note">Đã kiểm chứng 28 chỉ báo (giá, khối lượng, lực mua chủ động, OI, tỷ lệ long/short top trader và toàn thị trường, funding) trên 238 nghìn lần “sắp biến động”: mô hình tốt nhất đoán đúng hướng ~50% ngoài mẫu – như tung đồng xu; long hay short theo nó đều lỗ sau phí. Chờ giá phá đỉnh 24h rồi mới long cũng đã thử: vẫn lỗ. Nếu vẫn vào lệnh, giữ rủi ro nhỏ (≤1% vốn) và luôn đặt cắt lỗ.</span></div>
   ${lists([],i.canh_bao)}</div>`;}
  if(i.danh_sach==='dang_nong'){const l=i.lich_su||{},f=i.dac_trung||{};return `<div class="box"><span class="tag ${/KHÔNG/.test(i.ket_luan)?'no':'w'}">ĐANG NÓNG ${SP(f.tang24,0)} · ${esc(i.ket_luan)}</span>
   ${lists(i.co_cam,i.canh_bao)}<div class="note" style="margin:6px 0">Trong ${i.so_mau} lần tăng nóng tương tự:</div>
