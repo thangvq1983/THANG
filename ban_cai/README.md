@@ -1,17 +1,17 @@
-# Bộ cài Binance Futures Scanner 1.23.1 (bản chính thức)
+# Bộ cài Binance Futures Scanner 1.24.0 (bản chính thức)
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.23.1.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.23.1.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.24.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.24.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
-1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.3.0.apk**:
-   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.3.0.apk
+1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.3.1.apk**:
+   https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/Binance6TieuChi_1.3.1.apk
 2. Mở file vừa tải → cho phép **cài ứng dụng không rõ nguồn gốc** → nếu máy cảnh báo, chọn **Vẫn cài đặt** (ứng dụng không qua CH Play).
 3. Mở ứng dụng → cho phép **thông báo** → bấm **Quét ngay**.
 4. Muốn tự quét và báo khi tắt màn hình: bấm **Tự động: BẬT**, rồi vào tab **Cài đặt** làm 3 bước: Pin **Không giới hạn**, bật **Tự khởi động**, cho phép **thông báo**.
 
-Bản 1.3.0 có tab **🧠 Chuyên gia** (xem bên dưới). Từ 1.2.1 tính khối lượng **đã trừ phí** (lỗ ở SL đúng % rủi ro) và hướng dẫn dời SL về hòa vốn sau phí. Từ 1.2.0 có **phiếu lệnh** và **kế hoạch lệnh mới** (xem mục "Mới trong 1.16.0" bên dưới). Cài đè lên bản cũ được.
+Bản 1.3.1 sửa nhãn tab **Coin nóng** theo kết quả kiểm chứng (xem “Mới trong 1.24.0”). Từ 1.3.0 có tab **🧠 Chuyên gia** (xem bên dưới). Từ 1.2.1 tính khối lượng **đã trừ phí** (lỗ ở SL đúng % rủi ro) và hướng dẫn dời SL về hòa vốn sau phí. Từ 1.2.0 có **phiếu lệnh** và **kế hoạch lệnh mới** (xem mục "Mới trong 1.16.0" bên dưới). Cài đè lên bản cũ được.
 
 Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, khoảng 520 cặp USDT perpetual.
 - Lần đầu mất 3–4 phút và khoảng 20 MB (nên dùng Wi-Fi). Các lượt sau chỉ tải phần mới: vài chục giây, khoảng 1 MB.
@@ -28,6 +28,20 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 4. Lần sau: chạm widget **Binance Scanner** hoặc gõ `bs` trong Termux. Tắt: `bs-tat`.
 
 Chi tiết: README mục 1b.
+
+Mới trong 1.24.0 (máy tính) và APK 1.3.1 (điện thoại): **🔥 Coin tăng nóng – phân tích dựa trên 4.325 lần tăng nóng thật**.
+
+**Đã kiểm chứng:** mọi cặp USDT Binance Futures 2024-01 → 2026-11, **gồm cả coin đã hủy niêm yết**, có tính phí, trượt giá và funding thật, chia hai giai đoạn để kiểm tra lại.
+- Sau khi tăng ≥ 30%/24h, khoảng **2/3 số lần giá thấp hơn sau 72h** (trung vị −8,8%).
+- Nhưng **42% số lần còn tăng thêm ≥ 20%** và **16% còn tăng thêm ≥ 50%** trong 72h – cắt lỗ short gần sẽ bị quét.
+- **Không cách short hay long coin nóng nào có lãi ổn định** sau chi phí (short ngay, short khi cạn đà, short dưới EMA20, short trễ 24h, long hồi EMA20…). Vì thế phần mềm **bỏ nhãn “ĐỦ ĐIỀU KIỆN”**; nay là **“CẠN ĐÀ – CHƯA CÓ LỢI THẾ”**.
+- Hai luật **KHÔNG SHORT** đứng vững ở cả hai giai đoạn: **funding ≥ 0,05%/kỳ** và **volume 24h < 20 triệu USDT**. Đã thêm vào bộ 6 tiêu chí, APK và bộ Long/Short.
+
+**Trang mới 🔥 Coin tăng nóng** (máy tính: menu hoặc khung trên trang chính; cập nhật mỗi 5 phút). Với mỗi coin đang tăng ≥ 30%/24h:
+- Nhóm lịch sử giống nhất (độ lớn đợt tăng, funding, thanh khoản, tuổi coin) và số mẫu.
+- Tỷ lệ giảm sau 24h / 72h / 7 ngày, trung vị, xác suất còn tăng thêm 20% / 50%.
+- Nếu vẫn muốn short: mức cắt lỗ gợi ý, **xác suất lịch sử giá chạm mức đó**, và giá trị lệnh tối đa để chỉ mất 1% vốn.
+- Bảng kết quả kiểm chứng mọi cách đánh.
 
 1.23.1: **sửa lỗi "KeyError: XAUUSDT không có trong mục tai_san"** trên trang Vàng & coin lớn khi cài đè lên bản cũ.
 - Nguyên nhân: bộ cài giữ lại file cấu hình cũ của bạn, mà file đó thiếu các mục mới.
