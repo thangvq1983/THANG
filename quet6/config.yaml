@@ -54,6 +54,8 @@ cham_diem:
 coin_tang_nong:
   tang_24h_pct: 30                             # coin tăng trên 30%/24h
   funding_nguy_hiem_pct: -0.3                  # funding < -0.3%/8h -> NGUY HIỂM
+  funding_cao_pct: 0.05                        # funding >= 0.05%/kỳ -> NGUY HIỂM (kiểm chứng coin_nong/: short lỗ trung bình)
+  volume_toi_thieu_usdt: 20000000              # volume 24h < 20 triệu USDT -> NGUY HIỂM (kiểm chứng coin_nong/)
   oi_tang_manh_pct: 10                         # OI 24h tăng >= 10% cùng lúc giá tăng -> NGUY HIỂM
   btc_tang_4h_pct: 2                           # cảnh báo khi BTC tăng hơn 2% trong 4h
 

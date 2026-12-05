@@ -189,7 +189,7 @@ class TestAnalyze(unittest.TestCase):
 
 class TestHotShort(unittest.TestCase):
     def base(self, **kw):
-        a = {"coin": "HOTUSDT", "pct24": 45.0, "funding": 0.02, "oi4": -3.0, "oi24": 2.0,
+        a = {"coin": "HOTUSDT", "pct24": 45.0, "funding": 0.02, "oi4": -3.0, "oi24": 2.0, "volume24h": 80e6,
              "cau_truc_1h": {"pha_xuong": True, "lh": True, "ll": False}}
         a.update(kw)
         return a
@@ -208,7 +208,13 @@ class TestHotShort(unittest.TestCase):
         self.assertEqual(x["nhan"], "THEO DÕI")
 
     def test_eligible(self):
-        self.assertEqual(sc.hot_short(self.base(), CFG)["nhan"], "ĐỦ ĐIỀU KIỆN")
+        self.assertEqual(sc.hot_short(self.base(), CFG)["nhan"], "CẠN ĐÀ – CHƯA CÓ LỢI THẾ")
+
+    def test_danger_high_funding(self):
+        self.assertEqual(sc.hot_short(self.base(funding=0.06), CFG)["nhan"], "NGUY HIỂM - KHÔNG SHORT")
+
+    def test_danger_thin_volume(self):
+        self.assertEqual(sc.hot_short(self.base(volume24h=12e6), CFG)["nhan"], "NGUY HIỂM - KHÔNG SHORT")
 
     def test_broken_but_oi_up(self):
         self.assertEqual(sc.hot_short(self.base(oi4=2.0), CFG)["nhan"], "THEO DÕI")

@@ -59,6 +59,8 @@ public final class Config {
     // coin tăng nóng
     public double hotPct = 30;
     public double hotDangerFunding = -0.3;
+    public double hotHighFunding = 0.05;
+    public double hotMinVolume = 20e6;
     public double hotOiRise = 10;
     public double btcRise4h = 2;
     // vốn

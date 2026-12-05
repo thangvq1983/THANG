@@ -118,7 +118,7 @@ details{padding:12px 16px}summary{cursor:pointer;font-weight:600}.meth{font-size
   <div class="menu" id="menu"><button class="btn" id="bMenu" aria-label="Thêm">⚙ Thêm ▾</button>
    <div class="dd">
     <div class="sub">Chi tiết từng bộ</div>
-    <a href="/vang">Vàng XAUUSDT</a><a href="/vang?s=BTCUSDT">BTC · ETH · BNB · SOL (bảng riêng)</a><a href="/bo-quet">Bộ quét chính (báo cáo đầy đủ)</a><a href="/long-short">Long/Short – 5 module</a><a href="/6-tieu-chi">6 tiêu chí</a>
+    <a href="/coin-nong">🔥 Coin tăng nóng</a><a href="/vang">Vàng XAUUSDT</a><a href="/vang?s=BTCUSDT">BTC · ETH · BNB · SOL (bảng riêng)</a><a href="/bo-quet">Bộ quét chính (báo cáo đầy đủ)</a><a href="/long-short">Long/Short – 5 module</a><a href="/6-tieu-chi">6 tiêu chí</a>
     <hr><div class="sub">Công cụ</div>
     <button id="mReview">Kiểm chứng tín hiệu cũ</button><a href="/review">Xem trang kiểm chứng</a>
     <a href="/cau-hinh">Cấu hình</a><a href="/khoa-api">Thông báo (Telegram, lịch)</a>
@@ -132,6 +132,7 @@ details{padding:12px 16px}summary{cursor:pointer;font-weight:600}.meth{font-size
 </div></header>
 <main class="wrap">
  <div class="stale" id="stale"></div>
+ <section class="card cg" id="cnPanel" style="display:none"></section>
  <section class="card cg" id="cgPanel"><h3>🧠 Chuyên gia thường trực</h3><div class="sum">Đang phân tích…</div></section>
  <section class="hero">
   <div class="card mkt" id="mkt"><div class="k">Bối cảnh thị trường · BTC</div><div class="v">–</div><div class="row">Chưa có dữ liệu – bấm “Quét ngay”.</div></div>
@@ -362,6 +363,11 @@ function renderStatus(){const s=ST;const busy=s.busy||s.q6_busy||s.ls_busy;
  st.textContent=s.failed?'Lượt quét gần nhất gặp lỗi – kết quả bên dưới có thể đã cũ. Kiểm tra mạng rồi bấm “Quét ngay”.':old?`Kết quả đã cũ (${ago(D.time)}) – bấm “Quét ngay” để cập nhật.`:'';}
 function cgStCls(s){return s==='CÓ THỂ VÀO'?'ok':s==='CHỜ KÍCH HOẠT'?'wait':/HỦY|KHÔNG|LỖI/.test(s)?'no':'';}
 function cgFmt(v){if(v==null||isNaN(v))return'–';v=+v;const a=Math.abs(v);return v.toLocaleString('en-US',{maximumFractionDigits:a>=100?2:a>=1?3:5});}
+async function loadCN(){try{const d=await (await fetch('/api/coinnong')).json();const el=document.getElementById('cnPanel');if(!el)return;
+ const cs=(d.coin||[]).filter(c=>c.dac_trung&&c.dac_trung.tang24>=0.3);el.style.display='block';
+ el.innerHTML=`<h3>🔥 Coin tăng nóng <span class="st">${cs.length} coin ≥30%/24h · <a href="/coin-nong">Phân tích chi tiết →</a></span></h3>`+
+ (cs.length?cs.slice(0,6).map(c=>`<div class="sum"><b>${esc(c.sym)}</b> +${(c.dac_trung.tang24*100).toFixed(0)}% · <b>${esc(c.ket_luan)}</b> · lịch sử: ${Math.round((c.lich_su.giam_72h||0)*100)}% lần giảm sau 72h, ${Math.round((c.lich_su.tang_them_50||0)*100)}% lần còn tăng thêm ≥50%</div>`).join(''):'<div class="sum">Hiện không có coin nào tăng ≥30%/24h.</div>')+
+ '<div style="font-size:12px;color:var(--mut);margin-top:6px">Kiểm chứng 4.325 lần tăng nóng: không cách short/long nào có lãi ổn định sau phí – xem trang chi tiết. Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div>';}catch(e){}}
 async function loadCG(){try{const d=await (await fetch('/api/chuyengia')).json();const el=document.getElementById('cgPanel');if(!el)return;
  const rows=d.rows||[];
  el.innerHTML=`<h3>🧠 Chuyên gia thường trực <span class="st">Vàng · BTC · ETH · BNB · SOL · cập nhật mỗi 5 phút</span></h3>
@@ -401,5 +407,5 @@ $$('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k;F.dir=F.k===k?-F.
 $('#ov').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeD();$('#menu').classList.remove('open');}});
 (async()=>{await loadData();await loadStatus();renderTop();renderTable();
  const u=new URLSearchParams(location.search);const c=(u.get('coin')||'').toUpperCase();if(c)openD(c);
- loadTM();loadGold();loadCG();setInterval(loadCG,30000);setInterval(loadGold,60000);setInterval(loadStatus,3000);setInterval(loadData,20000);setInterval(loadTM,15000);})();
+ loadTM();loadGold();loadCG();loadCN();setInterval(loadCG,30000);setInterval(loadCN,60000);setInterval(loadGold,60000);setInterval(loadStatus,3000);setInterval(loadData,20000);setInterval(loadTM,15000);})();
 </script></body></html>"""

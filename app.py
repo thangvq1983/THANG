@@ -489,6 +489,62 @@ def cg_update():
         dd.commit(fresh, now)
 
 
+# ---------------------------------------------------------------- COIN TĂNG NÓNG (coin_nong/: thống kê 4.325 lần tăng nóng – mỗi 5 phút)
+CN = {"out": None, "busy": False, "msg": "Chưa chạy", "kick": threading.Event(), "cli": None, "stats": None}
+
+
+def cn_von():
+    try:
+        import yaml
+        with open(os.path.join(BASE_DIR, "quet6", "config.yaml"), encoding="utf-8") as f:
+            v = (yaml.safe_load(f) or {}).get("von") or {}
+        return float(v.get("von_usdt", 1000)), float(v.get("rui_ro_moi_lenh_pct", 1.0))
+    except Exception:
+        return 1000.0, 1.0
+
+
+def cn_run():
+    if CN["busy"]:
+        return False
+    CN["busy"] = True
+    try:
+        from coin_nong import phan_tich as CNP
+        if CN["stats"] is None:
+            CN["stats"] = CNP.load_stats()
+        if CN["cli"] is None:
+            CN["cli"] = sc.make_client(cfg_now())
+        CN["msg"] = "Đang quét coin tăng nóng…"
+        von, rr = cn_von()
+        CN["out"] = CNP.scan(CN["cli"], CN["stats"], von, rr)
+        CN["out"]["von"], CN["out"]["rui_ro_pct"] = von, rr
+        CN["msg"] = f"Cập nhật {datetime.now():%H:%M:%S} · {len(CN['out']['coin'])} coin tăng ≥25%/24h"
+        return True
+    except Exception as e:
+        CN["msg"] = f"Lỗi: {type(e).__name__}: {e}"
+        log.exception("Quét coin nóng lỗi")
+        return False
+    finally:
+        CN["busy"] = False
+
+
+def cn_loop(every_min):
+    time.sleep(40)
+    while True:
+        try:
+            cn_run()
+        except Exception:
+            log.exception("Luồng coin nóng lỗi")
+        CN["kick"].wait(max(1.0, every_min) * 60)
+        CN["kick"].clear()
+
+
+def cn_start(app_cfg):
+    if not app_cfg.get("coin_nong", True):
+        CN["msg"] = "Đã tắt trong config.yaml (app.coin_nong: false)"
+        return
+    threading.Thread(target=cn_loop, args=(float(app_cfg.get("coin_nong_phut", 5)),), daemon=True, name="coin-nong").start()
+
+
 def vg_loop(every_min):
     time.sleep(20)                                     # để các bộ quét khác khởi động trước
     while True:
@@ -1119,6 +1175,14 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/chuyengia":
             return self._send(200, json.dumps(VG["expert_out"] or {"rows": [], "tom_tat": "Đang phân tích lần đầu…"},
                                               ensure_ascii=False, default=str))
+        if p == "/coin-nong":
+            from coin_nong.ui import PAGE as CN_PAGE
+            return self._send(200, CN_PAGE, "text/html; charset=utf-8")
+        if p == "/api/coinnong":
+            if "lam_moi=1" in self.path and not CN["busy"]:
+                CN["kick"].set()
+            return self._send(200, json.dumps(dict(CN["out"] or {"coin": [], "chua_co": True}, busy=CN["busy"], message=CN["msg"]),
+                                              ensure_ascii=False, default=str))
         if p == "/api/thitruong":
             return self._send(200, json.dumps(td_status(), ensure_ascii=False, default=str))
         if p == "/api/thitruong/coin":
@@ -1387,6 +1451,7 @@ def main():
         sc.LIQ.start()
     app_cfg = cfg.get("app") or {}
     vg_start(app_cfg)          # bộ phân tích vàng XAUUSDT (trang /vang)
+    cn_start(app_cfg)          # coin tăng nóng (trang /coin-nong)
     td_start(app_cfg)          # dữ liệu thị trường (OI, funding, long/short, CVD, sổ lệnh, thanh lý) chạy nền
     S.interval_min = cfg["watch"]["interval_min"]
     S.auto = bool(app_cfg.get("auto_scan", True)) or boot

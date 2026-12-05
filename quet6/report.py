@@ -115,7 +115,7 @@ def terminal(rows, btc, hot, scan_time, cfg, stats=None, console=None):
         for c in ("Coin", "%24h", "Funding/8h", "ΔOI 4h", "ΔOI 24h", "Đánh giá", "Lý do"):
             h.add_column(c, no_wrap=c not in ("Lý do",))
         for a, x in hot:
-            col = {"NGUY HIỂM - KHÔNG SHORT": "bold red", "ĐỦ ĐIỀU KIỆN": "bold green"}.get(x["nhan"], "yellow")
+            col = {"NGUY HIỂM - KHÔNG SHORT": "bold red", "CẠN ĐÀ – CHƯA CÓ LỢI THẾ": "bold yellow"}.get(x["nhan"], "yellow")
             h.add_row(a["coin"].replace("USDT", ""), fpc(a["pct24"], 1), fpc(a["funding"], 4), fpc(a["oi4"], 1),
                       fpc(a["oi24"], 1), f"[{col}]{x['nhan']}[/]", "; ".join(x["ly_do"] + x["canh_bao"]))
         con.print(h)
@@ -173,7 +173,7 @@ def html_page(rows, btc, hot, scan_time, cfg, stats=None):
             f'<td>{fq(p.get("kl_coin"))}<br><small>≈ {fq(p.get("kl_usdt"))} USDT</small></td><td>{chips}{warn}{ticket_html}</td></tr>')
     hrows = "".join(
         f'<tr><td><b>{e(a["coin"].replace("USDT", ""))}</b></td><td>{fpc(a["pct24"], 1)}</td><td>{fpc(a["funding"], 4)}</td>'
-        f'<td>{fpc(a["oi4"], 1)}</td><td>{fpc(a["oi24"], 1)}</td><td class="h{["NGUY HIỂM - KHÔNG SHORT", "THEO DÕI", "ĐỦ ĐIỀU KIỆN"].index(x["nhan"])}">'
+        f'<td>{fpc(a["oi4"], 1)}</td><td>{fpc(a["oi24"], 1)}</td><td class="h{["NGUY HIỂM - KHÔNG SHORT", "THEO DÕI", "CẠN ĐÀ – CHƯA CÓ LỢI THẾ"].index(x["nhan"])}">'
         f'{e(x["nhan"])}</td><td>{e("; ".join(x["ly_do"] + x["canh_bao"]))}</td></tr>' for a, x in hot)
     v = cfg["von"]
     empty = f'<p class="note">Không có coin nào đạt từ {cfg["cham_diem"]["diem_toi_thieu"]}/6 điểm ở lượt quét này.</p>'
@@ -187,7 +187,7 @@ th,td{{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;whit
 td:first-child,th:first-child,td:last-child,th:last-child{{text-align:left}} td:last-child{{white-space:normal;min-width:220px}}
 .l{{color:var(--g)}} .s{{color:var(--r)}} .up{{color:var(--g)}} .dn{{color:var(--r)}} .d{{font-weight:700;text-align:center}}
 .c{{display:inline-block;border:1px solid var(--line);color:var(--mut);border-radius:4px;padding:0 5px;margin:1px;font-size:12px}} .c.ok{{background:#1d3b2a;color:var(--g);border-color:#2d6b48}}
-.w{{color:var(--y);font-size:12px;margin-top:3px}} h2{{font-size:16px;margin:22px 0 8px}} .h0{{color:var(--r);font-weight:700}} .h1{{color:var(--y);font-weight:700}} .h2{{color:var(--g);font-weight:700}}
+.w{{color:var(--y);font-size:12px;margin-top:3px}} h2{{font-size:16px;margin:22px 0 8px}} .h0{{color:var(--r);font-weight:700}} .h1{{color:var(--y);font-weight:700}} .h2{{color:var(--y);font-weight:700}}
 .hot td,.hot th{{text-align:left}} .st{{font-weight:700;font-size:12px;padding:2px 7px;border-radius:6px}} .st.ok{{background:#1d3b2a;color:var(--g)}} .st.no{{background:#262c33;color:var(--mut)}}
 .tk{{margin-top:6px}} .tk summary{{cursor:pointer;color:#7fb3ff}} .tk pre{{white-space:pre-wrap;background:#0b1015;border:1px solid var(--line);border-radius:6px;padding:8px;font:13px/1.6 system-ui,Segoe UI,Roboto,sans-serif;margin:6px 0}}
 .w.b{{color:#ff9b9b}} .cp{{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer}} .note{{color:var(--mut)}} .disc{{margin-top:22px;padding:12px;border:1px solid #6b2d2d;background:#2a1515;border-radius:8px;color:#ffb3b3;font-weight:600}}

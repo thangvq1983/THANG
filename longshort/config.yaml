@@ -79,6 +79,8 @@ coin_nong:
   dau_hieu_toi_thieu: 3                     # cần >= 3 dấu hiệu và BẮT BUỘC có "gãy cấu trúc"
   cao_trao_so_nen: 6                        # nến cao trào trong 6 nến H1 gần nhất
   funding_phan_vi: 95
+  funding_chan_pct: 0.05                    # funding >= 0.05%/8h -> chặn short coin nóng (kiểm chứng coin_nong/)
+  volume_chan_usdt: 20000000                # volume 24h < 20 triệu USDT -> chặn short coin nóng
 
 # ---------------------------------------------------------------- bộ quyết định
 quyet_dinh:

@@ -249,6 +249,13 @@ public final class Scoring {
         if (!Double.isNaN(f) && f < cfg.hotDangerFunding)
             reasons.add(String.format(java.util.Locale.US, "funding %+.3f%% < %s%% (phe short đang bị ép trả phí rất cao)",
                     f, fmtNum(cfg.hotDangerFunding)));
+        if (!Double.isNaN(f) && f >= cfg.hotHighFunding)
+            reasons.add(String.format(java.util.Locale.US, "funding %+.3f%% ≥ %s%% – lịch sử: short coin nóng funding cao lỗ trung bình (bị ép giá)",
+                    f, fmtNum(cfg.hotHighFunding)));
+        double vol = d(a, "volume24h");
+        if (!Double.isNaN(vol) && vol < cfg.hotMinVolume)
+            reasons.add(String.format(java.util.Locale.US, "volume 24h %.1fM < %sM USDT – thanh khoản mỏng, dễ bị kéo ép short",
+                    vol / 1e6, fmtNum(cfg.hotMinVolume / 1e6)));
         if (!Double.isNaN(oi24) && oi24 >= cfg.hotOiRise && p24 > 0 && (Double.isNaN(oi4) || oi4 > 0))
             reasons.add(String.format(java.util.Locale.US, "OI vẫn tăng mạnh cùng giá (OI 24h %+.1f%%)", oi24));
         boolean broke = b(a, "phaXuong1h") || (b(a, "lh1h") && b(a, "ll1h"));
@@ -259,8 +266,8 @@ public final class Scoring {
             label = "THEO DÕI";
             reasons.add("chưa phá cấu trúc 1h");
         } else if (!Double.isNaN(oi4) && oi4 < 0 && !Double.isNaN(f) && f > 0) {
-            label = "ĐỦ ĐIỀU KIỆN";
-            reasons.add("đã phá cấu trúc 1h, OI giảm, funding dương");
+            label = "CẠN ĐÀ – CHƯA CÓ LỢI THẾ";
+            reasons.add("đã phá cấu trúc 1h, OI giảm, funding dương – nhưng kiểm chứng 4.325 lần tăng nóng: short khi cạn đà vẫn lỗ trung bình sau phí");
         } else {
             label = "THEO DÕI";
             List<String> miss = new ArrayList<String>();

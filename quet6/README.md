@@ -132,7 +132,7 @@ Xem phiếu lệnh ở đâu:
 |---|---|
 | **NGUY HIỂM - KHÔNG SHORT** | funding < −0.3%/8h, **hoặc** OI vẫn tăng mạnh cùng giá (OI 24h ≥ +10% và OI 4h vẫn tăng) |
 | **THEO DÕI** | chưa phá cấu trúc 1h, hoặc đã phá nhưng OI chưa giảm / funding chưa dương |
-| **ĐỦ ĐIỀU KIỆN** | đã phá cấu trúc 1h, OI 4h giảm, funding dương |
+| **CẠN ĐÀ – CHƯA CÓ LỢI THẾ** | đã phá cấu trúc 1h, OI 4h giảm, funding dương – nhưng kiểm chứng 4.325 lần tăng nóng (coin_nong/) cho thấy short lúc này vẫn lỗ trung bình sau phí. Thêm NGUY HIỂM khi funding ≥ 0,05% hoặc volume 24h < 20 triệu USDT |
 
 Ngoài ra, mọi lệnh SHORT được cảnh báo thêm khi **BTC tăng hơn 2% trong 4h**.
 

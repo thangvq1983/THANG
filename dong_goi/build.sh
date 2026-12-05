@@ -4,7 +4,7 @@
 # Cách dùng:  bash dong_goi/build.sh            -> kết quả trong dong_goi/dist/
 set -euo pipefail
 
-VERSION="${VERSION:-1.23.1}"
+VERSION="${VERSION:-1.24.0}"
 PYVER="${PYVER:-3.12.10}"                      # Python cho Windows lấy từ gói NuGet chính thức "python"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/.." && pwd)"
@@ -54,6 +54,10 @@ cp "$SRC"/collector/*.py "$SRC/collector/config.yaml" "$SRC/collector/README.md"
 cp "$SRC"/collector/tests/*.py "$STAGE/app/collector/tests/"
 cp "$SRC/collector/config.yaml" "$STAGE/app/collector/config_mac_dinh.yaml"     # mặc định mới – ghi đè mỗi lần cập nhật
 cp "$SRC/thu_thap_lien_tuc.bat" "$SRC/thu_thap_mot_coin.bat" "$STAGE/app/"
+# phân tích coin tăng nóng (coin_nong) – thống kê 4.325 lần tăng nóng
+mkdir -p "$STAGE/app/coin_nong/tests"
+cp "$SRC"/coin_nong/*.py "$SRC/coin_nong/thong_ke.json" "$SRC/coin_nong/KET_QUA_NGHIEN_CUU.md" "$STAGE/app/coin_nong/"
+cp "$SRC"/coin_nong/tests/*.py "$STAGE/app/coin_nong/tests/"
 # bộ phân tích vàng (vang)
 mkdir -p "$STAGE/app/vang/tests"
 cp "$SRC"/vang/*.py "$SRC/vang/config.yaml" "$SRC/vang/KET_QUA_KIEM_CHUNG.md" "$SRC/vang/ket_qua_kiem_chung.json" "$SRC/vang/ket_qua_chuyen_gia.json" "$STAGE/app/vang/"

@@ -157,8 +157,8 @@ class TestDerivatives(unittest.TestCase):
 class TestPumpShort(unittest.TestCase):
     def hot(self):
         s = snap_base(220)
-        s["k1d"] = [bar(i, 1, 1, 1, 1, v=100, step=86_400_000) for i in range(25)]
-        s["ticker"] = {"pct24": 45.0, "vol24": 100 * 1 * 20}
+        s["k1d"] = [bar(i, 1, 1, 1, 1, v=1e6, step=86_400_000) for i in range(25)]
+        s["ticker"] = {"pct24": 45.0, "vol24": 25e6}
         return s
 
     def test_not_in_list(self):
@@ -170,8 +170,8 @@ class TestPumpShort(unittest.TestCase):
 
     def test_signs_and_activation_needs_break(self):
         s = self.hot()
-        s["funding"] = [(i, 0.001 * i) for i in range(90)]
-        s["funding_now"] = 1.0                                    # funding cực đoan
+        s["funding"] = [(i, 0.0001 * i) for i in range(90)]
+        s["funding_now"] = 0.04                                   # cực đoan với chính coin nhưng < 0,05%
         k = s["k1h"]
         k[-3] = bar(len(k) - 3, 100, 130, 99.5, 100.5, v=10_000, step=3_600_000)   # nến cao trào
         r = pump_short.score(s, CFG)
@@ -179,6 +179,19 @@ class TestPumpShort(unittest.TestCase):
         self.assertFalse(r["chi_tiet"]["kich_hoat"])               # chưa gãy cấu trúc
         for x in pump_short.score(s, CFG)["chi_tiet"]["dau_hieu"]:
             self.assertIn(x, ("cao_trao", "funding"))
+
+    def test_block_high_funding_or_thin_volume(self):
+        s = self.hot()
+        s["funding_now"] = 0.06
+        r = pump_short.score(s, CFG)
+        self.assertEqual(r["diem"], 0)
+        self.assertTrue(r["chi_tiet"].get("chan"))
+        s = self.hot()
+        s["ticker"]["vol24"] = 12e6
+        s["k1d"] = [bar(i, 1, 1, 1, 1, v=1e5, step=86_400_000) for i in range(25)]
+        r = pump_short.score(s, CFG)
+        self.assertTrue(r["chi_tiet"]["trong_danh_sach"])
+        self.assertTrue(r["chi_tiet"].get("chan"))
 
     def test_block_when_oi_and_price_rise(self):
         s = self.hot()

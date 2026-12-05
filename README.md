@@ -38,7 +38,15 @@ Từ bản 1.18, phần mềm **không còn tách thành nhiều mục**. Bấm 
 - **Trung thực:** từng bộ đã được kiểm chứng riêng (6 tiêu chí ≈ hòa vốn; Long/Short +0.25R/lệnh ngoài mẫu, khoảng tin
   cậy còn chạm 0); **kết luận gộp chưa được backtest**. Hãy coi MẠNH/KHÁ là danh sách ưu tiên để tự kiểm tra, không phải lệnh.
 
-### Tóm tắt tính năng (phiên bản 1.23.0)
+### Coin tăng nóng (từ bản 1.24.0 – thư mục `coin_nong/`, trang `/coin-nong`)
+
+Kiểm chứng **4.325 lần tăng nóng** (tăng ≥ 30%/24h) của 650 coin Binance Futures 2024–2026, **gồm cả coin đã hủy niêm yết**, có tính phí, trượt giá và funding thật:
+- Sau khi tăng nóng, khoảng 2/3 số lần giá thấp hơn sau 72h (trung vị −8,8%), **nhưng 42% số lần còn tăng thêm ≥ 20% và 16% còn tăng thêm ≥ 50%** trong 72h.
+- **Không cách short hay long coin nóng nào có lãi ổn định** ở cả hai giai đoạn kiểm chứng – kể cả “short khi cạn đà” mà phần mềm dùng trước đây. Vì thế phần mềm bỏ nhãn “ĐỦ ĐIỀU KIỆN” cho coin nóng.
+- Hai luật **KHÔNG SHORT** đứng vững: funding ≥ 0,05%/kỳ, volume 24h < 20 triệu USDT.
+- Trang 🔥 Coin tăng nóng cho mỗi coin đang nóng: xác suất lịch sử của nhóm tương tự, xác suất chạm cắt lỗ, khối lượng tối đa theo rủi ro 1% vốn. Chi tiết: `coin_nong/KET_QUA_NGHIEN_CUU.md`.
+
+### Tóm tắt tính năng (phiên bản 1.24.0)
 
 | Nhóm | Nội dung |
 |---|---|

@@ -5,7 +5,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.23.1"
+  !define VERSION "1.24.0"
 !endif
 !define APPNAME "Binance Futures Scanner"
 !define APPKEY  "BinanceScanner"
@@ -113,6 +113,14 @@ Section "Chương trình" SecMain
   SetOutPath "$INSTDIR\app"
   File "${STAGE}\app\thu_thap_lien_tuc.bat"
   File "${STAGE}\app\thu_thap_mot_coin.bat"
+  ; phân tích coin tăng nóng (coin_nong)
+  SetOutPath "$INSTDIR\app\coin_nong"
+  RMDir /r "$INSTDIR\app\coin_nong\__pycache__"
+  File "${STAGE}\app\coin_nong\*.py"
+  File "${STAGE}\app\coin_nong\thong_ke.json"
+  File "${STAGE}\app\coin_nong\KET_QUA_NGHIEN_CUU.md"
+  SetOutPath "$INSTDIR\app\coin_nong\tests"
+  File "${STAGE}\app\coin_nong\tests\*.py"
   ; bộ phân tích vàng (vang) – giữ nguyên vang\config.yaml bạn đã sửa khi cập nhật
   SetOutPath "$INSTDIR\app\vang"
   RMDir /r "$INSTDIR\app\vang\__pycache__"

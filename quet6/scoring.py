@@ -164,7 +164,8 @@ def analyze(sym, k, oi_hist, funding_rate, interval_h, ticker, cfg, extra=None):
 
 
 def hot_short(a, cfg, btc_4h=None):
-    """Nhãn cho việc SHORT coin tăng nóng (> tang_24h_pct %/24h). Trả về None nếu coin không tăng nóng."""
+    """Nhãn cho việc SHORT coin tăng nóng (> tang_24h_pct %/24h). Trả về None nếu coin không tăng nóng.
+    Không có nhãn "đủ điều kiện": kiểm chứng (coin_nong/) cho thấy không cách short coin nóng nào có lãi ổn định sau phí."""
     h = cfg["coin_tang_nong"]
     if a["pct24"] is None or a["pct24"] <= h["tang_24h_pct"]:
         return None
@@ -172,6 +173,12 @@ def hot_short(a, cfg, btc_4h=None):
     f, oi24, oi4 = a.get("funding"), a.get("oi24"), a.get("oi4")
     if f is not None and f < h["funding_nguy_hiem_pct"]:
         reasons.append(f"funding {f:+.3f}% < {h['funding_nguy_hiem_pct']}% (phe short đang bị ép trả phí rất cao)")
+    fc, vmin = float(h.get("funding_cao_pct", 0.05)), float(h.get("volume_toi_thieu_usdt", 20e6))
+    if f is not None and f >= fc:       # kiểm chứng 4.325 lần tăng nóng: short lỗ trung bình ở cả 2 giai đoạn
+        reasons.append(f"funding {f:+.3f}% ≥ {fc:g}% – lịch sử: short coin nóng funding cao lỗ trung bình (bị ép giá)")
+    vol = a.get("volume24h")
+    if vol is not None and vol < vmin:  # thanh khoản mỏng: short lỗ trung bình ở cả 2 giai đoạn
+        reasons.append(f"volume 24h {vol / 1e6:.1f}M < {vmin / 1e6:g}M USDT – thanh khoản mỏng, dễ bị kéo ép short")
     if oi24 is not None and oi24 >= h["oi_tang_manh_pct"] and a["pct24"] > 0 and (oi4 is None or oi4 > 0):
         reasons.append(f"OI vẫn tăng mạnh cùng giá (OI 24h {oi24:+.1f}%)")
     broke = a["cau_truc_1h"]["pha_xuong"] or (a["cau_truc_1h"]["lh"] and a["cau_truc_1h"]["ll"])
@@ -181,8 +188,9 @@ def hot_short(a, cfg, btc_4h=None):
         label = "THEO DÕI"
         reasons.append("chưa phá cấu trúc 1h")
     elif (oi4 is not None and oi4 < 0) and (f is not None and f > 0):
-        label = "ĐỦ ĐIỀU KIỆN"
-        reasons.append("đã phá cấu trúc 1h, OI giảm, funding dương")
+        label = "CẠN ĐÀ – CHƯA CÓ LỢI THẾ"
+        reasons.append("đã phá cấu trúc 1h, OI giảm, funding dương – nhưng kiểm chứng 4.325 lần tăng nóng: short khi cạn đà "
+                       "vẫn lỗ trung bình sau phí (xem trang Coin tăng nóng)")
     else:
         label = "THEO DÕI"
         miss = []

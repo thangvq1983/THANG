@@ -10,6 +10,8 @@ Module 5 – Coin tăng nóng (chỉ tìm điểm SHORT, điểm từ -100 đế
     - Gãy cấu trúc: nến H1 đóng cửa dưới đáy cao gần nhất
   KÍCH HOẠT khi có ít nhất 3 dấu hiệu và BẮT BUỘC có "Gãy cấu trúc".
   Chặn: không Short khi OI và giá còn cùng tăng đều (đà tăng vẫn có tiền mới đỡ).
+  Chặn (kiểm chứng 4.325 lần tăng nóng 2024–2026, coin_nong/): funding ≥ 0,05%/8h
+  và volume 24h < 20 triệu USDT – short lỗ trung bình ở cả hai giai đoạn kiểm chứng.
 """
 import bisect
 
@@ -47,6 +49,15 @@ def score(snap, cfg):
     det = {"trong_danh_sach": in_list, "rvol_d1": rv_d1, "dau_hieu": [], "kich_hoat": False}
     if not in_list:
         return result(0, [f"Không phải coin tăng nóng ({p24:+.1f}%/24h, RVOL D1 {rv_d1 or 0:.1f})"], det)
+    fnow, fmax, vmin = snap.get("funding_now"), float(P.get("funding_chan_pct", 0.05)), float(P.get("volume_chan_usdt", 20e6))
+    blocks = []
+    if fnow is not None and fnow >= fmax:
+        blocks.append(f"CHẶN: funding {fnow:+.3f}%/8h ≥ {fmax:g}% – lịch sử short coin nóng funding cao lỗ trung bình")
+    if vol24 is not None and vol24 < vmin:
+        blocks.append(f"CHẶN: volume 24h {vol24 / 1e6:.1f}M < {vmin / 1e6:g}M USDT – thanh khoản mỏng, lịch sử short lỗ trung bình")
+    if blocks:
+        det["chan"] = True
+        return result(0, blocks, det)
     signs, why = [], []
     # 1) nến cao trào
     vmax7 = max(c["qv"] for c in k1h[-168:])
