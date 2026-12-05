@@ -1,78 +1,174 @@
 # -*- coding: utf-8 -*-
-"""Màn hình chính kiểu sàn giao dịch: danh sách coin SẮP NÓNG / ĐANG NÓNG / ĐÃ NÓNG + biểu đồ nến + phân tích."""
+"""Giao diện Coin Nóng (một trang, 3 màn hình): Giao dịch · Kiểm chứng · Cài đặt."""
 
 PAGE = r"""<!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coin Nóng – màn hình giao dịch</title>
-<link rel="icon" href="/icon.png">
+<title>Coin Nóng</title>
+<link rel="icon" href="/static/icon.png">
 <script src="/static/lwc.js"></script>
 <style>
-:root{--bg:#0b0e11;--p1:#161a1e;--p2:#1e2329;--p3:#2b3139;--tx:#eaecef;--mu:#848e9c;--up:#0ecb81;--dn:#f6465d;--y:#f0b90b;--ln:#2b3139;--b:#3b82f6}
-:root[data-theme="light"]{--bg:#f5f5f5;--p1:#fff;--p2:#f5f5f5;--p3:#eaecef;--tx:#1e2329;--mu:#707a8a;--up:#03a66d;--dn:#cf304a;--y:#c99400;--ln:#eaecef}
+:root{--bg:#0b0e11;--p1:#14171b;--p2:#1b1f24;--p3:#252a31;--p4:#2f353d;--tx:#eaecef;--mu:#8b94a3;--up:#0ecb81;--dn:#f6465d;--y:#f0b90b;--ln:#262b33;--ac:#3b82f6;--sh:0 1px 2px rgba(0,0,0,.4)}
+:root[data-theme="light"]{--bg:#eef0f3;--p1:#fff;--p2:#f6f7f9;--p3:#eceef1;--p4:#dfe2e7;--tx:#181a20;--mu:#6b7380;--up:#03a66d;--dn:#d9304e;--y:#c99400;--ln:#e3e6ea;--sh:0 1px 3px rgba(20,30,50,.08)}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--tx);font:13px/1.4 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}.num{font-variant-numeric:tabular-nums}
-.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu)}.y{color:var(--y)}
-header{height:48px;display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--p1);border-bottom:1px solid var(--ln)}
-.brand{font-weight:800;font-size:16px;color:var(--y);white-space:nowrap}
-nav{display:flex;gap:14px;overflow-x:auto;flex:1;scrollbar-width:none}nav a{color:var(--mu);white-space:nowrap}nav a:hover{color:var(--y)}
-.st{color:var(--mu);font-size:12px;white-space:nowrap}
-.grid{display:grid;grid-template-columns:310px minmax(0,1fr) 350px;gap:1px;background:var(--ln);height:calc(100vh - 48px)}
-.pane{background:var(--p1);min-height:0;display:flex;flex-direction:column}
-.tabs{display:flex;border-bottom:1px solid var(--ln)}.tabs button{flex:1;background:none;border:0;padding:10px 4px;color:var(--mu);font-weight:600;border-bottom:2px solid transparent}
-.tabs button.on{color:var(--tx);border-bottom-color:var(--y)}.tabs small{display:block;font-weight:400;font-size:11px}
-.srch{margin:8px;padding:7px 10px;border-radius:6px;border:1px solid var(--ln);background:var(--p2);color:var(--tx)}
-.desc{padding:0 10px 8px;color:var(--mu);font-size:11.5px}
-.list{overflow-y:auto;flex:1}.row{display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:7px 10px;cursor:pointer;align-items:center}
-.row:hover{background:var(--p2)}.row.on{background:var(--p3)}.row .s{font-weight:600}.row .m{grid-column:1/4;font-size:11.5px;color:var(--mu)}
-.row .r{text-align:right;min-width:62px}
-.bar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle}
-.chd{display:flex;align-items:center;gap:22px;padding:8px 16px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
-.chd .sym{font-size:18px;font-weight:700}.chd .px{font-size:20px;font-weight:700}.kv{display:flex;flex-direction:column}.kv span:first-child{color:var(--mu);font-size:11px}
-.tfs{display:flex;gap:2px;padding:6px 12px;border-bottom:1px solid var(--ln);align-items:center}.tfs button{background:none;border:0;padding:4px 9px;border-radius:4px;color:var(--mu)}
-.tfs button.on{color:var(--tx);background:var(--p3)}.tfs .lg{margin-left:auto;color:var(--mu);font-size:11.5px}
-#chart{flex:1;min-height:320px;position:relative}
-.side{overflow-y:auto;padding:12px 14px}.side h4{margin:14px 0 8px;font-size:13px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
-.box{background:var(--p2);border-radius:8px;padding:10px 12px;margin-bottom:10px}
-.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px}
-.tag.no{background:color-mix(in srgb,var(--dn) 18%,transparent);color:var(--dn)}.tag.ok{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}
-.tag.w{background:color-mix(in srgb,var(--y) 18%,transparent);color:var(--y)}
-.pr{display:grid;grid-template-columns:1fr 54px;gap:4px 8px;align-items:center;margin:6px 0}.pr .t{font-size:12px}.pr .v{text-align:right;font-weight:700}
-.track{grid-column:1/3;height:6px;background:var(--p3);border-radius:3px;overflow:hidden}.track i{display:block;height:100%}
-.plan{border-left:3px solid var(--up)}.plan.s{border-left-color:var(--dn)}.plan table{width:100%;border-collapse:collapse}.plan td{padding:3px 0}.plan td:last-child{text-align:right}
-.plan .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-.btn{border:1px solid var(--ln);background:var(--p3);border-radius:5px;padding:4px 10px}.btn.on{border-color:var(--y);color:var(--y)}
-ul{margin:4px 0;padding-left:18px}li{margin:2px 0}.warn li{color:var(--y)}.flag li{color:var(--dn);font-weight:600}
+body{background:var(--bg);color:var(--tx);font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow:hidden}
+a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu)}.y{color:var(--y)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--p4);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+/* ---------- thanh trên */
+.top{height:54px;display:flex;align-items:center;gap:18px;padding:0 16px;background:var(--p1);border-bottom:1px solid var(--ln)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;letter-spacing:.2px;white-space:nowrap}
+.brand img{width:26px;height:26px;border-radius:7px}.brand span{color:var(--y)}.brand small{color:var(--mu);font-weight:500;font-size:11px;margin-left:2px}
+.nav{display:flex;gap:4px;background:var(--p2);padding:4px;border-radius:10px}
+.nav button{border:0;background:none;padding:6px 14px;border-radius:7px;color:var(--mu);font-weight:600}
+.nav button.on{background:var(--p4);color:var(--tx);box-shadow:var(--sh)}
+.pills{display:flex;gap:8px;margin-left:auto;align-items:center}
+.pill{display:flex;gap:6px;align-items:center;padding:5px 10px;background:var(--p2);border-radius:999px;font-size:12px;white-space:nowrap}
+.pill b{font-weight:700}.dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px color-mix(in srgb,var(--up) 25%,transparent)}
+.dot.busy{background:var(--y);box-shadow:0 0 0 3px color-mix(in srgb,var(--y) 25%,transparent);animation:p 1s infinite alternate}.dot.err{background:var(--dn)}
+@keyframes p{to{opacity:.35}}
+.ib{position:relative;border:0;background:var(--p2);width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:15px}
+.ib:hover{background:var(--p3)}.ib .cnt{position:absolute;top:-4px;right:-4px;background:var(--dn);color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:0 5px;min-width:16px;text-align:center}
+.drop{position:absolute;right:12px;top:58px;width:380px;max-height:70vh;overflow:auto;background:var(--p1);border:1px solid var(--ln);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:50;display:none}
+.drop.on{display:block}.drop h5{margin:0;padding:12px 14px;border-bottom:1px solid var(--ln);font-size:13px}
+.al{padding:10px 14px;border-bottom:1px solid var(--ln);cursor:pointer}.al:hover{background:var(--p2)}.al b{display:block}.al small{color:var(--mu)}
+/* ---------- bố cục */
+.view{display:none;height:calc(100vh - 54px)}.view.on{display:block}
+.trade{display:grid;grid-template-columns:330px minmax(0,1fr) 390px;gap:8px;padding:8px;height:100%}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:12px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+/* danh sách */
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-bottom:1px solid var(--ln)}
+.tabs button{border:0;background:none;padding:7px 2px;border-radius:8px;color:var(--mu);font-weight:600;font-size:11.5px;line-height:1.2;white-space:nowrap}
+.tabs button:hover{background:var(--p2)}.tabs button.on{background:var(--p3);color:var(--tx)}
+.tabs small{display:block;font-weight:700;font-size:12px;margin-top:2px}.tabs .hot small{color:var(--y)}.tabs .alert small{color:var(--dn)}
+.srch{margin:8px 10px 6px;position:relative}.srch input{width:100%;padding:8px 10px 8px 32px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);outline:none}
+.srch input:focus{border-color:var(--y)}.srch:before{content:"⌕";position:absolute;left:11px;top:5px;color:var(--mu);font-size:17px}
+.desc{padding:0 12px 8px;color:var(--mu);font-size:11.5px}
+.list{overflow-y:auto;flex:1;padding:0 6px 6px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;padding:8px 8px;border-radius:9px;cursor:pointer;align-items:center}
+.row:hover{background:var(--p2)}.row.on{background:var(--p3)}.row .s{font-weight:700}.row .s small{color:var(--mu);font-weight:400}
+.row .m{grid-column:1/4;font-size:11.5px;color:var(--mu)}.row .r{text-align:right}
+.chg{display:inline-block;min-width:66px;text-align:center;padding:2px 6px;border-radius:6px;font-weight:700;font-size:12px}
+.chg.up{background:color-mix(in srgb,var(--up) 15%,transparent)}.chg.dn{background:color-mix(in srgb,var(--dn) 15%,transparent)}
+.empty{padding:26px 14px;text-align:center;color:var(--mu)}
+/* biểu đồ */
+.chd{display:flex;align-items:center;gap:24px;padding:12px 16px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.chd .sym{font-size:19px;font-weight:800}.chd .sym small{color:var(--mu);font-weight:500;font-size:12px;margin-left:4px}.chd .px{font-size:22px;font-weight:800}
+.kv{display:flex;flex-direction:column}.kv span:first-child{color:var(--mu);font-size:11px}.kv span:last-child{font-weight:600}
+.btn{border:1px solid var(--ln);background:var(--p2);border-radius:8px;padding:6px 12px;font-weight:600}.btn:hover{background:var(--p3)}
+.btn.y{background:var(--y);border-color:var(--y);color:#181a20}.btn.y:hover{filter:brightness(1.07)}.btn.d{color:var(--dn)}.btn.on{border-color:var(--y);color:var(--y)}
+.tfs{display:flex;gap:4px;padding:8px 14px;border-bottom:1px solid var(--ln);align-items:center;flex-wrap:wrap}
+.tfs button{border:0;background:none;padding:4px 10px;border-radius:6px;color:var(--mu);font-weight:600}.tfs button.on{color:var(--tx);background:var(--p3)}
+.lg{margin-left:auto;color:var(--mu);font-size:11.5px;display:flex;gap:12px}
+#chart{flex:1;min-height:320px;position:relative}.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu)}
+/* bên phải */
+.side{overflow-y:auto;padding:12px}.side h4{margin:16px 2px 8px;font-size:11.5px;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.side h4:first-child{margin-top:2px}
+.box{background:var(--p2);border-radius:10px;padding:12px;margin-bottom:10px}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.tag{display:inline-block;padding:3px 9px;border-radius:6px;font-weight:700;font-size:12px}
+.tag.no{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}.tag.ok{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}
+.tag.w{background:color-mix(in srgb,var(--y) 16%,transparent);color:var(--y)}.tag.g{background:var(--p3);color:var(--mu)}
+.pr{display:grid;grid-template-columns:1fr 58px;gap:4px 8px;align-items:center;margin:7px 0}.pr .t{font-size:12px}.pr .v{text-align:right;font-weight:700}
+.track{grid-column:1/3;height:6px;background:var(--p4);border-radius:3px;overflow:hidden}.track i{display:block;height:100%;border-radius:3px}
+.plan{border-left:3px solid var(--up)}.plan.s{border-left-color:var(--dn)}
+table.t{width:100%;border-collapse:collapse}table.t td{padding:4px 0;vertical-align:top}table.t td:last-child{text-align:right}
+.sub td{font-size:11px;color:var(--mu);padding:0 0 6px!important}
+ul{margin:6px 0;padding-left:18px}li{margin:3px 0}.warn li{color:var(--y)}.flag li{color:var(--dn);font-weight:600}
 .note{font-size:11.5px;color:var(--mu)}
-.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu)}
-@media (max-width:1100px){.grid{grid-template-columns:270px minmax(0,1fr)}.grid>.side{grid-column:1/3}}
-@media (max-width:760px){.grid{display:block;height:auto}.pane{min-height:auto}.list{max-height:46vh}#chart{height:58vh}header{gap:10px;padding:0 10px}.st{display:none}
- .chd{gap:12px;padding:8px 12px}}
+.disc{font-size:11.5px;color:var(--mu);padding:10px 12px;border:1px dashed var(--ln);border-radius:10px}
+/* trang Kiểm chứng / Cài đặt */
+.page{height:100%;overflow-y:auto;padding:22px}.wrap{max-width:1180px;margin:0 auto}
+.page h2{margin:0 0 4px;font-size:22px}.lead{color:var(--mu);margin:0 0 18px;max-width:860px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}.kcg{grid-template-columns:repeat(auto-fit,minmax(520px,1fr))}
+.pc{background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:18px}.pc h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.pc .lead{margin-bottom:12px;font-size:12.5px}
+.verdict{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;margin-top:12px;font-size:12.5px}
+.verdict.no{background:color-mix(in srgb,var(--dn) 10%,transparent)}.verdict.ok{background:color-mix(in srgb,var(--up) 10%,transparent)}
+.verdict.w{background:color-mix(in srgb,var(--y) 10%,transparent)}
+table.d{width:100%;border-collapse:collapse;font-size:12.5px}table.d th{color:var(--mu);font-weight:600;text-align:right;padding:6px 6px;border-bottom:1px solid var(--ln);font-size:11.5px}
+table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}table.d td:first-child{white-space:normal;min-width:170px}table.d th:first-child,table.d td:first-child{text-align:left}
+.big{font-size:26px;font-weight:800}.stat{display:flex;gap:26px;flex-wrap:wrap;margin:6px 0 4px}.stat div span{display:block;color:var(--mu);font-size:11.5px}
+.f{display:grid;grid-template-columns:150px 1fr;gap:10px 16px;align-items:center}.f label{color:var(--mu)}
+.f input[type=text],.f input[type=number],.f input[type=password]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);outline:none}
+.f input:focus{border-color:var(--y)}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);gap:14px}.sw:last-child{border-bottom:0}
+.sw span small{display:block;color:var(--mu);font-size:11.5px}
+.tg{position:relative;width:42px;height:24px;flex:none}.tg input{opacity:0;width:0;height:0}.tg i{position:absolute;inset:0;background:var(--p4);border-radius:999px;transition:.15s}
+.tg i:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.tg input:checked+i{background:var(--up)}.tg input:checked+i:before{transform:translateX(18px)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.msg{margin-top:10px;font-size:12.5px}
+.toast{position:fixed;right:18px;bottom:18px;max-width:380px;background:var(--p1);border:1px solid var(--ln);border-left:4px solid var(--y);border-radius:10px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:60;display:none;cursor:pointer}
+.toast.on{display:block}.toast b{display:block;margin-bottom:3px}
+@media (max-width:1250px){.trade{grid-template-columns:300px minmax(0,1fr) 340px}.pills .hide2{display:none}}
+@media (max-width:1050px){body{overflow:auto}.view{height:auto}.trade{grid-template-columns:290px minmax(0,1fr);height:auto}.trade>.card:nth-child(1),.trade>.card:nth-child(2){height:calc(100vh - 70px)}
+ .trade>.side-card{grid-column:1/3}.pills .hide1{display:none}}
+@media (max-width:720px){.trade{display:block}.trade>.card{margin-bottom:8px;height:auto!important}.list{max-height:50vh}#chart{height:56vh}.top{gap:8px;padding:0 8px}.brand small,.pills{display:none}.f{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="brand">⚡ Coin Nóng</div>
-<nav><a href="/tong-hop">Tổng hợp cũ</a><a href="/coin-nong">Thống kê coin nóng</a><a href="/vang">Vàng & coin lớn</a><a href="/long-short">Long/Short</a><a href="/6-tieu-chi">6 tiêu chí</a><a href="/cau-hinh">Cấu hình</a><a href="#" id="theme">Sáng/Tối</a></nav>
-<div class="st" id="st">Đang tải…</div></header>
-<div class="grid">
- <section class="pane">
+<div class="top">
+ <div class="brand"><img src="/static/icon.png" alt=""><div>Coin <span>Nóng</span><small id="ver"></small></div></div>
+ <div class="nav" id="nav"><button data-v="trade" class="on">Giao dịch</button><button data-v="kc">Kiểm chứng</button><button data-v="cd">Cài đặt</button></div>
+ <div class="pills">
+  <div class="pill hide1" title="Bitcoin 24h">BTC <b id="btc" class="num">–</b></div>
+  <div class="pill hide2" title="Số coin đang theo dõi"><span class="mu">Theo dõi</span> <b id="nsym">–</b></div>
+  <div class="pill" title="Trạng thái cập nhật"><span class="dot" id="dot"></span><span id="st" class="mu">Đang khởi động…</span></div>
+  <button class="ib" id="bell" title="Thông báo gần đây">🔔<span class="cnt" id="bc" style="display:none">0</span></button>
+  <button class="ib" id="theme" title="Sáng / Tối">🌓</button>
+ </div>
+</div>
+<div class="drop" id="drop"><h5>Thông báo gần đây</h5><div id="alist"></div></div>
+
+<!-- ================= GIAO DỊCH ================= -->
+<div class="view on" id="v-trade"><div class="trade">
+ <section class="card">
   <div class="tabs" id="tabs">
    <button data-t="sap_nong">Sắp nóng<small id="n_sap_nong">–</small></button>
-   <button data-t="dang_nong">Đang nóng<small id="n_dang_nong">–</small></button>
+   <button data-t="dang_nong" class="hot">Đang nóng<small id="n_dang_nong">–</small></button>
    <button data-t="da_nong">Đã nóng<small id="n_da_nong">–</small></button>
-   <button data-t="tin">Tin sàn<small id="n_tin">–</small></button>
+   <button data-t="tin" class="alert">Tin sàn<small id="n_tin">–</small></button>
    <button data-t="tat_ca">Tất cả<small id="n_tat_ca">–</small></button></div>
-  <input class="srch" id="q" placeholder="Tìm coin (vd: BTC)">
+  <div class="srch"><input id="q" placeholder="Tìm coin, ví dụ BTC" autocomplete="off"></div>
   <div class="desc" id="desc"></div>
   <div class="list" id="list"></div>
  </section>
- <section class="pane">
+ <section class="card">
   <div class="chd" id="chd"><span class="sym">–</span></div>
   <div class="tfs" id="tfs"><button data-f="5m">5m</button><button data-f="15m">15m</button><button data-f="1h">1h</button><button data-f="4h">4h</button><button data-f="1d">1D</button>
-   <span class="lg"><span class="y">━ EMA20</span> &nbsp;<span style="color:#7b61ff">━ EMA50</span> &nbsp;<span style="color:#00b4d8">━ OI (USDT, 30 ngày)</span> &nbsp;┅ cắt lỗ / chốt lời</span></div>
+   <span class="lg"><span class="y">━ EMA20</span><span style="color:#7b61ff">━ EMA50</span><span style="color:#00b4d8">━ OI</span><span>┅ cắt lỗ / chốt lời</span></span></div>
   <div id="chart"><div class="load" id="cload">Chọn một coin</div></div>
  </section>
- <section class="pane side" id="side"><div class="note">Đang tải dữ liệu…</div></section>
-</div>
+ <section class="card side-card"><div class="side" id="side"><div class="empty">Đang tải dữ liệu…</div></div></section>
+</div></div>
+
+<!-- ================= KIỂM CHỨNG ================= -->
+<div class="view" id="v-kc"><div class="page"><div class="wrap" id="kc"><div class="empty">Đang tải…</div></div></div></div>
+
+<!-- ================= CÀI ĐẶT ================= -->
+<div class="view" id="v-cd"><div class="page"><div class="wrap">
+ <h2>Cài đặt</h2><p class="lead">Phần mềm chỉ đọc dữ liệu công khai của Binance – không cần API key, không đặt lệnh. Thông tin Telegram / Google Calendar lưu trong file .env trên máy bạn.</p>
+ <div class="grid2">
+  <div class="pc"><h3>💰 Vốn & rủi ro</h3><p class="lead">Dùng để tính giá trị lệnh: chạm cắt lỗ thì mất đúng % rủi ro (đã gồm phí).</p>
+   <div class="f"><label for="von">Vốn (USDT)</label><input type="number" id="von" min="10" step="10">
+   <label for="rr">Rủi ro mỗi lệnh (% vốn)</label><input type="number" id="rr" min="0.1" max="5" step="0.1">
+   <label for="cn">Cập nhật mỗi (phút)</label><input type="number" id="cn" min="1" max="30" step="1"></div></div>
+  <div class="pc"><h3>🔔 Thông báo</h3><p class="lead">Báo khi có coin vừa tăng nóng và khi có tin hủy niêm yết spot.</p>
+   <div id="tbsw"></div></div>
+  <div class="pc"><h3>✈️ Telegram</h3><p class="lead">Tạo bot với @BotFather để lấy token, nhắn 1 tin cho bot, lấy chat ID bằng @userinfobot. Để trống = giữ nguyên.</p>
+   <div class="f"><label for="tgt">Bot token</label><input type="password" id="tgt" autocomplete="off">
+   <label for="tgc">Chat ID</label><input type="text" id="tgc" autocomplete="off"></div></div>
+  <div class="pc"><h3>📅 Google Calendar</h3><p class="lead">Địa chỉ Web app của Apps Script (https://script.google.com/macros/s/…) và mã bí mật. Để trống = giữ nguyên.</p>
+   <div class="f"><label for="gu">Địa chỉ Apps Script</label><input type="password" id="gu" autocomplete="off">
+   <label for="gt">Mã bí mật</label><input type="password" id="gt" autocomplete="off"></div></div>
+  <div class="pc"><h3>🖥️ Windows</h3>
+   <div class="sw"><span>Khởi động cùng Windows<small>Chạy nền khi đăng nhập để không bỏ lỡ thông báo</small></span><label class="tg"><input type="checkbox" id="kd"><i></i></label></div>
+   <div class="sw"><span>Thoát hẳn phần mềm<small>Đóng cửa sổ thì phần mềm vẫn chạy nền để báo tin</small></span><button class="btn d" id="quit">Thoát</button></div>
+   <div class="note" id="info" style="margin-top:8px"></div></div>
+ </div>
+ <div class="acts"><button class="btn y" id="save">Lưu cài đặt</button><button class="btn" id="test">Gửi thử thông báo</button></div>
+ <div class="msg" id="cmsg"></div>
+</div></div></div>
+<div class="toast" id="toast"></div>
+
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -82,156 +178,216 @@ const fx=v=>{if(v==null||isNaN(v))return'–';const a=Math.abs(v);return(+v).toL
 const big=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':(+v||0).toFixed(0);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const U=new URLSearchParams(location.search);
-let D=null,TAB=ls.get('tab')||'sap_nong',SYM=U.get('s')||ls.get('sym')||'',TF=U.get('tf')||ls.get('tf')||'1h',CT=null,lines=[],SHOW={LONG:false,SHORT:true};
-const DESC={sap_nong:'Coin đi ngang hoặc tăng nhẹ (24h từ −10% đến +30%), xếp theo điểm “sắp biến động mạnh”. Kiểm chứng: báo trước biến động chứ KHÔNG báo hướng (đã thử 28 chỉ báo kể cả OI, long/short, funding – đoán hướng ~50%) – dòng dưới là xác suất tăng ≥30% / giảm ≥20% trong 24h.',
+let D=null,TAB=ls.get('tab')||'dang_nong',SYM=U.get('s')||ls.get('sym')||'',TF=ls.get('tf')||'1h',CT=null,lines=[],SHOW={LONG:false,SHORT:true},S=null,VIEW='trade';
+const DESC={sap_nong:'Coin đi ngang hoặc tăng nhẹ (24h từ −10% đến +30%) có điểm “sắp biến động mạnh” cao. Báo trước BIẾN ĐỘNG, không báo hướng.',
  dang_nong:'Tăng ≥30% so với 24h trước (nến 1h đã đóng), giá còn gần đỉnh. Xác suất từ 4.325 lần tăng nóng thật.',
- da_nong:'Đã tăng nóng trong 72 giờ qua và giá đã rời đỉnh – theo dõi pha giảm. “Gãy cấu trúc” = nến 1h đóng dưới đáy nến đỉnh.',tat_ca:'Mọi cặp USDT, xếp theo khối lượng 24h.',
- tin:'Tin niêm yết / hủy niêm yết của Binance trong 3 ngày qua (cập nhật mỗi phút), chỉ coin có hợp đồng vĩnh cửu. Tin HỦY NIÊM YẾT SPOT là kịch bản duy nhất có lợi thế qua kiểm chứng: SHORT vào 30–120 phút sau tin, giữ 8 giờ, cắt lỗ +15%.'};
+ da_nong:'Đã tăng nóng trong 72 giờ qua và giá đã rời đỉnh. “Gãy cấu trúc” = nến 1h đóng dưới đáy nến đỉnh.',
+ tin:'Tin niêm yết / hủy niêm yết của Binance (3 ngày qua). Tin HỦY NIÊM YẾT SPOT là kịch bản duy nhất có lợi thế qua kiểm chứng: SHORT vào 30–120 phút sau tin, giữ 8 giờ, cắt lỗ +15%.',
+ tat_ca:'Mọi cặp USDT vĩnh cửu, xếp theo khối lượng 24h.'};
 const TT={'CÓ THỂ SHORT':'dn','CHỜ':'y','HẾT CỬA SỔ':'mu','CHỈ ĐỂ BIẾT':'mu'};
 const ago=m=>m<60?m+' phút trước':m<1440?Math.floor(m/60)+' giờ '+(m%60)+' phút trước':Math.floor(m/1440)+' ngày trước';
 const hm=ms=>new Date(ms).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
-function tinRows(){return ((D&&D.tin&&D.tin.su_kien)||[]).map(e=>{const r=rowOf(e.sym)||{};return Object.assign({},r,e,{gia:r.gia??e.gia,pct24:r.pct24??0});});}
+async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:undefined);return r.json();}
+
+// ---------------------------------------------------------------- điều hướng, giao diện sáng/tối
 function th(){const t=ls.get('theme');if(t)document.documentElement.dataset.theme=t;}th();
-$('#theme').onclick=e=>{e.preventDefault();const cur=document.documentElement.dataset.theme||'dark';
- const n=cur==='light'?'dark':'light';document.documentElement.dataset.theme=n;ls.set('theme',n);if(CT){CT.remove();CT=null;loadChart(true);}};
+$('#theme').onclick=()=>{const n=(document.documentElement.dataset.theme||'dark')==='light'?'dark':'light';document.documentElement.dataset.theme=n;ls.set('theme',n);if(CT){CT.remove();CT=null;loadChart(true);}};
+function go(v){VIEW=v;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ if(v==='kc')loadKC();if(v==='cd')loadCD();if(v==='trade'&&CT)setTimeout(()=>CT.timeScale().scrollToRealTime(),50);}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);};
+$('#bell').onclick=e=>{e.stopPropagation();$('#drop').classList.toggle('on');ls.set('seen',String(Date.now()));$('#bc').style.display='none';};
+document.onclick=e=>{if(!e.target.closest('#drop'))$('#drop').classList.remove('on');};
+
+// ---------------------------------------------------------------- danh sách
+function tinRows(){return ((D&&D.tin&&D.tin.su_kien)||[]).map(e=>{const r=rowOf(e.sym)||{};return Object.assign({},r,e,{gia:r.gia??e.gia,pct24:r.pct24??0});});}
 function oiTxt(o){if(!o)return'';const tk=o.taker1;return `<br>OI 24h <b class="${o.oi24>=0?'up':'dn'}">${SP(o.oi24,0)}</b>`+
  (tk!=null?` · mua/bán CĐ <b class="${tk>=1.05?'up':tk<=0.95?'dn':''}">${tk.toFixed(2)}</b>`:'')+(o.glob!=null?` · TK long/short ${o.glob.toFixed(2)}`:'');}
 function metric(t,r){
  if(t==='tin')return `<span class="${TT[r.trang_thai]||'mu'}"><b>${esc(r.trang_thai)}</b></span> · ${esc(r.ten_loai)} · ${ago(r.phut)}`;
- if(t==='sap_nong'){const x=r.xs||{};const w1=Math.min(100,x.tang30*400),w2=Math.min(100,x.giam20*300);
-  return `<span class="up">↑30% ${P(x.tang30)}</span> · <span class="dn">↓20% ${P(x.giam20)}</span> · nhóm top ${(100-(x.phan_vi||[0])[0]*100).toFixed(1)}%`;}
+ if(t==='sap_nong'){const x=r.xs||{};return `<span class="up">↑30%: ${P(x.tang30)}</span> · <span class="dn">↓20%: ${P(x.giam20)}</span> · top ${(100-(x.phan_vi||[0])[0]*100).toFixed(1)}%`;}
  if(t==='dang_nong')return `<span class="${/KHÔNG/.test(r.ket_luan)?'dn':'y'}">${esc(r.ket_luan)}</span> · còn tăng ≥50%: ${P((r.lich_su||{}).tang_them_50,0)}${oiTxt(r.oi)}`;
  if(t==='da_nong')return `${r.gio_tu_su_kien}h trước tăng ${SP(r.tang_luc_nong,0)} · cách đỉnh ${SP(r.cach_dinh,0)}${r.gay_cau_truc?' · <span class="dn">gãy cấu trúc</span>':''}${oiTxt(r.oi)}`;
- return `Vol ${big(r.vol24)} · funding ${(r.funding*100).toFixed(4)}%`;}
+ return `KL ${big(r.vol24)} · funding ${(r.funding*100).toFixed(4)}%`;}
 function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
  for(const t of ['sap_nong','dang_nong','da_nong','tat_ca'])$('#n_'+t).textContent=(D[t]||[]).length;
- const TR=tinRows(),nsh=TR.filter(e=>e.trang_thai==='CÓ THỂ SHORT'||e.trang_thai==='CHỜ').length;$('#n_tin').innerHTML=nsh?`<b class="dn">${nsh} cơ hội</b>`:TR.length;
+ const TR=tinRows(),nsh=TR.filter(e=>e.trang_thai==='CÓ THỂ SHORT'||e.trang_thai==='CHỜ').length;$('#n_tin').textContent=nsh?nsh+' cơ hội':TR.length;
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));$('#desc').textContent=DESC[TAB];
  let rs=(TAB==='tin'?TR:(D[TAB]||[])).filter(r=>!q||r.sym.includes(q));if(q&&!rs.length)rs=(D.tat_ca||[]).filter(r=>r.sym.includes(q));
- $('#list').innerHTML=rs.length?rs.slice(0,300).map(r=>`<div class="row ${r.sym===SYM?'on':''}" data-s="${r.sym}"><span class="s">${esc(r.sym.replace(/USDT$/,''))}<span class="mu">/USDT</span></span>
-  <span class="r num">${fx(r.gia)}</span><span class="r num ${r.pct24>=0?'up':'dn'}">${r.pct24>=0?'+':''}${(+r.pct24).toFixed(2)}%</span><span class="m">${metric(TAB,r)}</span></div>`).join('')
-  :`<div class="desc" style="padding:16px 10px">${TAB==='tin'?esc((D.tin&&D.tin.msg)||'')+' – chưa có tin niêm yết/hủy niêm yết nào trong 3 ngày qua với coin có hợp đồng vĩnh cửu.':D.chua_co?'Đang tải dữ liệu lần đầu (khoảng 2–3 phút)…':'Hiện không có coin nào trong danh sách này.'}</div>`;}
+ $('#list').innerHTML=rs.length?rs.slice(0,300).map(r=>`<div class="row ${r.sym===SYM?'on':''}" data-s="${r.sym}"><span class="s">${esc(r.sym.replace(/USDT$/,''))}<small>/USDT</small></span>
+  <span class="r num">${fx(r.gia)}</span><span class="r"><span class="chg num ${r.pct24>=0?'up':'dn'}">${r.pct24>=0?'+':''}${(+r.pct24).toFixed(2)}%</span></span><span class="m">${metric(TAB,r)}</span></div>`).join('')
+  :`<div class="empty">${TAB==='tin'?'Chưa có tin niêm yết / hủy niêm yết nào trong 3 ngày qua với coin có hợp đồng vĩnh cửu.<br><small>'+esc((D.tin&&D.tin.msg)||'')+'</small>':D.chua_co?'⏳ Đang tải dữ liệu lần đầu (khoảng 2–3 phút)…':'Hiện không có coin nào trong danh sách này.'}</div>`;}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;ls.set('tab',TAB);renderList();};
 $('#q').oninput=renderList;
 $('#list').onclick=e=>{const r=e.target.closest('.row');if(r)pick(r.dataset.s);};
-async function loadData(){try{D=await(await fetch('/api/san')).json();}catch(e){$('#st').textContent='Mất kết nối phần mềm';return;}
- $('#st').textContent=D.message||'';renderList();
- if(!SYM){const f=(D.dang_nong[0]||D.sap_nong[0]||D.tat_ca[0]||{}).sym||'BTCUSDT';pick(f);}else if(!CT&&D.tat_ca&&D.tat_ca.length)pick(SYM);
- if(SYM)header();}
 function rowOf(s){if(!D)return null;for(const t of ['dang_nong','da_nong','sap_nong','tat_ca']){const r=(D[t]||[]).find(x=>x.sym===s);if(r)return r;}return null;}
+
+// ---------------------------------------------------------------- dữ liệu chung + thông báo
+let lastAlert=+(ls.get('seen')||0),toastT=null;
+function alerts(){const A=(D.canh_bao||[]).slice().reverse();const seen=+(ls.get('seen')||0),n=A.filter(a=>a.ts>seen).length;
+ $('#bc').textContent=n;$('#bc').style.display=n?'block':'none';
+ $('#alist').innerHTML=A.length?A.map(a=>`<div class="al" data-s="${esc(a.sym)}"><b>${esc(a.tieu_de)}</b><small>${new Date(a.ts).toLocaleString('vi-VN')} · ${esc((a.dong||[])[0]||'')}</small></div>`).join(''):'<div class="empty">Chưa có thông báo.</div>';
+ const nw=A.find(a=>a.ts>lastAlert);if(nw){lastAlert=nw.ts;const t=$('#toast');t.innerHTML=`<b>${esc(nw.tieu_de)}</b><span class="note">${esc((nw.dong||[]).slice(0,2).join(' · '))}</span>`;t.dataset.s=nw.sym;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),12000);}}
+$('#alist').onclick=e=>{const a=e.target.closest('.al');if(a&&a.dataset.s){go('trade');pick(a.dataset.s);$('#drop').classList.remove('on');}};
+$('#toast').onclick=()=>{const s=$('#toast').dataset.s;$('#toast').classList.remove('on');if(s){go('trade');pick(s);}};
+async function loadData(){try{D=await api('/api/san');}catch(e){$('#st').textContent='Mất kết nối phần mềm';$('#dot').className='dot err';return;}
+ $('#ver').textContent=' '+(D.phien_ban||'');$('#st').textContent=D.loi?'Lỗi – đang thử lại':(D.message||'');$('#dot').className='dot'+(D.loi?' err':D.busy?' busy':'');
+ $('#btc').textContent=D.btc24!=null?SP(D.btc24,2):'–';$('#btc').className='num '+(D.btc24>=0?'up':'dn');$('#nsym').textContent=D.so_coin||'–';
+ renderList();alerts();
+ if(!SYM){const f=((D.dang_nong||[])[0]||(D.sap_nong||[])[0]||(D.tat_ca||[])[0]||{}).sym;if(f)pick(f);}else if(!CT&&D.tat_ca&&D.tat_ca.length)pick(SYM);
+ if(SYM)header();}
 function header(){const r=rowOf(SYM)||{};const c=r.pct24>=0?'up':'dn';
- $('#chd').innerHTML=`<span class="sym">${esc(SYM.replace(/USDT$/,''))}<span class="mu">/USDT Vĩnh cửu</span></span><span class="px num ${c}" id="px">${fx(r.gia)}</span>
+ $('#chd').innerHTML=`<span class="sym">${esc(SYM.replace(/USDT$/,''))}<small>/USDT vĩnh cửu</small></span><span class="px num ${c}" id="px">${fx(r.gia)}</span>
  <div class="kv"><span>Thay đổi 24h</span><span class="num ${c}">${r.pct24>=0?'+':''}${(+r.pct24||0).toFixed(2)}%</span></div>
  <div class="kv"><span>KL 24h (USDT)</span><span class="num">${big(r.vol24)}</span></div>
  <div class="kv"><span>Funding</span><span class="num ${r.funding>=0.0005?'dn':''}">${((r.funding||0)*100).toFixed(4)}%</span></div>
- <a class="btn" style="margin-left:auto" target="_blank" rel="noopener" href="https://www.binance.com/vi/futures/${encodeURIComponent(SYM)}">Mở trên sàn ↗</a>`;}
-function pick(s){SYM=s;ls.set('sym',s);history.replaceState(null,'','?s='+s+'&tf='+TF);renderList();header();loadChart(true);loadSide();}
-$('#tfs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TF=b.dataset.f;ls.set('tf',TF);history.replaceState(null,'','?s='+SYM+'&tf='+TF);loadChart(true);};
+ <a class="btn" style="margin-left:auto" target="_blank" rel="noopener" href="https://www.binance.com/vi/futures/${encodeURIComponent(SYM)}">Mở trên Binance ↗</a>`;}
+function pick(s){SYM=s;ls.set('sym',s);history.replaceState(null,'','?s='+s);renderList();header();loadChart(true);loadSide();}
+$('#tfs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TF=b.dataset.f;ls.set('tf',TF);loadChart(true);};
+
 // ---------------------------------------------------------------- biểu đồ nến
-let cs,vs,e20,e50,lastT=0;const TZ=-new Date().getTimezoneOffset()*60;
+let cs,vs,e20,e50,ois=null;const TZ=-new Date().getTimezoneOffset()*60;
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
 function mk(){const el=$('#chart');CT=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:css('--p1')},textColor:css('--mu'),fontSize:11},
- grid:{vertLines:{color:css('--p2')},horzLines:{color:css('--p2')}},rightPriceScale:{borderColor:css('--ln')},timeScale:{borderColor:css('--ln'),timeVisible:true,secondsVisible:false},
- crosshair:{mode:0}});
- cs=CT.addCandlestickSeries({upColor:css('--up'),downColor:css('--dn'),borderVisible:false,wickUpColor:css('--up'),wickDownColor:css('--dn'),priceFormat:{type:'price',precision:6,minMove:0.000001}});
+ grid:{vertLines:{color:css('--ln')},horzLines:{color:css('--ln')}},rightPriceScale:{borderColor:css('--ln')},timeScale:{borderColor:css('--ln'),timeVisible:true,secondsVisible:false},
+ crosshair:{mode:0},localization:{locale:'vi-VN'}});
+ cs=CT.addCandlestickSeries({upColor:css('--up'),downColor:css('--dn'),borderUpColor:css('--up'),borderDownColor:css('--dn'),wickUpColor:css('--up'),wickDownColor:css('--dn')});
  vs=CT.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'}});CT.priceScale('vol').applyOptions({scaleMargins:{top:0.82,bottom:0}});
  e20=CT.addLineSeries({color:css('--y'),lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
  e50=CT.addLineSeries({color:'#7b61ff',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
  ois=CT.addLineSeries({color:'#00b4d8',lineWidth:2,priceScaleId:'oi',priceLineVisible:false,lastValueVisible:true,title:'OI',priceFormat:{type:'volume'}});
  CT.priceScale('oi').applyOptions({scaleMargins:{top:0.62,bottom:0.2},visible:false});}
-let ois=null;
-async function loadOI(){if(!SYM||!ois)return;const s=SYM,tf=TF;let d;try{d=await(await fetch(`/api/oi?s=${s}&tf=${tf}&limit=500`)).json();}catch(e){return;}
- if(s!==SYM||tf!==TF)return;ois.setData(Array.isArray(d)?d.filter(x=>x[1]!=null).map(x=>({time:x[0]/1000+TZ,value:x[1]})):[]);}
 function emaS(d,n){const k=2/(n+1);let e=null;return d.map(x=>{e=e==null?x.close:e+k*(x.close-e);return{time:x.time,value:e};});}
 function prec(p){const a=Math.abs(p);const d=a>=1000?1:a>=1?(a>=100?2:4):a>=0.01?5:a>=0.0001?7:8;return{type:'price',precision:d,minMove:Math.pow(10,-d)};}
-async function loadChart(full){if(!SYM)return;$('#cload')&&($('#cload').textContent='Đang tải biểu đồ…');
- let k;try{k=await(await fetch(`/api/nen?s=${SYM}&tf=${TF}&limit=${full?600:3}`)).json();}catch(e){return;}
- if(!Array.isArray(k)||!k.length){if($('#cload'))$('#cload').textContent=(k&&k.error)||'Không có dữ liệu';return;}
+const volC=x=>({time:x.time,value:x.v,color:x.close>=x.open?'rgba(14,203,129,.35)':'rgba(246,70,93,.35)'});
+async function loadOI(){if(!SYM||!ois)return;const s=SYM,tf=TF;let d;try{d=await api(`/api/oi?s=${s}&tf=${tf}&limit=500`);}catch(e){return;}
+ if(s!==SYM||tf!==TF)return;ois.setData(Array.isArray(d)?d.filter(x=>x[1]!=null).map(x=>({time:x[0]/1000+TZ,value:x[1]})):[]);}
+async function loadChart(full){if(!SYM)return;if($('#cload'))$('#cload').textContent='Đang tải biểu đồ…';
+ let k;try{k=await api(`/api/nen?s=${SYM}&tf=${TF}&limit=${full?600:3}`);}catch(e){return;}
  $$('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.f===TF));
+ if(!Array.isArray(k)||!k.length){if($('#cload'))$('#cload').textContent=(k&&k.error)||'Không có dữ liệu';return;}
  const d=k.map(x=>({time:x[0]/1000+TZ,open:x[1],high:x[2],low:x[3],close:x[4],v:x[5]}));
  if(full){if(!CT)mk();$('#cload')&&$('#cload').remove();cs.applyOptions({priceFormat:prec(d[d.length-1].close)});
-  cs.setData(d);vs.setData(d.map(x=>({time:x.time,value:x.v,color:x.close>=x.open?'rgba(14,203,129,.35)':'rgba(246,70,93,.35)'})));
-  e20.setData(emaS(d,20));e50.setData(emaS(d,50));ois.setData([]);loadOI();CT.timeScale().scrollToRealTime();window._D=d;}
- else if(window._D){for(const x of d){const L=window._D;if(x.time>=L[L.length-1].time){if(x.time===L[L.length-1].time)L[L.length-1]=x;else L.push(x);
-  cs.update(x);vs.update({time:x.time,value:x.v,color:x.close>=x.open?'rgba(14,203,129,.35)':'rgba(246,70,93,.35)'});}}
+  cs.setData(d);vs.setData(d.map(volC));e20.setData(emaS(d,20));e50.setData(emaS(d,50));ois.setData([]);loadOI();CT.timeScale().scrollToRealTime();window._D=d;}
+ else if(window._D){for(const x of d){const L=window._D;if(x.time>=L[L.length-1].time){if(x.time===L[L.length-1].time)L[L.length-1]=x;else L.push(x);cs.update(x);vs.update(volC(x));}}
   e20.setData(emaS(window._D,20));e50.setData(emaS(window._D,50));}
  const last=d[d.length-1].close;const px=$('#px');if(px)px.textContent=fx(last);document.title=fx(last)+' '+SYM.replace(/USDT$/,'')+' – Coin Nóng';drawLines();}
 function drawLines(){if(!cs||!S)return;lines.forEach(l=>cs.removePriceLine(l));lines=[];const kh=S.ke_hoach||{};
  const add=(p,c,t,st=2)=>lines.push(cs.createPriceLine({price:p,color:c,lineWidth:1,lineStyle:st,axisLabelVisible:true,title:t}));
  if(S.dinh24)add(S.dinh24,css('--mu'),'Đỉnh 24h',1);
- const tp=tinRows().find(e=>e.sym===SYM&&e.ke_hoach);if(tp){add(tp.ke_hoach.sl,css('--dn'),'Tin: SL short',0);}
+ const tp=tinRows().find(e=>e.sym===SYM&&e.ke_hoach);if(tp)add(tp.ke_hoach.sl,css('--dn'),'Tin: SL short',0);
  for(const side of ['LONG','SHORT'])if(SHOW[side]&&kh[side]){const p=kh[side];add(p.sl,css('--dn'),side+' SL');if(p.tp2)add(p.tp2,css('--up'),side+' TP 2R');}}
+
 // ---------------------------------------------------------------- phân tích bên phải
-let S=null;
 function prob(t,v,base,col){return `<div class="pr"><span class="t">${t}${base!=null?` <span class="mu">(bình thường ${P(base)})</span>`:''}</span><span class="v ${col}">${P(v)}</span>
  <div class="track"><i style="width:${Math.min(100,(v||0)*100)}%;background:var(--${col})"></i></div></div>`;}
-function lists(c,w){return (c&&c.length?`<ul class="flag">${c.map(x=>`<li>⛔ ${esc(x)}</li>`).join('')}</ul>`:'')+(w&&w.length?`<ul class="warn">${w.map(x=>`<li>⚠ ${esc(x)}</li>`).join('')}</ul>`:'');}
-function infoBox(i){if(!i)return `<div class="box"><span class="tag w">KHÔNG TRONG DANH SÁCH</span><div class="note" style="margin-top:6px">Coin này hiện không sắp/đang/đã tăng nóng (hoặc chưa đủ 30 ngày dữ liệu để chấm điểm).</div></div>`;
+function lists(c,w){return (c&&c.length?`<ul class="flag">${c.map(x=>`<li>⛔ ${esc(x)}</li>`).join('')}</ul>`:'')+(w&&w.length?`<ul class="warn">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');}
+function infoBox(i){if(!i)return `<div class="box"><span class="tag g">KHÔNG TRONG DANH SÁCH NÓNG</span><div class="note" style="margin-top:6px">Coin này hiện không sắp/đang/đã tăng nóng (hoặc chưa đủ 30 ngày dữ liệu để chấm điểm).</div></div>`;
  if(i.danh_sach==='sap_nong'){const x=i.xs||{},f=i.dac_trung||{};return `<div class="box"><span class="tag w">SẮP BIẾN ĐỘNG MẠNH · top ${(100-x.phan_vi[0]*100).toFixed(1)}%</span>
-  <div class="note" style="margin:6px 0">Trong ${x.n?.toLocaleString('en-US')} lần có điểm tương tự (07/2025–11/2026), trong 24h sau đó:</div>
-  ${prob('Giá tăng thêm ≥ 30%',x.tang30,x.goc_tang30,'up')}${prob('Giá giảm ≥ 20%',x.giam20,x.goc_giam20,'dn')}${prob('Tăng ≥ 10% (chạm)',x.tang10,null,'up')}${prob('Giảm ≥ 10% (chạm)',x.giam10,null,'dn')}
-  <div class="note">Trung vị biến động 24h: <b>${SP(x.r24_tv)}</b> · trung bình ${SP(x.r24_tb)}. Giai đoạn 2024-01..2025-06: tăng ≥30% ${P(x.trong_mau_tang30)}, giảm ≥20% ${P(x.trong_mau_giam20)}.</div>
-  <div class="note" style="margin-top:6px">Đặc điểm: tăng 4h ${SP(f.tang4h)} · 24h ${SP(f.tang24)} · 7 ngày ${SP(f.tang7d)} · volume 4h gấp ${(+f.vol4x).toFixed(1)}× · biên độ 72h ${P(f.bien_do72h,0)} · mua chủ động 4h ${P(f.mua_chu_dong4h,0)} · cách đỉnh 30 ngày ${SP(f.cach_dinh30d,0)}</div>
-  <div class="box" style="background:var(--p3);margin:8px 0 0"><b>Hướng: CHƯA XÁC ĐỊNH ĐƯỢC.</b> <span class="note">Đã kiểm chứng 28 chỉ báo (giá, khối lượng, lực mua chủ động, OI, tỷ lệ long/short top trader và toàn thị trường, funding) trên 238 nghìn lần “sắp biến động”: mô hình tốt nhất đoán đúng hướng ~50% ngoài mẫu – như tung đồng xu; long hay short theo nó đều lỗ sau phí. Chờ giá phá đỉnh 24h rồi mới long cũng đã thử: vẫn lỗ. Nếu vẫn vào lệnh, giữ rủi ro nhỏ (≤1% vốn) và luôn đặt cắt lỗ.</span></div>
+  <div class="note" style="margin:8px 0 2px">Trong ${x.n?.toLocaleString('en-US')} lần có điểm tương tự, trong 24h sau đó:</div>
+  ${prob('Giá tăng thêm ≥ 30%',x.tang30,x.goc_tang30,'up')}${prob('Giá giảm ≥ 20%',x.giam20,x.goc_giam20,'dn')}${prob('Chạm +10%',x.tang10,null,'up')}${prob('Chạm −10%',x.giam10,null,'dn')}
+  <div class="note">Trung vị 24h: <b>${SP(x.r24_tv)}</b>. Tăng 4h ${SP(f.tang4h)} · 24h ${SP(f.tang24)} · 7 ngày ${SP(f.tang7d)} · volume 4h gấp ${(+f.vol4x).toFixed(1)}× · mua chủ động 4h ${P(f.mua_chu_dong4h,0)}</div>
+  <div class="box" style="background:var(--p3);margin:10px 0 0"><b>Hướng: CHƯA XÁC ĐỊNH ĐƯỢC.</b> <span class="note">28 chỉ báo (giá, khối lượng, OI, long/short, funding) đoán hướng ~50% ngoài mẫu – như tung đồng xu. Long theo danh sách lỗ sau phí.</span></div>
   ${lists([],i.canh_bao)}</div>`;}
- if(i.danh_sach==='dang_nong'){const l=i.lich_su||{},f=i.dac_trung||{};return `<div class="box"><span class="tag ${/KHÔNG/.test(i.ket_luan)?'no':'w'}">ĐANG NÓNG ${SP(f.tang24,0)} · ${esc(i.ket_luan)}</span>
-  ${lists(i.co_cam,i.canh_bao)}<div class="note" style="margin:6px 0">Trong ${i.so_mau} lần tăng nóng tương tự:</div>
+ if(i.danh_sach==='dang_nong'){const l=i.lich_su||{},f=i.dac_trung||{};return `<div class="box"><span class="tag ${/KHÔNG/.test(i.ket_luan)?'no':'w'}">🔥 ĐANG NÓNG ${SP(f.tang24,0)} · ${esc(i.ket_luan)}</span>
+  ${lists(i.co_cam,i.canh_bao)}<div class="note" style="margin:8px 0 2px">Trong ${i.so_mau} lần tăng nóng tương tự:</div>
   ${prob('Giá thấp hơn sau 72h',l.giam_72h,null,'dn')}${prob('Còn tăng thêm ≥ 20% trong 72h',l.tang_them_20,null,'up')}${prob('Còn tăng thêm ≥ 50% trong 72h',l.tang_them_50,null,'up')}
-  <div class="note">Trung vị: 24h ${SP(l.trungvi_24h)} · 72h ${SP(l.trungvi_72h)} · 7 ngày ${SP(l.trungvi_7d)}. Nếu short, xác suất giá chạm cắt lỗ gợi ý trong 72h: <b class="dn">${P((i.neu_short||{}).xac_suat_cham_sl_72h,0)}</b>.</div></div>`;}
+  <div class="note">Trung vị: 24h ${SP(l.trungvi_24h)} · 72h ${SP(l.trungvi_72h)} · 7 ngày ${SP(l.trungvi_7d)}. Nếu short, xác suất chạm cắt lỗ gợi ý trong 72h: <b class="dn">${P((i.neu_short||{}).xac_suat_cham_sl_72h,0)}</b>.</div></div>`;}
  const l=i.lich_su||{};return `<div class="box"><span class="tag ${i.gay_cau_truc?'no':'w'}">ĐÃ NÓNG ${i.gio_tu_su_kien}h trước · cách đỉnh ${SP(i.cach_dinh,0)}</span>
-  <div class="note" style="margin:6px 0">Tăng ${SP(i.tang_luc_nong,0)} lúc nóng; so với giá lúc đó: ${SP(i.so_voi_luc_nong)}. ${i.gay_cau_truc?'<b class="dn">Đã gãy cấu trúc 1h</b> (cạn đà).':'Chưa gãy cấu trúc 1h.'}</div>
+  <div class="note" style="margin:8px 0">Tăng ${SP(i.tang_luc_nong,0)} lúc nóng; so với giá lúc đó: ${SP(i.so_voi_luc_nong)}. ${i.gay_cau_truc?'<b class="dn">Đã gãy cấu trúc 1h</b> (cạn đà).':'Chưa gãy cấu trúc 1h.'}</div>
   ${lists([],i.canh_bao)}<div class="note">Trong ${i.so_mau} lần tăng nóng tương tự (tính từ lúc nóng):</div>
-  ${prob('Giá thấp hơn sau 72h',l.giam_72h,null,'dn')}${prob('Giá thấp hơn sau 7 ngày',l.giam_7d,null,'dn')}${prob('Còn tăng thêm ≥ 20% trong 72h',l.tang_them_20,null,'up')}
-  <div class="note">Trung vị 72h ${SP(l.trungvi_72h)} · 7 ngày ${SP(l.trungvi_7d)}.</div></div>`;}
+  ${prob('Giá thấp hơn sau 72h',l.giam_72h,null,'dn')}${prob('Giá thấp hơn sau 7 ngày',l.giam_7d,null,'dn')}${prob('Còn tăng thêm ≥ 20% trong 72h',l.tang_them_20,null,'up')}</div>`;}
 function tinBox(s){const ev=tinRows().filter(e=>e.sym===s);if(!ev.length)return'';const K=(D.tin||{}).kiem_chung||{},Q=K.quy_tac||{};
- const st=x=>x?`TB <b class="${x.tb>0?'up':'dn'}">${x.tb>0?'+':''}${x.tb}%</b>/lệnh, thắng ${x.thang}%, ${x.n} lệnh / ${x.so_tin} tin, khoảng tin cậy 90% [${x.ktc90[0]}%, ${x.ktc90[1]}%]`:'–';
- return ev.map(e=>{const p=e.ke_hoach,v=K.vao_60||{};return `<div class="box plan s"><div class="hd"><b class="${TT[e.trang_thai]||''}">📰 ${esc(e.ten_loai)} · ${esc(e.trang_thai)}</b><span class="mu">${ago(e.phut)}</span></div>
- <div class="note" style="margin:4px 0">${e.link?`<a class="y" target="_blank" rel="noopener" href="${esc(e.link)}">${esc(e.tieu_de)} ↗</a>`:esc(e.tieu_de)}</div>
- <div style="margin:6px 0">${esc(e.huong_dan)}</div>
- ${e.loai==='HUY_SPOT'?`<div class="note">Cửa sổ vào: <b>${hm(e.vao_tu_ms)} – ${hm(e.vao_den_ms)}</b></div>`:''}
- ${p?`<table class="num"><tr><td class="mu">Giá vào (hiện tại)</td><td>${fx(p.vao)}</td></tr><tr><td class="mu">Cắt lỗ</td><td class="dn">${fx(p.sl)} (+${p.sl_pct}%)</td></tr>
- <tr><td class="mu">Thoát lệnh</td><td>sau ${p.giu_gio} giờ (~${hm(p.thoat_luc_ms)}), không đặt chốt lời</td></tr>
- <tr><td class="mu">Giá trị lệnh (mất ${S&&S.rui_ro_pct||1}% vốn nếu chạm cắt lỗ)</td><td>${Math.round(p.gia_tri_lenh).toLocaleString('en-US')} USDT</td></tr>
- <tr><td class="mu">Đòn bẩy tối đa an toàn</td><td>x${p.don_bay_toi_da}</td></tr></table>`:''}
- ${e.loai==='HUY_SPOT'?`<div class="note" style="margin-top:6px"><b>Kiểm chứng</b> (short vào 60 phút sau tin, giữ ${Q.giu_gio} giờ, cắt lỗ +${Q.sl_pct}%, đã trừ phí + funding):<br>
- • ${esc((K.giai_doan||{}).trong_mau)}: ${st(v.trong_mau)}<br>• ${esc((K.giai_doan||{}).ngoai_mau)}: ${st(v.ngoai_mau)}<br>
- Vào sau 30 phút: ${st(K.vao_30)}. Vào sau 120 phút: ${st(K.vao_120)}.<br>
- <b>Mẫu nhỏ</b> (24 tin) – lợi thế có thật trong quá khứ nhưng chưa chắc lặp lại; khoảng 1/10 lệnh chạm cắt lỗ. Giữ rủi ro ≤1% vốn.</div>`:''}</div>`;}).join('');}
+ const st=x=>x?`TB <b class="${x.tb>0?'up':'dn'}">${x.tb>0?'+':''}${x.tb}%</b>/lệnh, thắng ${x.thang}%, ${x.n} lệnh / ${x.so_tin} tin`:'–';
+ return ev.map(e=>{const p=e.ke_hoach,v=K.vao_60||{};return `<div class="box plan s"><div class="bh"><b class="${TT[e.trang_thai]||''}">📰 ${esc(e.ten_loai)} · ${esc(e.trang_thai)}</b><span class="mu">${ago(e.phut)}</span></div>
+ <div class="note">${e.link?`<a class="y" target="_blank" rel="noopener" href="${esc(e.link)}">${esc(e.tieu_de)} ↗</a>`:esc(e.tieu_de)}</div>
+ <div style="margin:8px 0">${esc(e.huong_dan)}</div>
+ ${e.loai==='HUY_SPOT'?`<div class="note">Cửa sổ vào lệnh: <b>${hm(e.vao_tu_ms)} – ${hm(e.vao_den_ms)}</b></div>`:''}
+ ${p?`<table class="t num"><tr><td class="mu">Giá vào (hiện tại)</td><td>${fx(p.vao)}</td></tr><tr><td class="mu">Cắt lỗ</td><td class="dn">${fx(p.sl)} (+${p.sl_pct}%)</td></tr>
+ <tr><td class="mu">Thoát lệnh</td><td>sau ${p.giu_gio} giờ (~${hm(p.thoat_luc_ms)})</td></tr>
+ <tr><td class="mu">Giá trị lệnh</td><td>${Math.round(p.gia_tri_lenh).toLocaleString('en-US')} USDT</td></tr><tr><td class="mu">Đòn bẩy tối đa</td><td>x${p.don_bay_toi_da}</td></tr></table>`:''}
+ ${e.loai==='HUY_SPOT'?`<div class="note" style="margin-top:6px">Kiểm chứng (vào sau 60 phút, giữ ${Q.giu_gio} giờ, cắt lỗ +${Q.sl_pct}%, đã trừ phí + funding): ${esc((K.giai_doan||{}).trong_mau)}: ${st(v.trong_mau)}; ${esc((K.giai_doan||{}).ngoai_mau)}: ${st(v.ngoai_mau)}. <b>Mẫu nhỏ</b> (24 tin) – giữ rủi ro ≤1% vốn.</div>`:''}</div>`;}).join('');}
 function lmbBox(L){if(!L)return'';if(L.loi)return `<div class="box note">OI & lực mua bán: ${esc(L.loi)}</div>`;const c=L.chi_so||{},N=L.nhom||{};
- const row=(k,lab,val,cls,help)=>{const g=N[k];return `<tr><td class="mu" title="${esc(help||'')}">${lab}</td><td style="text-align:right" class="${cls||''}">${val}</td></tr>`+
-  (g?`<tr><td colspan="2" style="font-size:11px;padding:0 0 5px;text-align:right" class="mu">lịch sử nhóm ${g.nhom}/5: giá thấp hơn sau 72h <b class="dn">${P(g.tat_ca.giam72,0)}</b> · còn tăng ≥20% <b class="up">${P(g.tat_ca.squeeze20,0)}</b></td></tr>`:'');};
+ const row=(k,lab,val,cls,help)=>{const g=N[k];return `<tr><td class="mu" title="${esc(help||'')}">${lab}</td><td class="${cls||''}">${val}</td></tr>`+
+  (g?`<tr class="sub"><td colspan="2">lịch sử nhóm ${g.nhom}/5: thấp hơn sau 72h <b class="dn">${P(g.tat_ca.giam72,0)}</b> · còn tăng ≥20% <b class="up">${P(g.tat_ca.squeeze20,0)}</b></td></tr>`:'');};
  const r2=v=>v==null?'–':(+v).toFixed(2);
- return `<div class="box"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><b>OI & lực mua bán</b><span class="mu">5 phút · Binance</span></div><table class="num" style="width:100%">
+ return `<div class="box"><div class="bh"><b>OI & lực mua bán</b><span class="note">5 phút · Binance</span></div><table class="t num">
  ${row('oi_usdt','OI hiện tại',big(c.oi_usdt)+' USDT','','Tổng giá trị hợp đồng đang mở')}
- ${row('oi4','OI thay đổi 4h',SP(c.oi4),c.oi4>=0?'up':'dn','Tính theo số hợp đồng (không bị ảnh hưởng bởi giá)')}
- ${row('oi24','OI thay đổi 24h',SP(c.oi24),c.oi24>=0?'up':'dn')}
+ ${row('oi4','OI thay đổi 4h',SP(c.oi4),c.oi4>=0?'up':'dn')}${row('oi24','OI thay đổi 24h',SP(c.oi24),c.oi24>=0?'up':'dn')}
  ${row('oiv_vol','OI / khối lượng 24h',c.oiv_vol==null?'–':(c.oiv_vol*100).toFixed(0)+'%','','Cao = nhiều vị thế đòn bẩy so với lượng giao dịch')}
  ${row('taker1','Mua/bán chủ động 1h',r2(c.taker1),c.taker1>=1.05?'up':c.taker1<=0.95?'dn':'','>1: lệnh market mua nhiều hơn bán')}
  ${row('taker4','Mua/bán chủ động 4h',r2(c.taker4),c.taker4>=1.05?'up':c.taker4<=0.95?'dn':'')}
- ${row('top','Top trader long/short (vị thế)',r2(c.top)+(c.top_d24!=null?` <span class="mu">(${c.top_d24>=0?'+':''}${r2(c.top_d24)}/24h)</span>`:''),'','Tỷ lệ vị thế long/short của 20% tài khoản lớn nhất')}
- ${row('glob','Tài khoản long/short',r2(c.glob)+(c.glob_long_pct!=null?` <span class="mu">(${P(c.glob_long_pct,0)} long)</span>`:''),'','Toàn bộ tài khoản đang có vị thế')}
- ${row('glob_d24','… thay đổi 24h',c.glob_d24==null?'–':(c.glob_d24>=0?'+':'')+r2(c.glob_d24))}
- </table>${(L.nhan_dinh||[]).length?`<ul class="warn" style="margin:6px 0">${L.nhan_dinh.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
- <div class="note">${L.nhom?'Dòng nhỏ dưới mỗi chỉ số: trong 4.321 lần tăng nóng 2024–2026, nhóm có chỉ số tương tự (chia 5 nhóm từ thấp đến cao) sau 72h giá thấp hơn bao nhiêu % số lần, và còn tăng thêm ≥20% bao nhiêu %. ':''}
- <b>Kiểm chứng:</b> OI tăng mạnh và đám đông nghiêng long đi cùng khả năng giá thấp hơn sau 72h cao hơn một chút (≈60–65% → 71–73%), nhưng <b>short theo các chỉ số này vẫn không có lãi ổn định sau phí</b> (−0,25 đến +0,06R/lệnh). Dùng để hiểu lực mua bán, không phải tín hiệu.</div></div>`;}
-function plan(side,p,kc){if(!p)return'';const s=side==='SHORT',nong=S.info&&S.info.danh_sach!=='sap_nong';return `<div class="box plan ${s?'s':''}"><div class="hd"><b class="${s?'dn':'up'}">Kịch bản ${side}</b>
- <button class="btn ${SHOW[side]?'on':''}" data-show="${side}">${SHOW[side]?'Ẩn':'Hiện'} trên biểu đồ</button></div><table class="num">
+ ${row('top','Top trader long/short',r2(c.top)+(c.top_d24!=null?` <span class="mu">(${c.top_d24>=0?'+':''}${r2(c.top_d24)}/24h)</span>`:''),'','Vị thế long/short của 20% tài khoản lớn nhất')}
+ ${row('glob','Tài khoản long/short',r2(c.glob)+(c.glob_long_pct!=null?` <span class="mu">(${P(c.glob_long_pct,0)} long)</span>`:''))}
+ ${row('glob_d24','… thay đổi 24h',c.glob_d24==null?'–':(c.glob_d24>=0?'+':'')+r2(c.glob_d24))}</table>
+ ${(L.nhan_dinh||[]).length?`<ul class="warn">${L.nhan_dinh.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ <div class="note">Kiểm chứng 4.321 lần tăng nóng: OI tăng mạnh và đám đông nghiêng long thì giá dễ thấp hơn sau 72h hơn một chút, nhưng short theo các chỉ số này <b>vẫn không có lãi ổn định sau phí</b>. Dùng để hiểu lực mua bán.</div></div>`;}
+function plan(side,p,kc){if(!p)return'';const s=side==='SHORT',nong=S.info&&S.info.danh_sach!=='sap_nong';return `<div class="box plan ${s?'s':''}"><div class="bh"><b class="${s?'dn':'up'}">Kịch bản ${side}</b>
+ <button class="btn ${SHOW[side]?'on':''}" data-show="${side}">${SHOW[side]?'Ẩn':'Hiện'} trên biểu đồ</button></div><table class="t num">
  <tr><td class="mu">Giá vào (hiện tại)</td><td>${fx(p.vao)}</td></tr><tr><td class="mu">Cắt lỗ</td><td class="dn">${fx(p.sl)} (${p.sl_pct.toFixed(1)}%)</td></tr>
  <tr><td class="mu">Chốt lời 1,5R / 2R / 3R</td><td class="up">${fx(p.tp1)} / ${fx(p.tp2)} / ${fx(p.tp3)}</td></tr>
- <tr><td class="mu">Giá trị lệnh (mất ${S.rui_ro_pct}% vốn ${S.von} USDT)</td><td>${Math.round(p.gia_tri_lenh).toLocaleString('en-US')} USDT</td></tr>
+ <tr><td class="mu">Giá trị lệnh (mất ${S.rui_ro_pct}% của ${S.von} USDT)</td><td>${Math.round(p.gia_tri_lenh).toLocaleString('en-US')} USDT</td></tr>
  <tr><td class="mu">Đòn bẩy tối đa an toàn</td><td>x${p.don_bay_toi_da}</td></tr></table>
- ${p.qua_xa?'<div class="tag no" style="margin-top:4px">Cắt lỗ xa hơn 25% – không nên vào</div>':''}
+ ${p.qua_xa?'<span class="tag no" style="margin-top:4px">Cắt lỗ xa hơn 25% – không nên vào</span>':''}
  <div class="note" style="margin-top:4px">${s?(nong?'Cắt lỗ trên đỉnh 24h + 2 ATR(1h)':'Cắt lỗ trên giá vào 2 ATR(1h)'):'Cắt lỗ dưới giá vào 2 ATR(1h)'} · Kiểm chứng “${esc(kc.ten)}”: ${esc(kc.trong_mau)} (2024-01..2025-06), ${esc(kc.ngoai_mau)} (2025-07..nay) – <b>chưa có lợi thế</b>.</div></div>`;}
-async function loadSide(){if(!SYM)return;const s=SYM;let d;try{d=await(await fetch('/api/san/coin?s='+s)).json();}catch(e){return;}if(s!==SYM)return;S=d;
+async function loadSide(){if(!SYM)return;const s=SYM;let d;try{d=await api('/api/san/coin?s='+s);}catch(e){return;}if(s!==SYM)return;
+ if(d.error){$('#side').innerHTML=`<div class="empty">${esc(d.error)}</div>`;return;}S=d;
  const kh=d.ke_hoach||{},kc=d.kiem_chung||{};
- $('#side').innerHTML=`<h4 style="margin-top:0">Nhận định ${esc(s.replace(/USDT$/,''))}</h4>${tinBox(s)}${infoBox(d.info)}${lmbBox(d.luc_mua_ban)}
+ $('#side').innerHTML=`<h4>Nhận định ${esc(s.replace(/USDT$/,''))}</h4>${tinBox(s)}${infoBox(d.info)}${lmbBox(d.luc_mua_ban)}
  <h4>Kịch bản vào lệnh</h4>${plan('LONG',kh.LONG,kc.LONG||{})}${plan('SHORT',kh.SHORT,kc.SHORT||{})}
- <div class="box note"><b>Đọc trước khi vào lệnh.</b> Kiểm chứng trên mọi cặp USDT 2024–2026, kể cả coin đã hủy niêm yết, có phí, trượt giá và funding thật:
- chọn coin “sắp nóng” rồi long, hay short coin đã nóng, đều <b>lỗ trung bình</b> sau phí. Danh sách giúp bạn biết coin nào sắp/đang biến động mạnh và rủi ro của nó, không phải tín hiệu chắc thắng.
- Ngoại lệ duy nhất còn lợi thế sau kiểm chứng: <b>short sau tin hủy niêm yết spot</b> (tab “Tin sàn”, mẫu nhỏ). Không short khi funding ≥ 0,05% hoặc volume 24h &lt; 20 triệu USDT. Phần mềm không đặt lệnh.<br><br>Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div>
- <div class="note">Biểu đồ: TradingView Lightweight Charts™ (Apache 2.0).</div>`;
+ <div class="disc"><b>Đọc trước khi vào lệnh.</b> Kiểm chứng 2024–2026 trên mọi cặp USDT (kể cả coin đã hủy niêm yết, có phí, trượt giá, funding thật): long coin “sắp nóng” hay short coin đã nóng đều <b>lỗ trung bình</b> sau phí.
+ Ngoại lệ duy nhất còn lợi thế: <b>short sau tin hủy niêm yết spot</b> (tab “Tin sàn”, mẫu nhỏ). Không short khi funding ≥ 0,05% hoặc KL 24h &lt; 20 triệu USDT. Phần mềm không đặt lệnh.<br><br>Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div>
+ <div class="note" style="margin-top:8px">Biểu đồ: TradingView Lightweight Charts™ (Apache 2.0).</div>`;
  drawLines();}
-$('#side').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;SHOW[b.dataset.show]=!SHOW[b.dataset.show];b.classList.toggle('on');b.textContent=(SHOW[b.dataset.show]?'Ẩn':'Hiện')+' trên biểu đồ';drawLines();};
-loadData();setInterval(loadData,30000);setInterval(()=>loadChart(false),5000);setInterval(loadSide,60000);setInterval(loadOI,60000);
+$('#side').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;SHOW[b.dataset.show]=!SHOW[b.dataset.show];loadSide();};
+
+// ---------------------------------------------------------------- KIỂM CHỨNG
+let KC=null;
+async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){return;}}const C=KC.coin_nong||{},T=KC.tin||{},O=KC.oi||{},M=KC.sap_nong||{};
+ const R=v=>v==null?'–':`<span class="${v>0?'up':'dn'}">${v>0?'+':''}${(+v).toFixed(2)}R</span>`;
+ const strat=Object.entries(C.chien_luoc||{}).map(([n,v])=>{const t=v['TP2.0']||Object.values(v)[0]||{},a=t.trong_mau||{},b=t.ngoai_mau||{};
+  return `<tr><td>${esc(n)}</td><td>${(a.n||0).toLocaleString('en-US')}</td><td>${R(a.tbR)}</td><td>${a.thang??'–'}%</td><td>${(b.n||0).toLocaleString('en-US')}</td><td>${R(b.tbR)}</td><td>${b.thang??'–'}%</td></tr>`;}).join('');
+ const bins=(M.bins||[]).slice(-6).reverse().map(b=>`<tr><td>top ${(100-b.phan_vi[0]*100).toFixed(1)}%</td><td class="up">${P(b.tang30)}</td><td class="dn">${P(b.giam20)}</td><td>${SP(b.r24_tv)}</td><td>${(b.n||0).toLocaleString('en-US')}</td></tr>`).join('');
+ const k=(T.ket_qua||{}),tr=x=>x?`<td>${x.n} / ${x.so_tin}</td><td class="${x.tb>0?'up':'dn'}">${x.tb>0?'+':''}${x.tb}%</td><td>${x.thang}%</td><td>[${x.ktc90[0]}%, ${x.ktc90[1]}%]</td>`:'<td colspan=4>–</td>';
+ const tin=[['Vào sau 30 phút','30'],['Vào sau 60 phút','60'],['Vào sau 120 phút','120']].map(([n,d])=>`<tr><td>${n} – trong mẫu</td>${tr(k[d+'_trong_mau'])}</tr><tr><td>${n} – ngoài mẫu</td>${tr(k[d+'_ngoai_mau'])}</tr>`).join('');
+ const oi=Object.entries(O.chi_so||{}).map(([key,v])=>{const g=v.nhom;return `<tr><td>${esc(v.ten)}</td><td>${P(g[0].tat_ca.giam72,0)}</td><td>${P(g[4].tat_ca.giam72,0)}</td><td>${R(g[0].tat_ca.shortR)}</td><td>${R(g[4].tat_ca.shortR)}</td></tr>`;}).join('');
+ $('#kc').innerHTML=`<h2>Kiểm chứng</h2><p class="lead">Mọi con số trong phần mềm đều đến từ dữ liệu thật của Binance 2024-01 → 2026-11 (gồm cả coin đã hủy niêm yết), tính phí, trượt giá và funding thật.
+ “Trong mẫu” = 2024-01 → 2025-06 (dùng để xây quy tắc), “ngoài mẫu” = 2025-07 → nay (dữ liệu mô hình chưa thấy). Một cách chỉ đáng tin khi dương ở CẢ HAI giai đoạn.</p>
+ <div class="grid2 kcg">
+ <div class="pc"><h3>🔥 Coin tăng nóng</h3><p class="lead">${esc(C.dinh_nghia||'')}</p>
+  <div class="stat"><div><span>Số lần tăng nóng</span><b class="big">${(C.so_su_kien||0).toLocaleString('en-US')}</b></div><div><span>Số coin</span><b class="big">${C.so_coin||'–'}</b></div></div>
+  <table class="d"><tr><th>Cách vào lệnh (chốt 2R)</th><th>n</th><th>TB</th><th>thắng</th><th>n</th><th>TB</th><th>thắng</th></tr>
+  <tr><th></th><th colspan=3 style="text-align:center">trong mẫu</th><th colspan=3 style="text-align:center">ngoài mẫu</th></tr>${strat}</table>
+  <div class="verdict no">⛔ <span>Không cách long hay short coin nóng nào có lãi ổn định ở cả hai giai đoạn. Chỉ có 2 luật <b>KHÔNG SHORT</b> đứng vững: funding ≥ 0,05%/kỳ và KL 24h &lt; 20 triệu USDT.</span></div></div>
+ <div class="pc"><h3>📰 Short sau tin hủy niêm yết spot</h3><p class="lead">24 tin, 66 coin; giữ ${(T.quy_tac||{}).giu_gio} giờ, cắt lỗ +${(T.quy_tac||{}).sl_pct}%, nến 1 phút thật, đã trừ phí 0,3% + funding.</p>
+  <table class="d"><tr><th>Thời điểm vào</th><th>lệnh / tin</th><th>TB</th><th>thắng</th><th>KTC 90%</th></tr>${tin}</table>
+  <div class="verdict ok">✅ <span>Kịch bản <b>duy nhất</b> dương ở cả hai giai đoạn. Nhưng mẫu nhỏ (24 tin), khoảng 1/10 lệnh chạm cắt lỗ – chỉ dùng rủi ro nhỏ.</span></div></div>
+ <div class="pc"><h3>⚡ Sắp nóng (dự báo biến động)</h3><p class="lead">Mô hình học trên 6 triệu thời điểm; bảng là kết quả ngoài mẫu cho coin đi ngang/tăng nhẹ: xác suất trong 24h tới.</p>
+  <table class="d"><tr><th>Nhóm điểm</th><th>tăng ≥30%</th><th>giảm ≥20%</th><th>trung vị 24h</th><th>số lần</th></tr>${bins}</table>
+  <div class="verdict w">⚠️ <span>Báo trước <b>biến động</b> tốt (AUC ~0,85) nhưng <b>không báo hướng</b>: 28 chỉ báo kể cả OI, long/short, funding đều đoán hướng ~50%. Long theo danh sách lỗ −0,04 đến −0,13R/lệnh.</span></div></div>
+ <div class="pc"><h3>📊 OI & lực mua bán</h3><p class="lead">${esc(O.mo_ta||'')}</p>
+  <table class="d"><tr><th>Chỉ số</th><th>giảm 72h<br>nhóm thấp</th><th>giảm 72h<br>nhóm cao</th><th>short<br>nhóm thấp</th><th>short<br>nhóm cao</th></tr>${oi}</table>
+  <div class="verdict w">⚠️ <span>Liên hệ yếu nhưng cùng chiều (OI tăng mạnh, đám đông nghiêng long → dễ giảm hơn một chút), nhưng short theo các chỉ số này <b>không có lãi ổn định</b>.</span></div></div>
+ </div><p class="note" style="margin-top:16px">Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</p>`;}
+
+// ---------------------------------------------------------------- CÀI ĐẶT
+const TBN=[['coin_vua_nong','Coin vừa tăng nóng','Coin vừa vào danh sách Đang nóng (tăng ≥30%/24h)'],['tin_huy_niem_yet','Tin hủy niêm yết spot','Báo khi có tin và khi tới cửa sổ vào lệnh short'],
+ ['windows','Thông báo Windows','Hiện ở góc phải màn hình'],['am_thanh','Âm thanh',''],['telegram','Telegram','Gửi về điện thoại'],['google_calendar','Google Calendar','Tạo sự kiện nhắc trên lịch']];
+let CD=null;
+async function loadCD(){try{CD=await api('/api/cai_dat');}catch(e){return;}const c=CD.cau_hinh,b=CD.bi_mat;
+ $('#von').value=c.von_usdt;$('#rr').value=c.rui_ro_pct;$('#cn').value=c.cap_nhat_phut;
+ $('#tbsw').innerHTML=TBN.map(([k,n,h])=>`<div class="sw"><span>${n}<small>${h}${k==='telegram'?(b.TELEGRAM_BOT_TOKEN&&b.TELEGRAM_CHAT_ID?' · đã điền':' · chưa điền token/chat ID'):k==='google_calendar'?(b.GCAL_URL&&b.GCAL_TOKEN?' · đã điền':' · chưa điền'):''}</small></span><label class="tg"><input type="checkbox" data-k="${k}" ${c.thong_bao[k]?'checked':''}><i></i></label></div>`).join('');
+ $('#tgt').placeholder=b.TELEGRAM_BOT_TOKEN?'đã điền – để trống để giữ nguyên':'chưa điền';$('#tgc').placeholder=b.TELEGRAM_CHAT_ID?'đã điền – để trống để giữ nguyên':'chưa điền';
+ $('#gu').placeholder=b.GCAL_URL?'đã điền':'chưa điền';$('#gt').placeholder=b.GCAL_TOKEN?'đã điền':'chưa điền';
+ $('#kd').checked=CD.khoi_dong;$('#kd').disabled=!CD.la_windows;$('#info').textContent=`Phiên bản ${CD.phien_ban} · thư mục: ${CD.thu_muc}`;}
+$('#save').onclick=async()=>{const tb={};$$('#tbsw input').forEach(i=>tb[i.dataset.k]=i.checked);const bm={};
+ [['tgt','TELEGRAM_BOT_TOKEN'],['tgc','TELEGRAM_CHAT_ID'],['gu','GCAL_URL'],['gt','GCAL_TOKEN']].forEach(([id,k])=>{const v=$('#'+id).value.trim();if(v)bm[k]=v;});
+ const r=await api('/api/cai_dat',{cau_hinh:{von_usdt:+$('#von').value,rui_ro_pct:+$('#rr').value,cap_nhat_phut:+$('#cn').value,thong_bao:tb},bi_mat:bm});
+ ['tgt','tgc','gu','gt'].forEach(id=>$('#'+id).value='');$('#cmsg').innerHTML=`<span class="up">✔ ${esc(r.thong_bao||'Đã lưu')}</span>`;loadCD();};
+$('#test').onclick=async()=>{$('#cmsg').textContent='Đang gửi…';const r=await api('/api/thu_thong_bao',{});
+ $('#cmsg').innerHTML=(r.ket_qua||[]).map(x=>`<div class="${x.ok?'up':'dn'}">${x.ok?'✔':'✖'} ${esc(x.kenh)} ${esc(x.ghi_chu||'')}</div>`).join('')||'<span class="mu">Chưa bật kênh thông báo nào.</span>';};
+$('#kd').onchange=async e=>{const r=await api('/api/khoi_dong',{bat:e.target.checked});$('#cmsg').innerHTML=`<span class="${r.ok?'up':'dn'}">${esc(r.thong_bao)}</span>`;e.target.checked=r.khoi_dong;};
+$('#quit').onclick=async()=>{if(!confirm('Thoát hẳn Coin Nóng? Bạn sẽ không nhận được thông báo cho tới khi mở lại.'))return;await api('/api/thoat',{});document.body.innerHTML='<div class="empty" style="padding-top:30vh">Đã thoát Coin Nóng. Bạn có thể đóng cửa sổ này.</div>';};
+
+loadData();setInterval(loadData,20000);setInterval(()=>{if(VIEW==='trade')loadChart(false)},5000);setInterval(()=>{if(VIEW==='trade')loadSide()},60000);setInterval(()=>{if(VIEW==='trade')loadOI()},60000);
 if(SYM)setTimeout(()=>{if(!CT)pick(SYM)},300);
 </script></body></html>"""

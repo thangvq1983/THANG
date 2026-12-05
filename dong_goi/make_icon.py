@@ -1,36 +1,33 @@
 # -*- coding: utf-8 -*-
-"""Tạo biểu tượng ứng dụng (BinanceScanner.ico): ô vuông bo góc chia chéo xanh/đỏ với mũi tên lên/xuống."""
+"""Tạo biểu tượng Coin Nóng: ô vuông bo góc nền chuyển màu vàng -> đỏ cam, tia sét trắng.
+Dùng:  python3 make_icon.py <ra.ico> [ra.png]"""
 import sys
 
 from PIL import Image, ImageDraw
 
 
 def draw(size):
-    s = size * 4  # vẽ lớn rồi thu nhỏ cho mịn
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    s = size * 4
+    grad = Image.new("RGBA", (s, s))
+    px = grad.load()
+    a, b = (252, 196, 25), (240, 68, 56)
+    for y in range(s):
+        for x in range(s):
+            t = (x + y) / (2 * s - 2)
+            px[x, y] = tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3)) + (255,)
     mask = Image.new("L", (s, s), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.22), fill=255)
-    bg = Image.new("RGBA", (s, s))
-    d = ImageDraw.Draw(bg)
-    d.polygon([(0, 0), (s, 0), (0, s)], fill=(22, 163, 74, 255))      # xanh
-    d.polygon([(s, 0), (s, s), (0, s)], fill=(220, 38, 38, 255))      # đỏ
-    img.paste(bg, (0, 0), mask)
-    d = ImageDraw.Draw(img)
-    w = s * 0.11
-    # mũi tên lên (trái) và xuống (phải), màu trắng
-    lx, rx = s * 0.36, s * 0.64
-    top, bot = s * 0.18, s * 0.82
-    head = s * 0.17
-    d.rectangle([lx - w / 2, top + head * 0.8, lx + w / 2, bot], fill="white")
-    d.polygon([(lx - head, top + head), (lx + head, top + head), (lx, top)], fill="white")
-    d.rectangle([rx - w / 2, top, rx + w / 2, bot - head * 0.8], fill="white")
-    d.polygon([(rx - head, bot - head), (rx + head, bot - head), (rx, bot)], fill="white")
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.24), fill=255)
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    img.paste(grad, (0, 0), mask)
+    pts = [(0.58, 0.10), (0.24, 0.56), (0.47, 0.56), (0.40, 0.90), (0.77, 0.42), (0.53, 0.42), (0.62, 0.10)]
+    ImageDraw.Draw(img).polygon([(x * s, y * s) for x, y in pts], fill=(255, 255, 255, 255))
     return img.resize((size, size), Image.LANCZOS)
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "BinanceScanner.ico"
-    sizes = [16, 24, 32, 48, 64, 128, 256]
-    draw(256).save(out, sizes=[(x, x) for x in sizes])
-    draw(256).save(out.replace(".ico", ".png"))
-    print("Đã tạo", out)
+    out = sys.argv[1]
+    big = draw(256)
+    big.save(out, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    if len(sys.argv) > 2:
+        draw(128).save(sys.argv[2])
+    print(out)
