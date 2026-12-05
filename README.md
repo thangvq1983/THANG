@@ -38,6 +38,18 @@ Từ bản 1.18, phần mềm **không còn tách thành nhiều mục**. Bấm 
 - **Trung thực:** từng bộ đã được kiểm chứng riêng (6 tiêu chí ≈ hòa vốn; Long/Short +0.25R/lệnh ngoài mẫu, khoảng tin
   cậy còn chạm 0); **kết luận gộp chưa được backtest**. Hãy coi MẠNH/KHÁ là danh sách ưu tiên để tự kiểm tra, không phải lệnh.
 
+### Màn hình giao dịch coin nóng (trang chính từ bản 1.25.0)
+
+Mở phần mềm là vào màn hình kiểu sàn giao dịch (nền tối, có nút Sáng/Tối):
+- **Trái**: 3 danh sách – **Sắp nóng** (coin đi ngang/tăng nhẹ có điểm “sắp biến động mạnh” cao), **Đang nóng** (tăng ≥30%/24h, giá còn gần đỉnh), **Đã nóng** (tăng nóng trong 72h qua, giá đã rời đỉnh, có đánh dấu “gãy cấu trúc”) – và **Tất cả** coin. Ô tìm kiếm.
+- **Giữa**: biểu đồ nến 5m / 15m / 1h / 4h / 1D, khối lượng, EMA20, EMA50, đỉnh 24h, đường cắt lỗ / chốt lời; cập nhật mỗi 5 giây.
+- **Phải**: xác suất lịch sử (tăng ≥30% / giảm ≥20% trong 24h với coin sắp nóng; giảm sau 72h / còn tăng thêm với coin đang và đã nóng), kịch bản LONG và SHORT (vào, cắt lỗ, chốt lời 1,5R/2R/3R, giá trị lệnh theo 1% vốn, đòn bẩy tối đa) và kết quả kiểm chứng của chính kịch bản đó.
+- Trang tổng hợp cũ vẫn ở `/tong-hop`. Dữ liệu: nến 1h của ~520 coin (lần đầu ~2–3 phút, sau đó mỗi giờ chỉ tải nến mới), giá và funding mỗi phút.
+
+**Trung thực về “sắp nóng”** (`coin_nong/du_bao.py`, mã nghiên cứu trong `coin_nong/nghien_cuu_sap_nong/`): mô hình học trên 6 triệu thời điểm của mọi coin 2024-01..2025-06, kiểm tra trên 2025-07..2026-11.
+Nó xếp hạng **biến động** tốt: nhóm 0,1% điểm cao nhất có 13% số lần tăng ≥30% trong 24h (bình thường 0,6%), **nhưng 23% số lần giảm ≥20%**.
+Long theo danh sách (vào ngay hoặc chờ phá đỉnh 24h, cắt lỗ 2 ATR) **lỗ −0,04 đến −0,13R/lệnh** ở cả hai giai đoạn. Đây là danh sách theo dõi, không phải tín hiệu mua.
+
 ### Coin tăng nóng (từ bản 1.24.0 – thư mục `coin_nong/`, trang `/coin-nong`)
 
 Kiểm chứng **4.325 lần tăng nóng** (tăng ≥ 30%/24h) của 650 coin Binance Futures 2024–2026, **gồm cả coin đã hủy niêm yết**, có tính phí, trượt giá và funding thật:
@@ -46,7 +58,7 @@ Kiểm chứng **4.325 lần tăng nóng** (tăng ≥ 30%/24h) của 650 coin Bi
 - Hai luật **KHÔNG SHORT** đứng vững: funding ≥ 0,05%/kỳ, volume 24h < 20 triệu USDT.
 - Trang 🔥 Coin tăng nóng cho mỗi coin đang nóng: xác suất lịch sử của nhóm tương tự, xác suất chạm cắt lỗ, khối lượng tối đa theo rủi ro 1% vốn. Chi tiết: `coin_nong/KET_QUA_NGHIEN_CUU.md`.
 
-### Tóm tắt tính năng (phiên bản 1.24.0)
+### Tóm tắt tính năng (phiên bản 1.25.0)
 
 | Nhóm | Nội dung |
 |---|---|

@@ -490,7 +490,7 @@ def cg_update():
 
 
 # ---------------------------------------------------------------- COIN TĂNG NÓNG (coin_nong/: thống kê 4.325 lần tăng nóng – mỗi 5 phút)
-CN = {"out": None, "busy": False, "msg": "Chưa chạy", "kick": threading.Event(), "cli": None, "stats": None}
+CN = {"out": None, "busy": False, "msg": "Chưa chạy", "kick": threading.Event(), "tt": None}
 
 
 def cn_von():
@@ -504,20 +504,21 @@ def cn_von():
 
 
 def cn_run():
+    """Một lượt: nến 1h mọi coin (chỉ tải nến mới khi sang giờ), giá + funding -> 3 danh sách sắp/đang/đã nóng."""
     if CN["busy"]:
         return False
     CN["busy"] = True
     try:
-        from coin_nong import phan_tich as CNP
-        if CN["stats"] is None:
-            CN["stats"] = CNP.load_stats()
-        if CN["cli"] is None:
-            CN["cli"] = sc.make_client(cfg_now())
-        CN["msg"] = "Đang quét coin tăng nóng…"
-        von, rr = cn_von()
-        CN["out"] = CNP.scan(CN["cli"], CN["stats"], von, rr)
-        CN["out"]["von"], CN["out"]["rui_ro_pct"] = von, rr
-        CN["msg"] = f"Cập nhật {datetime.now():%H:%M:%S} · {len(CN['out']['coin'])} coin tăng ≥25%/24h"
+        from coin_nong.thi_truong import ThiTruong
+        if CN["tt"] is None:
+            von, rr = cn_von()
+            CN["tt"] = ThiTruong(sc.make_client(cfg_now()), von, rr)
+        tt = CN["tt"]
+        tt.von, tt.rr = cn_von()
+        o = tt.update()
+        CN["out"] = {"time": o["time"], "coin": o["dang_nong"], "loi": [], "so_cap": o["so_coin"], "tong_ket": o["tong_ket"],
+                     "von": tt.von, "rui_ro_pct": tt.rr}
+        CN["msg"] = tt.msg
         return True
     except Exception as e:
         CN["msg"] = f"Lỗi: {type(e).__name__}: {e}"
@@ -527,8 +528,13 @@ def cn_run():
         CN["busy"] = False
 
 
+def cn_status_msg():
+    tt = CN["tt"]
+    return (tt.msg if tt and CN["busy"] else CN["msg"])
+
+
 def cn_loop(every_min):
-    time.sleep(40)
+    time.sleep(3)
     while True:
         try:
             cn_run()
@@ -542,7 +548,7 @@ def cn_start(app_cfg):
     if not app_cfg.get("coin_nong", True):
         CN["msg"] = "Đã tắt trong config.yaml (app.coin_nong: false)"
         return
-    threading.Thread(target=cn_loop, args=(float(app_cfg.get("coin_nong_phut", 5)),), daemon=True, name="coin-nong").start()
+    threading.Thread(target=cn_loop, args=(float(app_cfg.get("coin_nong_phut", 1)),), daemon=True, name="coin-nong").start()
 
 
 def vg_loop(every_min):
@@ -1178,10 +1184,29 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/coin-nong":
             from coin_nong.ui import PAGE as CN_PAGE
             return self._send(200, CN_PAGE, "text/html; charset=utf-8")
+        if p == "/static/lwc.js":
+            with open(os.path.join(BASE_DIR, "giao_dien", "lwc.js"), "rb") as f:
+                return self._send(200, f.read(), "application/javascript; charset=utf-8")
+        if p in ("/api/san", "/api/san/coin", "/api/nen"):
+            import urllib.parse
+            q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+            sym = "".join(ch for ch in (q.get("s") or [""])[0].upper() if ch.isalnum())[:30]
+            tt = CN["tt"]
+            if p == "/api/san":
+                o = (tt.out if tt else None) or {"sap_nong": [], "dang_nong": [], "da_nong": [], "tat_ca": [], "chua_co": True}
+                return self._send(200, json.dumps(dict(o, busy=CN["busy"], message=cn_status_msg()), ensure_ascii=False, default=str))
+            if not tt or not sym:
+                return self._send(200, '{"error":"chưa có dữ liệu – đang tải lần đầu"}')
+            try:
+                if p == "/api/nen":
+                    return self._send(200, json.dumps(tt.nen(sym, (q.get("tf") or ["1h"])[0], (q.get("limit") or ["500"])[0])))
+                return self._send(200, json.dumps(tt.chi_tiet(sym), ensure_ascii=False, default=str))
+            except Exception as e:
+                return self._send(200, json.dumps({"error": f"{type(e).__name__}: {e}"}, ensure_ascii=False))
         if p == "/api/coinnong":
             if "lam_moi=1" in self.path and not CN["busy"]:
                 CN["kick"].set()
-            return self._send(200, json.dumps(dict(CN["out"] or {"coin": [], "chua_co": True}, busy=CN["busy"], message=CN["msg"]),
+            return self._send(200, json.dumps(dict(CN["out"] or {"coin": [], "chua_co": True}, busy=CN["busy"], message=cn_status_msg()),
                                               ensure_ascii=False, default=str))
         if p == "/api/thitruong":
             return self._send(200, json.dumps(td_status(), ensure_ascii=False, default=str))
@@ -1218,6 +1243,9 @@ class Handler(BaseHTTPRequestHandler):
                               "text/html; charset=utf-8")
         out = sc.resolve(cfg["report"]["output_dir"])
         if p == "/":
+            from giao_dien.san import PAGE as SAN_PAGE
+            return self._send(200, SAN_PAGE, "text/html; charset=utf-8")
+        if p == "/tong-hop":
             from tonghop_ui import PAGE as TH_PAGE
             return self._send(200, TH_PAGE, "text/html; charset=utf-8")
         if p == "/bo-quet":

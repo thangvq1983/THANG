@@ -118,7 +118,7 @@ details{padding:12px 16px}summary{cursor:pointer;font-weight:600}.meth{font-size
   <div class="menu" id="menu"><button class="btn" id="bMenu" aria-label="Thêm">⚙ Thêm ▾</button>
    <div class="dd">
     <div class="sub">Chi tiết từng bộ</div>
-    <a href="/coin-nong">🔥 Coin tăng nóng</a><a href="/vang">Vàng XAUUSDT</a><a href="/vang?s=BTCUSDT">BTC · ETH · BNB · SOL (bảng riêng)</a><a href="/bo-quet">Bộ quét chính (báo cáo đầy đủ)</a><a href="/long-short">Long/Short – 5 module</a><a href="/6-tieu-chi">6 tiêu chí</a>
+    <a href="/">⚡ Màn hình giao dịch (coin nóng)</a><a href="/coin-nong">🔥 Thống kê coin tăng nóng</a><a href="/vang">Vàng XAUUSDT</a><a href="/vang?s=BTCUSDT">BTC · ETH · BNB · SOL (bảng riêng)</a><a href="/bo-quet">Bộ quét chính (báo cáo đầy đủ)</a><a href="/long-short">Long/Short – 5 module</a><a href="/6-tieu-chi">6 tiêu chí</a>
     <hr><div class="sub">Công cụ</div>
     <button id="mReview">Kiểm chứng tín hiệu cũ</button><a href="/review">Xem trang kiểm chứng</a>
     <a href="/cau-hinh">Cấu hình</a><a href="/khoa-api">Thông báo (Telegram, lịch)</a>

@@ -3,7 +3,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(dirname "$HERE")"
-VERSION="${VERSION:-1.24.0}"
+VERSION="${VERSION:-1.25.0}"
 OUT="$HERE/dist"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -23,8 +23,10 @@ cp "$SRC"/collector/*.py "$SRC/collector/README.md" "$STAGE/collector/"
 cp "$SRC"/collector/tests/*.py "$STAGE/collector/tests/"
 cp "$SRC/collector/config.yaml" "$STAGE/collector/config.mau.yaml"   # không ghi đè config.yaml bạn đã sửa
 mkdir -p "$STAGE/coin_nong/tests"
-cp "$SRC"/coin_nong/*.py "$SRC/coin_nong/thong_ke.json" "$SRC/coin_nong/KET_QUA_NGHIEN_CUU.md" "$STAGE/coin_nong/"
-cp "$SRC"/coin_nong/tests/*.py "$STAGE/coin_nong/tests/"
+cp "$SRC"/coin_nong/*.py "$SRC"/coin_nong/*.json "$SRC/coin_nong/KET_QUA_NGHIEN_CUU.md" "$STAGE/coin_nong/"
+cp "$SRC"/coin_nong/tests/*.py "$SRC"/coin_nong/tests/*.json "$STAGE/coin_nong/tests/"
+mkdir -p "$STAGE/giao_dien"
+cp "$SRC"/giao_dien/*.py "$SRC/giao_dien/lwc.js" "$SRC/giao_dien/LICENSE_lightweight-charts.txt" "$STAGE/giao_dien/"
 mkdir -p "$STAGE/vang/tests"
 cp "$SRC"/vang/*.py "$SRC/vang/KET_QUA_KIEM_CHUNG.md" "$SRC/vang/ket_qua_kiem_chung.json" "$SRC/vang/ket_qua_chuyen_gia.json" "$STAGE/vang/"
 cp "$SRC"/vang/tests/*.py "$STAGE/vang/tests/"

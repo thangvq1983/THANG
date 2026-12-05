@@ -1,0 +1,246 @@
+# -*- coding: utf-8 -*-
+"""
+Theo dõi toàn thị trường USDT-M cho màn hình giao dịch: giữ 760 nến 1h ĐÃ ĐÓNG của mọi cặp (lần đầu ~2 phút,
+sau đó mỗi giờ chỉ tải vài nến mới), giá + funding mỗi phút, và chia coin thành 3 danh sách:
+
+  SẮP NÓNG   – coin chưa tăng ≥30%/24h, xếp theo điểm "sắp biến động mạnh" (coin_nong/du_bao.py)
+  ĐANG NÓNG  – tăng ≥30% so với 24h trước (nến 1h đã đóng) và giá còn gần đỉnh 24h
+  ĐÃ NÓNG    – có lần tăng nóng trong 72h qua nhưng giá đã rời đỉnh (đang yếu đi)
+
+Mọi con số là thống kê lịch sử (coin_nong/thong_ke.json, coin_nong/mo_hinh_sap_nong.json), không phải lệnh.
+"""
+import threading
+import time
+
+from coin_nong import du_bao as DB
+from coin_nong import phan_tich as PT
+
+H = 3_600_000
+GIU = 760                      # số nến 1h giữ mỗi coin (cần 721 cho điểm sắp nóng)
+LOAI = {"XAUUSDT", "XAGUSDT", "PAXGUSDT", "XAUTUSDT", "USDCUSDT", "FDUSDUSDT", "BTCDOMUSDT"}
+
+
+def parse(raw, now_ms):
+    return [{"t": int(x[0]), "o": float(x[1]), "h": float(x[2]), "l": float(x[3]), "c": float(x[4]),
+             "qv": float(x[7]), "tb": float(x[10])} for x in raw if int(x[6]) < now_ms]
+
+
+def ema(v, n):
+    k, e, out = 2 / (n + 1), None, []
+    for x in v:
+        e = x if e is None else e + k * (x - e)
+        out.append(e)
+    return out
+
+
+def atr1h(k, n=14):
+    tr = [k[0]["h"] - k[0]["l"]] + [max(b["h"] - b["l"], abs(b["h"] - a["c"]), abs(b["l"] - a["c"])) for a, b in zip(k, k[1:])]
+    return ema(tr, 2 * n - 1)[-1]
+
+
+def su_kien_gan(k, gio=72):
+    """Chỉ số nến 1h đầu tiên trong `gio` giờ qua có giá đóng ≥ 1,3 × giá đóng 24h trước (lần tăng nóng), hoặc None."""
+    n = len(k)
+    for i in range(max(24, n - gio), n):
+        if k[i]["c"] >= 1.3 * k[i - 24]["c"] and k[i]["t"] - k[i - 24]["t"] == 24 * H:
+            return i
+    return None
+
+
+def gay_cau_truc(k, i0):
+    """Quy tắc 'cạn đà' đã kiểm chứng: sau lần tăng nóng, nến 1h đóng dưới đáy của nến tạo đỉnh cao nhất."""
+    pk = i0
+    for j in range(i0 + 1, len(k)):
+        if k[j]["h"] > k[pk]["h"]:
+            pk = j
+        elif k[j]["c"] < k[pk]["l"]:
+            return True, pk
+    return False, pk
+
+
+class ThiTruong:
+    def __init__(self, cli, von=1000.0, rui_ro_pct=1.0):
+        self.cli = cli
+        self.k = {}                    # sym -> nến 1h đã đóng
+        self.onboard = {}
+        self.tick, self.prem = {}, {}
+        self.stats = PT.load_stats()
+        self.model = DB.load_model()
+        self.von, self.rr = von, rui_ro_pct
+        self.out = None
+        self.msg = "Chưa chạy"
+        self.loaded_hour = None
+        self.lock = threading.Lock()
+        self.kc = {}                   # bộ đệm nến cho biểu đồ
+
+    # ------------------------------------------------------------------ dữ liệu
+    def _universe(self):
+        info = self.cli.exchange_info()
+        self.onboard = {s["symbol"]: s.get("onboardDate") for s in info["symbols"]
+                        if s.get("contractType") == "PERPETUAL" and s.get("quoteAsset") == "USDT"
+                        and s.get("status") == "TRADING" and s["symbol"] not in LOAI}
+
+    def _klines(self, now_ms):
+        hour = now_ms // H
+        if self.loaded_hour == hour:
+            return
+        syms = sorted(self.onboard)
+        for n, s in enumerate(syms):
+            if n % 25 == 0:
+                self.msg = f"Đang tải nến 1h {n}/{len(syms)} coin…"
+            k = self.k.get(s)
+            try:
+                if k and hour * H - k[-1]["t"] <= 10 * H:
+                    new = parse(self.cli.klines(s, "1h", limit=int((hour * H - k[-1]["t"]) // H) + 2), now_ms)
+                    last = k[-1]["t"]
+                    k = k + [x for x in new if x["t"] > last]
+                else:
+                    k = parse(self.cli.klines(s, "1h", limit=GIU + 1), now_ms)
+                self.k[s] = k[-GIU:]
+            except Exception:
+                continue
+        for s in list(self.k):
+            if s not in self.onboard:
+                del self.k[s]
+        self.loaded_hour = hour
+
+    def update(self, now_ms=None):
+        now_ms = now_ms or int(time.time() * 1000)
+        if not self.onboard or (now_ms // H) != self.loaded_hour:
+            self._universe()
+        self._klines(now_ms)
+        self.tick = {t["symbol"]: t for t in self.cli.ticker_24h() if t["symbol"] in self.onboard}
+        self.prem = {p["symbol"]: p for p in self.cli.premium_index_all()}
+        out = self.compute(now_ms)
+        with self.lock:
+            self.out = out
+        self.msg = f"Cập nhật {time.strftime('%H:%M:%S')} · {len(self.k)} coin"
+        return out
+
+    # ------------------------------------------------------------------ phân tích
+    def _price(self, s):
+        t = self.tick.get(s)
+        return float(t["lastPrice"]) if t else self.k[s][-1]["c"]
+
+    def _funding(self, s):
+        try:
+            return float((self.prem.get(s) or {}).get("lastFundingRate") or 0)
+        except ValueError:
+            return 0.0
+
+    def _row(self, s):
+        t = self.tick.get(s) or {}
+        k = self.k.get(s) or []
+        return {"sym": s, "gia": self._price(s) if k or t else None, "pct24": float(t.get("priceChangePercent") or 0),
+                "vol24": float(t.get("quoteVolume") or 0), "funding": self._funding(s)}
+
+    def compute(self, now_ms):
+        btc = self.k.get("BTCUSDT") or []
+        btc24 = btc[-1]["c"] / btc[-25]["c"] - 1 if len(btc) >= 25 else 0.0
+        sap, dang, da, all_rows = [], [], [], []
+        for s, k in self.k.items():
+            if len(k) < 30:
+                continue
+            row = self._row(s)
+            all_rows.append(row)
+            price = row["gia"]
+            f = PT.features(k, row["funding"], self.onboard.get(s), now_ms, price=price)
+            if f is None:
+                continue
+            i0 = su_kien_gan(k)
+            if f["tang24"] >= PT.NGUONG and f["cach_dinh24"] > -0.15:
+                a = PT.analyze(s, f, self.stats, self.von, self.rr)
+                a.update(row)
+                dang.append(a)
+            elif i0 is not None:
+                da.append(self._da_nong(s, k, i0, row, now_ms))
+            elif len(k) >= DB.CAN and DB.trong_pham_vi(f["tang24"], self.model):
+                ff = DB.features(k[-DB.CAN:], btc24)
+                sc = DB.score(ff, self.model)
+                r = dict(row, diem=sc, xs=DB.calib(sc, self.model), dac_trung={
+                    "tang24": ff[0], "tang4h": ff[1], "tang7d": ff[2], "vol4x": ff[3], "vol24x": ff[4], "mua_chu_dong4h": ff[5],
+                    "bien_do72h": ff[7], "cach_dinh30d": ff[8], "atr_x": ff[10], "vol24_usdt": 10 ** ff[11] - 1},
+                    canh_bao=[])
+                if r["dac_trung"]["vol24_usdt"] < PT.THANH_KHOAN_THAP:
+                    r["canh_bao"].append("Volume 24h < 20 triệu USDT: thanh khoản mỏng, trượt giá lớn")
+                sap.append(r)
+        sap.sort(key=lambda r: -r["diem"])
+        dang.sort(key=lambda r: -r["dac_trung"]["tang24"])
+        da.sort(key=lambda r: r["gio_tu_su_kien"])
+        all_rows.sort(key=lambda r: -r["vol24"])
+        return {"time": now_ms, "sap_nong": sap[:40], "dang_nong": dang, "da_nong": da, "tat_ca": all_rows,
+                "btc24": btc24, "so_coin": len(self.k),
+                "mo_hinh": {"goc": self.model["goc"], "bins": [{"phan_vi": b["phan_vi"], **b["ngoai_mau"]} for b in self.model["bins"]]},
+                "tong_ket": {"so_su_kien": self.stats.get("so_su_kien"), "so_coin": self.stats.get("so_coin"),
+                             "giai_doan": self.stats.get("giai_doan"), "dinh_nghia": self.stats.get("dinh_nghia"),
+                             "chien_luoc": self.stats.get("chien_luoc"), "chi_phi": self.stats.get("chi_phi")}}
+
+    def _da_nong(self, s, k, i0, row, now_ms):
+        f0 = PT.features(k[:i0 + 1], row["funding"], self.onboard.get(s), k[i0]["t"] + H)
+        key, cell = PT.lookup(self.stats, f0)
+        broke, pk = gay_cau_truc(k, i0)
+        price = row["gia"]
+        peak = max(x["h"] for x in k[i0:])
+        e = k[i0]["c"]
+        return dict(row, gio_tu_su_kien=(len(k) - 1 - i0), tang_luc_nong=f0["tang24"], gia_luc_nong=e, dinh_sau_nong=peak,
+                    cach_dinh=price / peak - 1, so_voi_luc_nong=price / e - 1, gay_cau_truc=broke, nhom=key, so_mau=cell["n"],
+                    lich_su={"giam_72h": cell.get("giam_r72"), "trungvi_72h": cell.get("trungvi_r72"), "giam_7d": cell.get("giam_r168"),
+                             "trungvi_7d": cell.get("trungvi_r168"),
+                             "tang_them_20": PT.prob_ge(cell.get("max_tang_72") or [], 0.20),
+                             "tang_them_50": PT.prob_ge(cell.get("max_tang_72") or [], 0.50)},
+                    canh_bao=([f"Funding {row['funding'] * 100:.3f}% ≥ 0,05%: lịch sử short lỗ trung bình"] if row["funding"] >= PT.FUNDING_CAO else [])
+                    + (["Volume 24h < 20 triệu USDT: thanh khoản mỏng"] if row["vol24"] < PT.THANH_KHOAN_THAP else []))
+
+    # ------------------------------------------------------------------ chi tiết + biểu đồ
+    def chi_tiet(self, s):
+        """Kịch bản LONG / SHORT với cắt lỗ, chốt lời, khối lượng theo % rủi ro – kèm kết quả kiểm chứng của đúng kịch bản đó."""
+        out = self.out or {}
+        k = self.k.get(s)
+        info = None
+        for lst in ("sap_nong", "dang_nong", "da_nong"):
+            for r in out.get(lst) or []:
+                if r["sym"] == s:
+                    info = dict(r, danh_sach=lst)
+        if not k or len(k) < 30:
+            return {"sym": s, "info": info, "ke_hoach": None}
+        price = self._price(s)
+        at = atr1h(k)
+        hi24 = max(x["h"] for x in k[-24:])
+        lo24 = min(x["l"] for x in k[-24:])
+        plans = {}
+        nong = bool(info and info["danh_sach"] in ("dang_nong", "da_nong"))
+        # coin nóng: short cắt lỗ trên đỉnh 24h + 2 ATR (như kiểm chứng); coin khác: ±2 ATR(1h) quanh giá
+        for side, sl in (("LONG", price - 2 * at), ("SHORT", (max(hi24, price) if nong else price) + 2 * at)):
+            risk = abs(price - sl)
+            if risk <= 0 or sl <= 0:
+                continue
+            d = 1 if side == "LONG" else -1
+            pct = risk / price
+            tp = lambda r: price + d * r * risk if price + d * r * risk > 0 else None
+            plans[side] = {"vao": price, "sl": sl, "sl_pct": pct * 100, "tp1": tp(1.5), "tp2": tp(2), "tp3": tp(3),
+                           "qua_xa": pct > 0.25,
+                           "gia_tri_lenh": self.von * self.rr / 100 / (pct + 0.003), "rui_ro_usdt": self.von * self.rr / 100,
+                           "don_bay_toi_da": max(1, min(20, int(0.5 / (pct + 0.003))))}
+        st = (out.get("tong_ket") or {}).get("chien_luoc") or {}
+        kiem_chung = {
+            "LONG": {"ten": "Long coin trong top 'sắp nóng' (vào ngay hoặc chờ phá đỉnh 24h), cắt lỗ 2 ATR(1h)",
+                     "trong_mau": "−0,06 đến −0,13R/lệnh", "ngoai_mau": "−0,04 đến −0,12R/lệnh"},
+            "SHORT": {"ten": "Short khi cạn đà (gãy cấu trúc 1h) sau tăng nóng",
+                      "trong_mau": f"{(st.get('Short khi cạn đà (gãy cấu trúc 1h)') or {}).get('TP2.0', {}).get('trong_mau', {}).get('tbR', '–')}R/lệnh",
+                      "ngoai_mau": f"{(st.get('Short khi cạn đà (gãy cấu trúc 1h)') or {}).get('TP2.0', {}).get('ngoai_mau', {}).get('tbR', '–')}R/lệnh"}}
+        return {"sym": s, "info": info, "gia": price, "atr1h": at, "dinh24": hi24, "day24": lo24, "funding": self._funding(s),
+                "ke_hoach": plans, "kiem_chung": kiem_chung, "von": self.von, "rui_ro_pct": self.rr}
+
+    def nen(self, s, tf="1h", limit=500):
+        tf = tf if tf in ("1m", "5m", "15m", "1h", "4h", "1d", "1w") else "1h"
+        limit = max(50, min(1000, int(limit)))
+        key = (s, tf, limit)
+        hit = self.kc.get(key)
+        if hit and time.time() - hit[0] < 10:
+            return hit[1]
+        raw = self.cli.klines(s, tf, limit=limit)
+        data = [[int(x[0]), float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[7])] for x in raw]
+        if len(self.kc) > 200:
+            self.kc.clear()
+        self.kc[key] = (time.time(), data)
+        return data
