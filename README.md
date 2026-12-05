@@ -1,4 +1,4 @@
-# Coin Nóng 2.0 – theo dõi coin tăng nóng trên Binance Futures
+# Coin Nóng 2.1 – theo dõi coin tăng nóng trên Binance Futures
 
 Phần mềm Windows chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
@@ -7,7 +7,7 @@ Phần mềm Windows chỉ làm **một việc**: theo dõi các coin **tăng n�
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.0.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.1.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -15,11 +15,35 @@ Phần mềm Windows chỉ làm **một việc**: theo dõi các coin **tăng n�
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.0.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.1.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
 ## Giao diện
 
 Phần mềm mở trong cửa sổ riêng (dùng Edge hoặc Chrome có sẵn trên máy, chế độ ứng dụng, không có thanh địa chỉ). Bấm 🌓 để đổi nền tối hoặc sáng. **Đóng cửa sổ thì phần mềm vẫn chạy nền** để tiếp tục báo; muốn tắt hẳn thì vào **Cài đặt → Thoát hẳn**.
+
+### Kết luận cuối cùng: Long hay Short?
+
+Ở đầu cột phải, mỗi coin có một thẻ **Kết luận cuối cùng**. Thẻ gộp mọi chỉ số rồi đưa ra **một** trong các kết luận sau:
+
+| Kết luận | Khi nào | Vì sao |
+|---|---|---|
+| **SHORT** | Coin có tin **hủy niêm yết spot** và đang trong cửa sổ 30–120 phút sau tin | Kịch bản duy nhất dương ở cả hai giai đoạn kiểm chứng: +6,2%/lệnh ngoài mẫu, sau phí. Mẫu còn nhỏ: 24 tin. |
+| **CHỜ SHORT** | Có tin hủy niêm yết nhưng chưa đủ 30 phút | Những phút đầu sau tin, giá hay hồi kỹ thuật. |
+| **ĐỨNG NGOÀI – KHÔNG SHORT, KHÔNG LONG** | Coin nóng có funding ≥ 0,05% hoặc volume 24h < 20 triệu USDT | Đây là các luật né đã đứng vững ở cả hai giai đoạn. |
+| **ĐỨNG NGOÀI – nghiêng SHORT** | Mọi coin nóng còn lại | Giá thấp hơn sau 72h khoảng 61–70% số lần, nhưng 37–44% số lần giá còn tăng thêm ≥20% trước đó. Vì vậy short trung bình chỉ hòa hoặc lỗ sau phí. |
+| **ĐỨNG NGOÀI – chờ** | Coin sắp nóng | Mô hình đoán được biến động sẽ mạnh, nhưng không đoán được chiều. |
+
+- **Phần mềm không bao giờ kết luận LONG một coin nóng.** Lý do: mọi cách long đã kiểm chứng đều âm ngoài mẫu. Ví dụ, long khi giá hồi về EMA20 được −0,10R/lệnh.
+- Trong thẻ có **bảng chấm từng chỉ số**. Mỗi chỉ số cho biết nó nghiêng về SHORT hay LONG, kèm bằng chứng lịch sử:
+  - mức tăng, funding, volume, tuổi coin;
+  - khoảng cách tới đỉnh, vị trí so với EMA20 1h;
+  - nhóm lịch sử giống nhất;
+  - OI 24h/4h, tỷ lệ long/short tài khoản, mua/bán chủ động.
+- **Số chỉ số nghiêng về một phía không quyết định kết luận.** Tôi đã thử gộp 20 chỉ số thành một điểm:
+  - Trên dữ liệu dùng để dò: +0,37 đến +0,50R/lệnh.
+  - Trên dữ liệu mới: chỉ còn khoảng 0R.
+  - Kết quả với máy học (ridge, gradient boosting) cũng tương tự.
+  - Xem trang **Kiểm chứng** để biết chi tiết.
 
 ### 1. Giao dịch
 

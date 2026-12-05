@@ -1,0 +1,136 @@
+{
+ "so_su_kien": 4321,
+ "chia": "2025-07-01",
+ "co_so": {
+  "trong_mau": {
+   "n": 1240,
+   "giam72": 0.611,
+   "trungvi72": -0.051,
+   "squeeze20": 0.366
+  },
+  "ngoai_mau": {
+   "n": 3061,
+   "giam72": 0.697,
+   "trungvi72": -0.106,
+   "squeeze20": 0.435
+  }
+ },
+ "chien_luoc": [
+  {
+   "ten": "Short ngay khi nóng",
+   "huong": "SHORT",
+   "trong_mau": {
+    "n": 1240,
+    "tbR": -0.083,
+    "ci90": [
+     -0.18,
+     0.025
+    ]
+   },
+   "ngoai_mau": {
+    "n": 3081,
+    "tbR": -0.111,
+    "ci90": [
+     -0.154,
+     -0.068
+    ]
+   }
+  },
+  {
+   "ten": "Short khi gãy cấu trúc 1h",
+   "huong": "SHORT",
+   "trong_mau": {
+    "n": 1218,
+    "tbR": -0.067,
+    "ci90": [
+     -0.151,
+     0.029
+    ]
+   },
+   "ngoai_mau": {
+    "n": 2989,
+    "tbR": -0.041,
+    "ci90": [
+     -0.074,
+     -0.009
+    ]
+   }
+  },
+  {
+   "ten": "Short khi đóng dưới EMA20 1h",
+   "huong": "SHORT",
+   "trong_mau": {
+    "n": 1235,
+    "tbR": -0.115,
+    "ci90": [
+     -0.189,
+     -0.041
+    ]
+   },
+   "ngoai_mau": {
+    "n": 3064,
+    "tbR": -0.009,
+    "ci90": [
+     -0.036,
+     0.019
+    ]
+   }
+  },
+  {
+   "ten": "Long phá đỉnh 24h",
+   "huong": "LONG",
+   "trong_mau": {
+    "n": 731,
+    "tbR": 0.056,
+    "ci90": [
+     -0.046,
+     0.153
+    ]
+   },
+   "ngoai_mau": {
+    "n": 1809,
+    "tbR": -0.019,
+    "ci90": [
+     -0.069,
+     0.034
+    ]
+   }
+  },
+  {
+   "ten": "Long khi hồi về EMA20 1h",
+   "huong": "LONG",
+   "trong_mau": {
+    "n": 1230,
+    "tbR": -0.051,
+    "ci90": [
+     -0.13,
+     0.035
+    ]
+   },
+   "ngoai_mau": {
+    "n": 3044,
+    "tbR": -0.096,
+    "ci90": [
+     -0.142,
+     -0.054
+    ]
+   }
+  }
+ ],
+ "gop_chi_so": {
+  "mo_ta": "Gộp 20 chỉ số (mức tăng, khối lượng, cách đỉnh, funding, tuổi coin, BTC, OI 4h/24h, OI/khối lượng, mua/bán chủ động, long/short tài khoản & top trader) thành điểm, chọn 20% điểm cao nhất để short.",
+  "trong_mau_tbR": [
+   0.37,
+   0.5
+  ],
+  "ngoai_mau_tbR": [
+   -0.01,
+   0.02
+  ],
+  "may_hoc_ngoai_mau_tbR": [
+   -0.08,
+   0.1
+  ],
+  "ket_luan": "Điểm gộp đẹp trên dữ liệu dò tìm (+0,37…+0,50R/lệnh) nhưng về ≈0 trên dữ liệu mới: không phải lợi thế thật."
+ }
+}

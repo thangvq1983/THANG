@@ -255,7 +255,8 @@ class ThiTruong:
                       "ngoai_mau": f"{(st.get('Short khi cạn đà (gãy cấu trúc 1h)') or {}).get('TP2.0', {}).get('ngoai_mau', {}).get('tbR', '–')}R/lệnh"}}
         lmb = self.luc_mua_ban(s, float((self.tick.get(s) or {}).get("quoteVolume") or 0) or None,
                                so_sanh=bool(info and info["danh_sach"] == "dang_nong"))
-        return {"sym": s, "info": info, "gia": price, "atr1h": at, "luc_mua_ban": lmb, "dinh24": hi24, "day24": lo24, "funding": self._funding(s),
+        e20 = ema([x["c"] for x in k], 20)[-1]
+        return {"sym": s, "info": info, "gia": price, "atr1h": at, "ema20_1h": e20, "luc_mua_ban": lmb, "dinh24": hi24, "day24": lo24, "funding": self._funding(s),
                 "ke_hoach": plans, "kiem_chung": kiem_chung, "von": self.von, "rui_ro_pct": self.rr}
 
     def nen(self, s, tf="1h", limit=500):

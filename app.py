@@ -29,8 +29,9 @@ import cau_hinh as CH  # noqa: E402
 import cua_so  # noqa: E402
 import thong_bao as TB  # noqa: E402
 from binance_client import BinanceFutures  # noqa: E402
+from coin_nong import ket_luan as KL  # noqa: E402
 
-PHIEN_BAN = "2.0.0"
+PHIEN_BAN = "2.1.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -89,9 +90,10 @@ def bao_coin_nong(out, now, gieo=False):
         f = r.get("dac_trung") or {}
         l = r.get("lich_su") or {}
         base = r["sym"].replace("USDT", "")
-        dong = [f"{r.get('ket_luan', '')} · funding {r.get('funding', 0) * 100:.3f}% · KL 24h {r.get('vol24', 0) / 1e6:.0f}M USDT",
-                f"{r.get('so_mau', 0)} lần tương tự: {l.get('giam_72h', 0) * 100:.0f}% giá thấp hơn sau 72h, "
-                f"{l.get('tang_them_20', 0) * 100:.0f}% còn tăng ≥20% – chưa có lợi thế long/short"]
+        kl = KL.nhan_ngan(dict(r, danh_sach="dang_nong"))
+        dong = [f"Kết luận: {kl['nhan']} · funding {(r.get('funding') or 0) * 100:.3f}% · KL 24h {(r.get('vol24') or 0) / 1e6:.0f}M USDT",
+                f"{r.get('so_mau') or 0} lần tương tự: {(l.get('giam_72h') or 0) * 100:.0f}% giá thấp hơn sau 72h, "
+                f"{(l.get('tang_them_20') or 0) * 100:.0f}% còn tăng ≥20% – không long; short chưa có lợi thế"]
         items.append((f"nong|{r['sym']}", f"🔥 {base} tăng nóng {f.get('tang24', 0) * 100:+.0f}%/24h", dong, r["sym"]))
     if gieo:
         with NOTIFY_LOCK:
@@ -195,6 +197,11 @@ def du_lieu_san():
     o = (tt.out if tt else None) or {"sap_nong": [], "dang_nong": [], "da_nong": [], "tat_ca": [], "chua_co": True}
     keep = ("sap_nong", "dang_nong", "da_nong", "tat_ca", "btc24", "so_coin", "time", "chua_co")
     d = {k: o[k] for k in keep if k in o}
+    tin = {}
+    for e in (S["tin_out"] or {}).get("su_kien") or []:
+        tin.setdefault(e["sym"], []).append(e)
+    for lst in ("sap_nong", "dang_nong", "da_nong"):           # nhãn kết luận gọn cho từng dòng (bản sao, không sửa dữ liệu gốc)
+        d[lst] = [dict(r, kl=KL.nhan_ngan(dict(r, danh_sach=lst), tin.get(r["sym"]))) for r in d.get(lst) or []]
     d.update(busy=S["busy"], message=(tt.msg if tt and S["busy"] else S["msg"]), loi=S["loi"], tin=S["tin_out"],
              canh_bao=S["canh_bao"][-20:], phien_ban=PHIEN_BAN, von=CFG.c["von_usdt"], rui_ro_pct=CFG.c["rui_ro_pct"])
     return d
@@ -209,7 +216,7 @@ def du_lieu_kiem_chung():
     M = DB.load_model()
     return {"coin_nong": {k: st.get(k) for k in ("so_su_kien", "so_coin", "giai_doan", "dinh_nghia", "chi_phi", "chien_luoc")},
             "sap_nong": {"goc": M.get("goc"), "bins": [{"phan_vi": b["phan_vi"], **b["ngoai_mau"]} for b in M["bins"]]},
-            "tin": TN.load_kiem_chung(), "oi": LMB.load_kiem_chung()}
+            "tin": TN.load_kiem_chung(), "oi": LMB.load_kiem_chung(), "ket_luan": KL.load_kiem_chung()}
 
 
 def cai_dat():
@@ -268,7 +275,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(tt.nen(sym, tf, lim))
                 if p == "/api/oi":
                     return self._json(tt.lmb.bieu_do(sym, tf, lim))
-                return self._json(tt.chi_tiet(sym))
+                ct = tt.chi_tiet(sym)
+                tin = [e for e in (S["tin_out"] or {}).get("su_kien") or [] if e.get("sym") == sym]
+                ct["ket_luan"] = KL.ket_luan(ct.get("info"), ct.get("luc_mua_ban"), tin, ct.get("ema20_1h"), ct.get("gia"))
+                return self._json(ct)
             except Exception as e:
                 return self._json({"error": f"{type(e).__name__}: {e}"})
         self._send(404, '{"error":"not found"}')
