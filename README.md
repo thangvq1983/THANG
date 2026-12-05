@@ -17,7 +17,7 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
 
 Bản **portable** (`CoinNong_Portable_2.2.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-### Điện thoại Android (`CoinNong_2.2.0.apk`)
+### Điện thoại Android (`CoinNong_2.2.1.apk`)
 
 Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Tất cả), cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
 
@@ -26,16 +26,19 @@ Cài trên Redmi / Xiaomi (Android 7 trở lên):
 1. Tải file `.apk` về điện thoại rồi mở nó. Nếu máy hỏi, cho phép **cài ứng dụng không rõ nguồn gốc** cho trình duyệt hoặc trình quản lý tệp.
 2. Nếu Google Play Protect cảnh báo (vì ứng dụng không có trên Play Store), bấm **Thêm chi tiết → Vẫn cài đặt**.
 3. Mở **Coin Nóng** và bấm **Cho phép** khi máy hỏi quyền thông báo. Lần đầu mất khoảng 1–2 phút để tải nến 1h của mọi coin.
-4. Để vẫn nhận thông báo khi tắt màn hình, vào **Cài đặt** trong ứng dụng → **Mở cài đặt** (chạy nền không giới hạn pin) → **Cho phép**. Trên Xiaomi/Redmi còn cần:
-   - **Cài đặt → Ứng dụng → Coin Nóng → Tiết kiệm pin → Không hạn chế**
-   - **Cài đặt → Ứng dụng → Coin Nóng → Tự khởi chạy → Bật** (để tự chạy lại sau khi khởi động máy)
-   - Trong màn hình đa nhiệm, kéo thẻ Coin Nóng xuống và bấm biểu tượng **khóa** để MIUI/HyperOS không tự đóng.
+4. Mặc định ứng dụng chạy **thủ công**: chỉ tải dữ liệu khi bạn mở ứng dụng và khi bấm nút **🔄** trên thanh trên cùng. Không chạy ẩn, không giữ máy thức, không tự gọi Binance khi bạn không bấm → không hao pin và đỡ tốn dữ liệu mạng. Bấm **Quay lại** là thoát hẳn.
+   - Lần đầu tải khoảng 20 MB. Nến 1h được lưu lại trên máy, nên sau đó mỗi lần mở ứng dụng hoặc bấm 🔄 chỉ tải phần còn thiếu: thường khoảng 1–3 MB.
+   - Ở chế độ này chỉ có thông báo khi ứng dụng đang mở và vừa cập nhật.
+
+Muốn báo tin liên tục như bản máy tính: **Cài đặt → 📱 Điện thoại**:
+
+- **Tự cập nhật khi đang mở ứng dụng**: tự tải lại theo ô "Cập nhật mỗi (phút)" khi ứng dụng đang mở.
+- **Chạy nền để báo tin**: chạy liên tục kể cả khi tắt màn hình (có biểu tượng cố định trên thanh thông báo), **tốn pin** và khoảng 10–15 MB dữ liệu mỗi giờ. Khi bật, nên:
+  - bấm **Mở cài đặt** (chạy nền không giới hạn pin) → **Cho phép**;
+  - trên Xiaomi/Redmi: **Cài đặt → Ứng dụng → Coin Nóng → Tiết kiệm pin → Không hạn chế**, và **Tự khởi chạy → Bật**.
 
 Lưu ý:
 
-- Ứng dụng chạy nền liên tục (có biểu tượng cố định trên thanh thông báo) và giữ CPU thức để cập nhật mỗi phút, nên **tốn pin hơn bình thường**. Muốn dừng hẳn: **Cài đặt → Thoát**.
-- Dữ liệu mạng: lần đầu tải khoảng 20 MB; sau đó khoảng 10–15 MB mỗi giờ (≈ 300 MB/ngày) khi cập nhật mỗi phút. Nên dùng Wi-Fi; muốn tiết kiệm dữ liệu di động, tăng **Cập nhật mỗi (phút)** trong Cài đặt.
-- Bấm nút **Quay lại** chỉ ẩn ứng dụng; nó vẫn chạy nền để báo tin.
 - Cài bản mới đè lên bản cũ được, cài đặt vẫn giữ nguyên.
 
 ## Giao diện

@@ -32,6 +32,8 @@ public class CoinService extends Service {
     static volatile MayChu mayChu;
     static volatile int port = 0;
     static volatile String loiKhoiDong = null;
+    static volatile CoinService hienTai;
+    private volatile boolean nen = false;
     private PowerManager.WakeLock wl;
     private long lanCuoiCapNhat = 0;
 
@@ -84,12 +86,12 @@ public class CoinService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        hienTai = this;
         taoKenh(this);
-        startForeground(ID_CHAY, thongBaoChay("Đang khởi động…"));
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "coinnong:chay");
         wl.setReferenceCounted(false);
-        wl.acquire();
+        doiCheDo(chayNen(this));
         khoiDongNen();
     }
 
@@ -121,16 +123,35 @@ public class CoinService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (core == null) khoiDongNen();
-        return START_STICKY;
+        return nen ? START_STICKY : START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        if (hienTai == this) hienTai = null;
         if (wl != null && wl.isHeld()) wl.release();
         super.onDestroy();
     }
 
+    /** Chế độ chạy nền (người dùng tự bật): đọc thẳng từ cau_hinh.json. Mặc định TẮT – không chạy ẩn, không hao pin. */
+    static boolean chayNen(Context c) {
+        try { return Json.b(new vn.thang.coinnong.engine.CauHinh(c.getFilesDir()).c, "chay_nen"); } catch (Exception e) { return false; }
+    }
+
+    /** Bật: dịch vụ tiền cảnh + giữ máy thức để cập nhật và báo tin cả khi tắt màn hình. Tắt: chỉ chạy khi đang mở ứng dụng. */
+    synchronized void doiCheDo(boolean bat) {
+        nen = bat;
+        if (bat) {
+            startForeground(ID_CHAY, thongBaoChay("Đang theo dõi…"));
+            wl.acquire();
+        } else {
+            stopForeground(true);
+            if (wl.isHeld()) wl.release();
+        }
+    }
+
     void capNhatTrangThai(String msg) {
+        if (!nen) return;
         long now = System.currentTimeMillis();
         if (now - lanCuoiCapNhat < 20_000) return;
         lanCuoiCapNhat = now;
@@ -196,5 +217,7 @@ public class CoinService extends Service {
         }
 
         public void trangThai(String msg) { s.capNhatTrangThai(msg); }
+
+        public void doiCheDo(boolean bat) { s.doiCheDo(bat); }
     }
 }

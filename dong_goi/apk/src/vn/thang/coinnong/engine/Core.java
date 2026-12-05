@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.2.0";
+    public static final String PHIEN_BAN = "2.2.1";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -18,6 +18,7 @@ public final class Core {
         void thoat();
         String moCaiDatPin();                           // trả thông báo
         void trangThai(String msg);                     // cập nhật dòng chạy nền
+        void doiCheDo(boolean chayNen);                 // bật / tắt chạy nền (dịch vụ tiền cảnh + giữ máy thức)
     }
 
     public final File thuMuc;
@@ -191,7 +192,7 @@ public final class Core {
             msg = tt.msg;
             loi = null;
             double now = System.currentTimeMillis() / 1000.0;
-            baoCoinNong(out, now, lanDau);
+            baoCoinNong(out, now, lanDau && daBao().exists());   // lượt đầu chỉ ghi nhận – trừ lần cài đầu tiên chưa báo gì
             baoGiamSau(out, now);
             lanDau = false;
             tt.luuBoDem(new File(thuMuc, "nen_1h.bin"));
@@ -206,13 +207,20 @@ public final class Core {
 
     public void lamMoi() { synchronized (kick) { kicked = true; kick.notifyAll(); } }
 
+    /** Tự cập nhật theo chu kỳ? Tắt (mặc định trên điện thoại) = chỉ cập nhật khi mở ứng dụng và khi bấm 🔄. */
+    public boolean tuDong() { return Json.b(CFG.c, "tu_dong_cap_nhat") || Json.b(CFG.c, "chay_nen"); }
+
     void vongThiTruong() {
         while (!dung) {
             try { chayThiTruong(); } catch (Throwable ignored) {}
+            if (!tuDong()) {                                   // thủ công: tin sàn cập nhật cùng lúc, rồi chờ người dùng bấm 🔄
+                try { chayTin(); } catch (Throwable e) { tinOut = with(tinOut, "msg", "Lỗi đọc tin Binance: " + e.getClass().getSimpleName()); }
+                if (!busy && loi == null && tt != null) msg = tt.msg + " · bấm 🔄 để cập nhật";
+            }
             long until = System.currentTimeMillis() + (long) Math.max(1, d0(CFG.c, "cap_nhat_phut")) * 60_000;
             synchronized (kick) {
-                while (!kicked && !dung && System.currentTimeMillis() < until) {
-                    try { kick.wait(Math.max(1, until - System.currentTimeMillis())); } catch (InterruptedException e) { return; }
+                while (!kicked && !dung && (!tuDong() || System.currentTimeMillis() < until)) {
+                    try { kick.wait(tuDong() ? Math.max(1, until - System.currentTimeMillis()) : 60_000); } catch (InterruptedException e) { return; }
                 }
                 kicked = false;
             }
@@ -254,7 +262,7 @@ public final class Core {
     void vongTin() {
         try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
         while (!dung) {
-            try { chayTin(); } catch (Throwable e) { tinOut = with(tinOut, "msg", "Lỗi đọc tin Binance: " + e.getClass().getSimpleName()); }
+            if (tuDong()) try { chayTin(); } catch (Throwable e) { tinOut = with(tinOut, "msg", "Lỗi đọc tin Binance: " + e.getClass().getSimpleName()); }
             try { Thread.sleep(60_000); } catch (InterruptedException e) { return; }
         }
     }
@@ -304,6 +312,7 @@ public final class Core {
         d.put("phien_ban", PHIEN_BAN);
         d.put("von", CFG.von());
         d.put("rui_ro_pct", CFG.rr());
+        d.put("thu_cong", !tuDong());
         return d;
     }
 

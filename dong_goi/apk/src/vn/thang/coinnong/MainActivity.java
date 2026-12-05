@@ -107,19 +107,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (web != null) web.onResume();
-        if (CoinService.core == null) CoinService.batDau(this);
+        if (web != null) { web.onResume(); web.resumeTimers(); }
+        if (CoinService.core == null || CoinService.hienTai == null) CoinService.batDau(this);
     }
 
     @Override
     protected void onPause() {
-        if (web != null) web.onPause();
+        if (web != null) { web.onPause(); web.pauseTimers(); }   // ẩn ứng dụng: dừng mọi bộ hẹn giờ của trang
         super.onPause();
     }
 
     @Override
     public void onBackPressed() {
-        moveTaskToBack(true);   // giữ chạy nền để báo tin; thoát hẳn trong Cài đặt
+        CoinService s = CoinService.hienTai;
+        if (s != null && CoinService.chayNen(this)) { moveTaskToBack(true); return; }   // đang bật chạy nền: chỉ ẩn
+        if (s != null) s.dungHan(); else finishAndRemoveTask();                           // thủ công: thoát hẳn, không chạy ẩn
     }
 
     @Override

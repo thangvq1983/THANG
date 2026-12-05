@@ -26,7 +26,7 @@ a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inhe
 .pill{display:flex;gap:6px;align-items:center;padding:5px 10px;background:var(--p2);border-radius:999px;font-size:12px;white-space:nowrap}
 .pill b{font-weight:700}.dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px color-mix(in srgb,var(--up) 25%,transparent)}
 .dot.busy{background:var(--y);box-shadow:0 0 0 3px color-mix(in srgb,var(--y) 25%,transparent);animation:p 1s infinite alternate}.dot.err{background:var(--dn)}
-@keyframes p{to{opacity:.35}}
+@keyframes p{to{opacity:.35}}#ref.spin{animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
 .ib{position:relative;border:0;background:var(--p2);width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:15px}
 .ib:hover{background:var(--p3)}.ib .cnt{position:absolute;top:-4px;right:-4px;background:var(--dn);color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:0 5px;min-width:16px;text-align:center}
 .drop{position:absolute;right:12px;top:58px;width:380px;max-height:70vh;overflow:auto;background:var(--p1);border:1px solid var(--ln);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:50;display:none}
@@ -137,6 +137,7 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
   <div class="pill hide1" title="Bitcoin 24h">BTC <b id="btc" class="num">–</b></div>
   <div class="pill hide2" title="Số coin đang theo dõi"><span class="mu">Theo dõi</span> <b id="nsym">–</b></div>
   <div class="pill" title="Trạng thái cập nhật"><span class="dot" id="dot"></span><span id="st" class="mu">Đang khởi động…</span></div>
+  <button class="ib" id="ref" title="Cập nhật dữ liệu ngay">🔄</button>
   <button class="ib" id="bell" title="Thông báo gần đây">🔔<span class="cnt" id="bc" style="display:none">0</span></button>
   <button class="ib" id="theme" title="Sáng / Tối">🌓</button>
  </div>
@@ -187,7 +188,9 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
    <label for="gt">Mã bí mật</label><input type="password" id="gt" autocomplete="off"></div></div>
   <div class="pc"><h3 id="oscard">🖥️ Windows</h3>
    <div class="sw"><span id="kdt">Khởi động cùng Windows<small>Chạy nền khi đăng nhập để không bỏ lỡ thông báo</small></span><label class="tg"><input type="checkbox" id="kd"><i></i></label></div>
-   <div class="sw" id="pinrow" style="display:none"><span>Cho phép chạy nền không giới hạn pin<small>Cần để vẫn nhận thông báo khi tắt màn hình. Trên Xiaomi/Redmi: Pin → Không hạn chế, và bật Tự khởi chạy</small></span><button class="btn" id="pin">Mở cài đặt</button></div>
+   <div class="sw andr" style="display:none"><span>Tự cập nhật khi đang mở ứng dụng<small>Tắt (khuyên dùng): chỉ tải dữ liệu khi mở ứng dụng và khi bấm 🔄 – đỡ tốn dữ liệu mạng. Bật: tự tải lại theo ô "Cập nhật mỗi (phút)"</small></span><label class="tg"><input type="checkbox" id="tdc"><i></i></label></div>
+   <div class="sw andr" style="display:none"><span>Chạy nền để báo tin<small>Tắt (mặc định): không chạy ẩn, không hao pin – chỉ báo tin khi đang mở ứng dụng. Bật: chạy liên tục kể cả khi tắt màn hình (tốn pin và ~10–15 MB/giờ)</small></span><label class="tg"><input type="checkbox" id="cnen"><i></i></label></div>
+   <div class="sw" id="pinrow" style="display:none"><span>Cho phép chạy nền không giới hạn pin<small>Chỉ cần khi bật "Chạy nền để báo tin". Trên Xiaomi/Redmi: Pin → Không hạn chế, và bật Tự khởi chạy</small></span><button class="btn" id="pin">Mở cài đặt</button></div>
    <div class="sw"><span id="quitt">Thoát hẳn phần mềm<small>Đóng cửa sổ thì phần mềm vẫn chạy nền để báo tin</small></span><button class="btn d" id="quit">Thoát</button></div>
    <div class="note" id="info" style="margin-top:8px"></div></div>
  </div>
@@ -457,12 +460,12 @@ async function loadCD(){try{CD=await api('/api/cai_dat');}catch(e){return;}const
  $('#tbsw').innerHTML=TBN.map(([k,n,h])=>AND&&k==='windows'?[k,'Thông báo trên điện thoại','Hiện trên thanh thông báo, có rung']:[k,n,h]).map(([k,n,h])=>`<div class="sw"><span>${n}<small>${h}${k==='telegram'?(b.TELEGRAM_BOT_TOKEN&&b.TELEGRAM_CHAT_ID?' · đã điền':' · chưa điền token/chat ID'):k==='google_calendar'?(b.GCAL_URL&&b.GCAL_TOKEN?' · đã điền':' · chưa điền'):''}</small></span><label class="tg"><input type="checkbox" data-k="${k}" ${c.thong_bao[k]?'checked':''}><i></i></label></div>`).join('');
  $('#tgt').placeholder=b.TELEGRAM_BOT_TOKEN?'đã điền – để trống để giữ nguyên':'chưa điền';$('#tgc').placeholder=b.TELEGRAM_CHAT_ID?'đã điền – để trống để giữ nguyên':'chưa điền';
  $('#gu').placeholder=b.GCAL_URL?'đã điền':'chưa điền';$('#gt').placeholder=b.GCAL_TOKEN?'đã điền':'chưa điền';
- if(AND){$('#oscard').textContent='📱 Điện thoại';$('#kdt').innerHTML='Tự chạy khi bật máy<small>Chạy nền sau khi khởi động lại điện thoại để không bỏ lỡ thông báo</small>';
-  $('#quitt').innerHTML='Thoát hẳn<small>Dừng chạy nền và đóng ứng dụng – sẽ không nhận được thông báo cho tới khi mở lại</small>';$('#pinrow').style.display='';}
+ if(AND){$('#oscard').textContent='📱 Điện thoại';$('#kdt').innerHTML='Tự chạy khi bật máy<small>Chỉ có tác dụng khi bật "Chạy nền để báo tin"</small>';
+  $('#quitt').innerHTML='Thoát hẳn<small>Dừng chạy nền và đóng ứng dụng – sẽ không nhận được thông báo cho tới khi mở lại</small>';$('#pinrow').style.display='';$$('.andr').forEach(x=>x.style.display='');$('#tdc').checked=!!c.tu_dong_cap_nhat;$('#cnen').checked=!!c.chay_nen;}
  $('#kd').checked=CD.khoi_dong;$('#kd').disabled=!(CD.la_windows||AND);$('#info').textContent=`Phiên bản ${CD.phien_ban} · thư mục: ${CD.thu_muc}`;}
 $('#save').onclick=async()=>{const tb={};$$('#tbsw input').forEach(i=>tb[i.dataset.k]=i.checked);const bm={};
  [['tgt','TELEGRAM_BOT_TOKEN'],['tgc','TELEGRAM_CHAT_ID'],['gu','GCAL_URL'],['gt','GCAL_TOKEN']].forEach(([id,k])=>{const v=$('#'+id).value.trim();if(v)bm[k]=v;});
- const r=await api('/api/cai_dat',{cau_hinh:{von_usdt:+$('#von').value,rui_ro_pct:+$('#rr').value,cap_nhat_phut:+$('#cn').value,thong_bao:tb},bi_mat:bm});
+ const r=await api('/api/cai_dat',{cau_hinh:{von_usdt:+$('#von').value,rui_ro_pct:+$('#rr').value,cap_nhat_phut:+$('#cn').value,thong_bao:tb,...(CD&&CD.nen_tang==='android'?{tu_dong_cap_nhat:$('#tdc').checked,chay_nen:$('#cnen').checked}:{})},bi_mat:bm});
  if(r.ok===false){$('#cmsg').innerHTML=`<span class="dn">✖ ${esc(r.thong_bao)}</span>`;return;}
  ['tgt','tgc','gu','gt'].forEach(id=>$('#'+id).value='');$('#cmsg').innerHTML=`<span class="up">✔ ${esc(r.thong_bao||'Đã lưu')}</span>`;loadCD();};
 $('#test').onclick=async()=>{$('#cmsg').textContent='Đang gửi…';const r=await api('/api/thu_thong_bao',{});
@@ -471,6 +474,15 @@ $('#kd').onchange=async e=>{const r=await api('/api/khoi_dong',{bat:e.target.che
 $('#pin').onclick=async()=>{const r=await api('/api/pin',{});$('#cmsg').innerHTML=`<span class="up">${esc(r.thong_bao||'')}</span>`;};
 $('#quit').onclick=async()=>{if(!confirm('Thoát hẳn Coin Nóng? Bạn sẽ không nhận được thông báo cho tới khi mở lại.'))return;await api('/api/thoat',{});document.body.innerHTML='<div class="empty" style="padding-top:30vh">Đã thoát Coin Nóng. Bạn có thể đóng cửa sổ này.</div>';};
 
-loadData();setInterval(loadData,20000);setInterval(()=>{if(VIEW==='trade')loadChart(false)},5000);setInterval(()=>{if(VIEW==='trade')loadSide()},60000);setInterval(()=>{if(VIEW==='trade')loadOI()},60000);
+// Thủ công (mặc định trên điện thoại): không tự gọi Binance – biểu đồ, chi tiết, OI chỉ tải lại khi bấm 🔄 hoặc chọn coin
+const AUTO=()=>!(D&&D.thu_cong);let REF=false;
+$('#ref').onclick=async()=>{if(REF)return;REF=true;$('#ref').classList.add('spin');$('#st').textContent='Đang cập nhật…';$('#dot').className='dot busy';
+ try{await api('/api/lam_moi',{});}catch(e){}
+ const t0=Date.now();let seen=false;
+ const tick=async()=>{await loadData();if(D&&D.busy)seen=true;
+  if((seen&&!(D&&D.busy))||(!seen&&Date.now()-t0>8000)||Date.now()-t0>240000){REF=false;$('#ref').classList.remove('spin');if(VIEW==='trade'&&SYM){loadChart(true);loadSide();loadOI();}return;}
+  setTimeout(tick,1500);};
+ setTimeout(tick,800);};
+loadData();setInterval(loadData,20000);setInterval(()=>{if(VIEW==='trade'&&AUTO())loadChart(false)},5000);setInterval(()=>{if(VIEW==='trade'&&AUTO())loadSide()},60000);setInterval(()=>{if(VIEW==='trade'&&AUTO())loadOI()},60000);
 if(SYM)setTimeout(()=>{if(!CT)pick(SYM)},300);
 </script></body></html>"""

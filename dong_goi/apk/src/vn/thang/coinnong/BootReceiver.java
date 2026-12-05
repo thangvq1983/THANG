@@ -8,6 +8,7 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
-        if (CoinService.prefs(c).getBoolean("khoi_dong", true)) CoinService.batDau(c);
+        // chỉ khi người dùng bật "Chạy nền" (mặc định tắt để không hao pin, không tốn dữ liệu)
+        if (CoinService.chayNen(c) && CoinService.prefs(c).getBoolean("khoi_dong", true)) CoinService.batDau(c);
     }
 }

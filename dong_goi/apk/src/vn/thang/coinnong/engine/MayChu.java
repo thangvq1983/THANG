@@ -146,8 +146,10 @@ public final class MayChu {
             case "/api/cai_dat": {
                 try { core.CFG.luuBiMat(mm(b, "bi_mat")); }
                 catch (IllegalArgumentException e) { return json(with(core.caiDat(), "ok", false, "thong_bao", e.getMessage()), 200); }
+                boolean nen0 = Json.b(core.CFG.c, "chay_nen");
                 core.CFG.luu(mm(b, "cau_hinh"));
-                core.lamMoi();
+                if (Json.b(core.CFG.c, "chay_nen") != nen0) core.nt.doiCheDo(Json.b(core.CFG.c, "chay_nen"));
+                if (core.tuDong()) core.lamMoi();                // thủ công: lưu cài đặt không tự tải lại dữ liệu
                 return json(with(core.caiDat(), "ok", true, "thong_bao", "Đã lưu."), 200);
             }
             case "/api/khoi_dong": {

@@ -67,7 +67,7 @@ public final class ThiTruong {
     List<K> motCoin(String s, long hour, long nowMs) {
         List<K> kk = k.get(s);
         List<K> r;
-        if (kk != null && !kk.isEmpty() && hour * H - kk.get(kk.size() - 1).t <= 10 * H) {
+        if (kk != null && !kk.isEmpty() && hour * H - kk.get(kk.size() - 1).t <= 600 * H) {   // có nến cũ trong máy: chỉ tải phần còn thiếu (≤ 602 nến)
             long last = kk.get(kk.size() - 1).t;
             if (hour * H - last == H) return kk;                 // đã có nến 1h vừa đóng (mở lại trong cùng giờ): không cần tải
             List<K> nw = parse(cli.klines(s, "1h", (int) ((hour * H - last) / H) + 2), nowMs);
@@ -341,7 +341,7 @@ public final class ThiTruong {
     }
 
     public void napBoDem(File f) {
-        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 9 * H) return;
+        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 600 * H) return;
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 1 << 16))) {
             if (in.readInt() != 0x434E4B31) return;
             int n = in.readInt();

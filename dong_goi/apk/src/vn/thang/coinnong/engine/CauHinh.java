@@ -21,7 +21,7 @@ public final class CauHinh {
     static Map<String, Object> macDinh() {
         Map<String, Object> tb = new LinkedHashMap<>();
         for (String k : TB) tb.put(k, !k.equals("google_calendar"));
-        return map("von_usdt", 1000.0, "rui_ro_pct", 1.0, "cap_nhat_phut", 1.0, "port", 8687.0, "thong_bao", tb);
+        return map("von_usdt", 1000.0, "rui_ro_pct", 1.0, "cap_nhat_phut", 1.0, "port", 8687.0, "tu_dong_cap_nhat", false, "chay_nen", false, "thong_bao", tb);
     }
 
     static Map<String, Object> sao(Map<String, Object> a) { return m(Json.parse(Json.dump(a))); }
@@ -48,6 +48,8 @@ public final class CauHinh {
         long port = p == null ? 8687 : p.longValue();
         if (port < 1024 || port > 65535) port = 8687;
         c.put("port", (double) port);
+        c.put("tu_dong_cap_nhat", Json.b(c, "tu_dong_cap_nhat"));
+        c.put("chay_nen", Json.b(c, "chay_nen"));
         Map<String, Object> tb = mm(c, "thong_bao");
         if (tb == null) { tb = new LinkedHashMap<>(); c.put("thong_bao", tb); }
         for (String k : TB) tb.put(k, Json.b(tb, k));

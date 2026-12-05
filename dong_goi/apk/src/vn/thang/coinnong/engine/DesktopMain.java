@@ -15,6 +15,7 @@ public final class DesktopMain {
             public void thoat() { System.exit(0); }
             public String moCaiDatPin() { return "Không áp dụng"; }
             public void trangThai(String m) { System.out.println(m); }
+            public void doiCheDo(boolean b) { System.out.println("chạy nền: " + b); }
         });
         int port = a.length > 1 ? Integer.parseInt(a[1]) : (int) Json.d0(core.CFG.c, "port");
         new MayChu(core, port).batDau();
