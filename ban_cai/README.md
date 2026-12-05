@@ -1,7 +1,12 @@
-# Coin Nóng 2.2.0 – coin tăng nóng & coin giảm sâu (Windows)
+# Coin Nóng 2.2.0 – coin tăng nóng & coin giảm sâu (Windows + Android)
 
 - **CoinNong_Setup_2.2.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.2.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
 - **CoinNong_Portable_2.2.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_2.2.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.2.0.apk để tải, rồi mở file vừa tải để cài.
+  - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
+  - Mở ứng dụng, bấm **Cho phép** thông báo. Lần đầu mất 1–2 phút để tải dữ liệu.
+  - Để báo tin cả khi tắt màn hình (Xiaomi/Redmi): trong ứng dụng vào **Cài đặt → Mở cài đặt** → Cho phép; rồi **Cài đặt máy → Ứng dụng → Coin Nóng → Tiết kiệm pin: Không hạn chế** và **Tự khởi chạy: Bật**.
+  - Ứng dụng chạy nền liên tục nên tốn pin hơn và dùng khoảng 10–15 MB dữ liệu mỗi giờ. Muốn dừng: **Cài đặt → Thoát**.
 
 **Mới trong 2.2.0:** tab **📉 Giảm sâu**, liệt kê coin giảm ≥20% trong 24h. Số liệu được kiểm chứng trên 5.981 lần giảm sâu từ 2024 đến 2026.
 - **Cả thị trường sập** (BTC 24h < −3%), trong **2 giờ đầu**: phần mềm kết luận **LONG HỒI – thử nghiệm**.
@@ -23,6 +28,7 @@ Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **kh�
 sha256:
 - `CoinNong_Setup_2.2.0.exe`: `4fda091b56d40779c7f5be6e6757635e0aea2a42534522a06c83da61a14b31ef`
 - `CoinNong_Portable_2.2.0.zip`: `d09d6fca24a328afb61ff8cebb7d4476a90d7e8e89e1da6d76e18967fdb40a15`
+- `CoinNong_2.2.0.apk`: `3974b8f73a774b7c7cf33bab646acbe683ca5fb269e2be140ec2e3b4b53d4324`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
