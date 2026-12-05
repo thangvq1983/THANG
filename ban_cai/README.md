@@ -1,8 +1,8 @@
-# Bộ cài Binance Futures Scanner 1.24.0 (bản chính thức)
+# Bộ cài Binance Futures Scanner 1.25.0 (bản chính thức)
 
 ## Máy tính Windows
-- **BinanceScanner_Setup_1.24.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
-- **BinanceScanner_Portable_1.24.0.zip**: bản không cần cài.
+- **BinanceScanner_Setup_1.25.0.exe**: bấm vào tên file → **Download raw file** → bấm đúp để cài (Windows cảnh báo: More info → Run anyway).
+- **BinanceScanner_Portable_1.25.0.zip**: bản không cần cài.
 
 ## Điện thoại Android – ứng dụng APK "Binance 6 tiêu chí" (khuyên dùng, không cần Termux)
 1. Trên điện thoại, mở trình duyệt và tải **Binance6TieuChi_1.3.1.apk**:
@@ -28,6 +28,13 @@ Từ bản 1.1.0 ứng dụng **quét toàn bộ coin** trên Binance Futures, k
 4. Lần sau: chạm widget **Binance Scanner** hoặc gõ `bs` trong Termux. Tắt: `bs-tat`.
 
 Chi tiết: README mục 1b.
+
+Mới trong 1.25.0 (máy tính, và bản Termux trên điện thoại): **⚡ màn hình giao dịch kiểu sàn** – trang chính mới.
+- **Biểu đồ nến** 5m/15m/1h/4h/1D, khối lượng, EMA20/EMA50, đỉnh 24h, đường cắt lỗ/chốt lời; cập nhật mỗi 5 giây; nền tối (nút Sáng/Tối).
+- **3 danh sách**: **Sắp nóng** (sắp biến động mạnh), **Đang nóng** (tăng ≥30%/24h), **Đã nóng** (rời đỉnh, có đánh dấu gãy cấu trúc) + tìm mọi coin.
+- Bên phải: xác suất lịch sử, kịch bản **LONG và SHORT** (vào, cắt lỗ, chốt lời 1,5R/2R/3R, giá trị lệnh theo 1% vốn, đòn bẩy tối đa) và kết quả kiểm chứng.
+- **Trung thực:** “sắp nóng” dự báo được **biến động** (nhóm điểm cao nhất: 13% số lần tăng ≥30% trong 24h, gấp ~20 lần bình thường) nhưng **không dự báo được hướng** (23% số lần giảm ≥20%). Long theo danh sách lỗ −0,04 đến −0,12R/lệnh khi kiểm chứng 2025–2026. Hãy coi đây là danh sách theo dõi.
+- Trang tổng hợp cũ: menu **Tổng hợp cũ**. APK 1.3.1 không đổi.
 
 Mới trong 1.24.0 (máy tính) và APK 1.3.1 (điện thoại): **🔥 Coin tăng nóng – phân tích dựa trên 4.325 lần tăng nóng thật**.
 
