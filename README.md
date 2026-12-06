@@ -7,7 +7,7 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.4.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.4.1.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -15,9 +15,9 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.4.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.4.1.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-### Điện thoại Android (`CoinNong_2.4.0.apk`)
+### Điện thoại Android (`CoinNong_2.4.1.apk`)
 
 Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Toàn thị trường), cùng dữ liệu 5 sàn khác, cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
 
@@ -112,6 +112,7 @@ Từ bản 2.4, phần mềm tổng hợp liên tục cho **mọi** cặp USDT v
 
 - **Chỉ số Binance** (tính từ nến 1h): thay đổi 4h / 24h / 7 ngày, giá so với EMA 20 ngày, vị trí trong biên độ 30 ngày, khối lượng so với trung bình 7 ngày, tỷ lệ mua chủ động, biên độ 1h, funding.
 - **OI Binance cho mọi coin**: OI thay đổi 4h / 24h và tỷ lệ tài khoản long/short. Phần mềm tải dần 40 coin mỗi lượt và làm mới mỗi coin sau 30 phút.
+- **Lọc và sắp xếp** (từ 2.4.1): nút lọc **🔥 Tăng cực nóng** (tăng ≥ +30% trong 24h) và **📉 Giảm cực sâu** (giảm ≤ −20% trong 24h), cùng các nút *Có lệnh LONG/SHORT*, *Phiếu nghiêng LONG/SHORT*; mỗi nút ghi số coin. Thanh **Sắp xếp**: Mặc định, % 24h tăng dần ↑, % 24h giảm dần ↓, 7 ngày giảm dần ↓. Thanh sắp xếp có ở mọi danh sách trừ Tin sàn và được nhớ cho lần mở sau.
 - **5 sàn khác**: giá, funding, OI và khối lượng 24h của **OKX, Bybit, Bitget, Gate, Hyperliquid**.
   - Funding Hyperliquid được đổi ra kỳ 8 giờ.
   - Funding trung bình được tính theo trọng số OI, kèm số sàn có funding dương / âm.

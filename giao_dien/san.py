@@ -91,7 +91,8 @@ table.sc .ev{display:block;color:var(--mu);font-size:11px;font-weight:400}
 .tqg>div{background:var(--p3);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:1px;min-width:0}
 .tqg span{font-size:11px;color:var(--mu)}.tqg b{font-size:15px}.tqg small{font-size:10.5px;color:var(--mu);overflow-wrap:anywhere}
 .lc{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.lc button{border:1px solid var(--ln);background:none;color:var(--tx);border-radius:14px;padding:3px 9px;font-size:11.5px;cursor:pointer}
-.lc button.on{background:var(--y);color:#111;border-color:var(--y)}
+.lc button.on{background:var(--y);color:#111;border-color:var(--y)}.lc button small{opacity:.7}
+.sx{align-items:center;margin:0 0 6px}.sx>span{font-size:11.5px;margin-right:2px}
 .pvl{margin-top:8px;display:flex;flex-direction:column;gap:2px}.pv{padding:6px 0;border-top:1px solid var(--ln)}
 .pv>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:center}.pv .num{font-size:12px;margin-top:2px}.pv small{display:block;color:var(--mu);font-size:11px}
 .qd{border-radius:10px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:3px;border:2px solid var(--ln)}
@@ -168,6 +169,7 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
   <div class="srch"><input id="q" placeholder="Tìm coin, ví dụ BTC" autocomplete="off"></div>
   <div class="desc" id="desc"></div>
   <div id="tq"></div>
+  <div id="sx" class="lc sx"></div>
   <div class="list" id="list"></div>
  </section>
  <section class="card">
@@ -277,7 +279,14 @@ function tqBox(T){if(!T)return'';const b=T.btc||{},f=T.fng,c=T.cg,st=T.trang_tha
  ${c?`<div><span>Vốn hóa toàn thị trường</span><b>${big(c.von_hoa_usd)}</b><small class="${c.von_hoa_pct24>=0?'up':'dn'}">24h ${c.von_hoa_pct24>=0?'+':''}${(+c.von_hoa_pct24).toFixed(1)}% · BTC chiếm ${(+c.btc_ty_trong).toFixed(1)}%</small></div>`:''}
  <div><span>OI các sàn khác</span><b>${big(Object.values(T.oi_san||{}).reduce((a,x)=>a+x,0))}</b><small>${Object.entries(T.oi_san||{}).map(([n,v])=>n+' '+big(v)).join(' · ')||'–'}</small></div></div>
  <div class="note">Nguồn: ${Object.entries(st).map(([n,v])=>`${n} <span class="${/coin/.test(v)?'up':'mu'}">${esc(/coin/.test(v)?'✔':v.startsWith('lỗi')?'✖ không truy cập được':v)}</span>`).join(' · ')} · OI Binance đã có ${T.oi_da_co}/${T.so_coin} coin (tải dần mỗi lượt)</div>
- <div class="lc">${[['all','Tất cả'],['lenh','Có lệnh LONG/SHORT'],['pl','Phiếu nghiêng LONG'],['ps','Phiếu nghiêng SHORT']].map(([k,n])=>`<button data-l="${k}" class="${LOC===k?'on':''}">${n}</button>`).join('')}</div></div>`;}
+ <div class="lc">${LOCS.map(([k,n])=>`<button data-l="${k}" class="${LOC===k?'on':''}">${n}<small> ${(D.tat_ca||[]).filter(LOCF[k]).length}</small></button>`).join('')}</div></div>`;}
+const NONG=30,SAU=-20;
+const LOCS=[['all','Tất cả'],['nong','🔥 Tăng cực nóng ≥+30%'],['sau','📉 Giảm cực sâu ≤−20%'],['lenh','Có lệnh LONG/SHORT'],['pl','Phiếu nghiêng LONG'],['ps','Phiếu nghiêng SHORT']];
+const LOCF={all:()=>true,nong:r=>+r.pct24>=NONG,sau:r=>+r.pct24<=SAU,lenh:r=>r.qd&&(r.qd.lenh==='LONG'||r.qd.lenh==='SHORT'),pl:r=>r.ph&&r.ph.diem>=2,ps:r=>r.ph&&r.ph.diem<=-2};
+let SX=ls.get('sx')||'mac';
+const SXS=[['mac','Mặc định'],['tang','% 24h tăng dần ↑'],['giam','% 24h giảm dần ↓'],['t7','7 ngày giảm dần ↓']];
+function sxBar(){return TAB==='tin'?'':`<span class="mu">Sắp xếp:</span>${SXS.filter(([k])=>k!=='t7'||TAB==='tat_ca').map(([k,n])=>`<button data-x="${k}" class="${SX===k?'on':''}">${n}</button>`).join('')}`;}
+$('#sx').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;SX=b.dataset.x;ls.set('sx',SX);renderList();};
 $('#tq').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LOC=b.dataset.l;ls.set('loc',LOC);renderList();};
 function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
  for(const t of ['sap_nong','dang_nong','da_nong','tat_ca'])$('#n_'+t).textContent=(D[t]||[]).length;
@@ -286,7 +295,10 @@ function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));$('#desc').textContent=DESC[TAB];
  let rs=(TAB==='tin'?TR:(D[TAB]||[])).filter(r=>!q||r.sym.includes(q));if(q&&!rs.length)rs=(D.tat_ca||[]).filter(r=>r.sym.includes(q));
  $('#tq').innerHTML=TAB==='tat_ca'?tqBox(D.tong_quan):'';
- if(TAB==='tat_ca'&&LOC!=='all')rs=rs.filter(r=>LOC==='lenh'?(r.qd&&(r.qd.lenh==='LONG'||r.qd.lenh==='SHORT')):LOC==='pl'?(r.ph&&r.ph.diem>=2):(r.ph&&r.ph.diem<=-2));
+ if(TAB==='tat_ca'&&LOC!=='all')rs=rs.filter(LOCF[LOC]||LOCF.all);
+ $('#sx').innerHTML=sxBar();
+ const sx=SX!=='mac'?SX:TAB==='tat_ca'&&LOC==='nong'?'giam':TAB==='tat_ca'&&LOC==='sau'?'tang':'mac';
+ if(TAB!=='tin'&&sx!=='mac'){const f=sx==='t7'?(r=>r.r7==null?-1e9:r.r7):(r=>+r.pct24||0);rs=rs.slice().sort(sx==='tang'?(a,b)=>f(a)-f(b):(a,b)=>f(b)-f(a));}
  $('#list').innerHTML=rs.length?rs.slice(0,300).map(r=>`<div class="row ${r.sym===SYM?'on':''}" data-s="${r.sym}"><span class="s">${esc(r.sym.replace(/USDT$/,''))}<small>/USDT</small></span>
   <span class="r num">${fx(r.gia)}</span><span class="r"><span class="chg num ${r.pct24>=0?'up':'dn'}">${r.pct24>=0?'+':''}${(+r.pct24).toFixed(2)}%</span></span><span class="m">${metric(TAB,r)}</span></div>`).join('')
   :`<div class="empty">${TAB==='tin'?'Chưa có tin niêm yết / hủy niêm yết nào trong 3 ngày qua với coin có hợp đồng vĩnh cửu.<br><small>'+esc((D.tin&&D.tin.msg)||'')+'</small>':D.chua_co?'⏳ Đang tải dữ liệu lần đầu (khoảng 2–3 phút)…':'Hiện không có coin nào trong danh sách này.'}</div>`;}
