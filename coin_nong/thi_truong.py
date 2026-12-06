@@ -13,6 +13,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from coin_nong import bat_dau as BD
 from coin_nong import du_bao as DB
 from coin_nong import giam_sau as GS
 from coin_nong import luc_mua_ban as LMB
@@ -317,6 +318,7 @@ class ThiTruong:
         c = TH.chi_so(k)
         if c:
             r.update({key: c[key] for key in ("r4", "r24", "r7", "xe20", "taker", "vsurge", "pos30", "atrp")})
+        r["bd"] = BD.su_kien(k, r.get("gia"))           # báo sớm: coin bắt đầu chạy mạnh (±10%/4h)
         return r
 
     def compute(self, now_ms):

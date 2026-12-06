@@ -340,6 +340,7 @@ public final class ThiTruong {
             Map<String, Object> full = new LinkedHashMap<>(row);
             Map<String, Object> cs = TongHop.chiSo(kk);
             if (cs != null) for (String key : new String[]{"r4", "r24", "r7", "xe20", "taker", "vsurge", "pos30", "atrp"}) full.put(key, cs.get(key));
+            full.put("bd", BatDau.suKien(kk, d(row, "gia")));   // báo sớm: coin bắt đầu chạy mạnh (±10%/4h)
             all.add(full);
             Double price = d(row, "gia");
             Map<String, Object> f = PhanTich.features(kk, d0(row, "funding"), onboard.get(s), nowMs, price);

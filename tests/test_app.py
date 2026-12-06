@@ -173,6 +173,18 @@ class TestApp(unittest.TestCase):
     def test_port_range(self):
         self.assertEqual(CH.chuan_hoa(dict(CH.copy.deepcopy(CH.MAC_DINH), port=99999))["port"], 8687)
 
+    def test_bao_bat_dau_gop(self):
+        app = self.app
+        rows = [{"sym": f"B{i}USDT", "bd": {"huong": "tang" if i % 2 else "giam", "r4": (0.1 + i / 100) * (1 if i % 2 else -1),
+                                             "gio": 0, "t": 1000 + i}} for i in range(5)] + [{"sym": "OLDUSDT", "bd": {"huong": "tang", "r4": 0.2, "gio": 2, "t": 5}}]
+        n0 = len(self.sent)
+        moi = app.bao_bat_dau({"tat_ca": rows}, 7000)
+        self.assertEqual(len(moi), 5)                                   # coin báo từ 2 giờ trước không báo nữa
+        self._cho_gui(n0 + 1)                                           # gộp 1 thông báo
+        self.assertIn("2 coin bắt đầu TĂNG", self.sent[-1][0])
+        self.assertIn("không phải lệnh", self.sent[-1][1][-1])
+        self.assertEqual(app.bao_bat_dau({"tat_ca": rows}, 7100), [])  # không báo lại
+
     def test_giam_sau_alert_gop(self):
         app = self.app
         rows = [{"sym": f"C{i}USDT", "trong_cua_so": True, "giam_luc_phat_hien": -0.2 - i / 100, "gia_luc_phat_hien": 1 + i,

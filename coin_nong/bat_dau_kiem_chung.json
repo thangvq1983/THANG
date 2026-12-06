@@ -1,0 +1,106 @@
+{
+ "dinh_nghia": "Nến 1h vừa đóng cửa cao (thấp) hơn giá 4 giờ trước từ 10% trở lên, coin chưa tăng ≥30% (chưa giảm ≥20%) trong 24h, volume 24h ≥ 20 triệu USDT, lần đầu trong 24 giờ. 935 coin USDT vĩnh cửu Binance 2024-01 → 2026-11 (gồm coin đã hủy niêm yết).",
+ "giai_doan": "trước = 2024-01 → 2025-06 · sau = 2025-07 → 2026-11",
+ "chi_phi": "Lệnh thử: vào ở giá mở nến kế tiếp, cắt lỗ 2 ATR(1h), chốt lời 2R, giữ tối đa 24 giờ; trừ phí + trượt giá 0,30%.",
+ "nguong": 0.1,
+ "so_moi_ngay": 6.5,
+ "nhom": {
+  "tang": {
+   "truoc": {
+    "n": 1664,
+    "tiep10": 0.412,
+    "quay10": 0.32,
+    "cung_huong24": 0.448,
+    "tv24": -1.45,
+    "theo": {
+     "tbR": -0.02,
+     "ci95": [
+      -0.14,
+      0.095
+     ],
+     "thang": 0.426
+    },
+    "nguoc": {
+     "tbR": -0.109,
+     "ci95": [
+      -0.237,
+      0.023
+     ],
+     "thang": 0.376
+    }
+   },
+   "sau": {
+    "n": 2074,
+    "tiep10": 0.485,
+    "quay10": 0.522,
+    "cung_huong24": 0.363,
+    "tv24": -4.32,
+    "theo": {
+     "tbR": -0.044,
+     "ci95": [
+      -0.094,
+      0.011
+     ],
+     "thang": 0.355
+    },
+    "nguoc": {
+     "tbR": -0.001,
+     "ci95": [
+      -0.056,
+      0.049
+     ],
+     "thang": 0.448
+    }
+   }
+  },
+  "giam": {
+   "truoc": {
+    "n": 1048,
+    "tiep10": 0.314,
+    "quay10": 0.409,
+    "cung_huong24": 0.417,
+    "tv24": 1.86,
+    "theo": {
+     "tbR": -0.091,
+     "ci95": [
+      -0.355,
+      0.163
+     ],
+     "thang": 0.408
+    },
+    "nguoc": {
+     "tbR": 0.055,
+     "ci95": [
+      -0.243,
+      0.379
+     ],
+     "thang": 0.474
+    }
+   },
+   "sau": {
+    "n": 2072,
+    "tiep10": 0.51,
+    "quay10": 0.468,
+    "cung_huong24": 0.595,
+    "tv24": -2.84,
+    "theo": {
+     "tbR": 0.021,
+     "ci95": [
+      -0.024,
+      0.066
+     ],
+     "thang": 0.523
+    },
+    "nguoc": {
+     "tbR": -0.073,
+     "ci95": [
+      -0.127,
+      -0.022
+     ],
+     "thang": 0.367
+    }
+   }
+  }
+ },
+ "ket_luan": "Lúc coin MỚI BẮT ĐẦU chạy mạnh, khả năng chạy tiếp thêm 10% và khả năng quay đầu 10% trong 24 giờ gần ngang nhau. Vào lệnh theo hướng chạy hay ngược hướng đều KHÔNG có lãi ổn định sau phí ở cả hai giai đoạn (đã thử thêm ngưỡng 5/8/12%, volume đột biến, hướng BTC, xu hướng 7 ngày, mua/bán chủ động, funding). Vì vậy phần mềm chỉ BÁO SỚM để bạn theo dõi – không gắn nhãn LONG/SHORT."
+}

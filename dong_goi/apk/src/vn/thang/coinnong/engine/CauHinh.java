@@ -8,7 +8,7 @@ import static vn.thang.coinnong.engine.Json.*;
 /** Bản Java của cau_hinh.py: cau_hinh.json + .env (bí mật, không bao giờ trả giá trị ra ngoài). */
 public final class CauHinh {
     public static final String[] BI_MAT = {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GCAL_URL", "GCAL_TOKEN"};
-    static final String[] TB = {"windows", "am_thanh", "telegram", "google_calendar", "coin_vua_nong", "tin_huy_niem_yet", "coin_giam_sau", "tin_hieu_short", "dau_hieu_giam"};
+    static final String[] TB = {"windows", "am_thanh", "telegram", "google_calendar", "coin_vua_nong", "tin_huy_niem_yet", "coin_giam_sau", "tin_hieu_short", "dau_hieu_giam", "bat_dau_chay"};
     final File path, envPath;
     public volatile Map<String, Object> c;
 

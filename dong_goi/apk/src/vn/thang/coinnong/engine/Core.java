@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.6.0";
+    public static final String PHIEN_BAN = "2.7.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -184,6 +184,55 @@ public final class Core {
         return guiThongBao(items, now, "dh");
     }
 
+    static String dsBd(List<Map<String, Object>> L) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < Math.min(6, L.size()); i++) {
+            if (i > 0) b.append(", ");
+            b.append(base(s(L.get(i), "sym"))).append(' ').append(Fmt.f("%+.0f%%", d0(mm(L.get(i), "bd"), "r4") * 100));
+        }
+        if (L.size() > 6) b.append(" … +").append(L.size() - 6);
+        return b.toString();
+    }
+
+    /** BÁO SỚM coin vừa bắt đầu chạy mạnh (±10%/4h) – gộp 1 thông báo mỗi lượt, như app.bao_bat_dau. */
+    List<Map<String, Object>> baoBatDau(Map<String, Object> out, double now, boolean gieo) {
+        List<Map<String, Object>> moi = new ArrayList<>();
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Object o : ll(out, "tat_ca")) { Map<String, Object> bd = mm(m(o), "bd"); if (bd != null && d0(bd, "gio") <= 1) rows.add(m(o)); }
+        if (rows.isEmpty()) return moi;
+        synchronized (notifyLock) {
+            ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
+            for (Map<String, Object> r : rows) if (dd.moi(khoaBd(r), now)) moi.add(r);
+            if (moi.isEmpty()) return moi;
+            List<String> ks = new ArrayList<>();
+            for (Map<String, Object> r : moi) ks.add(khoaBd(r));
+            if (gieo || !Json.b(CFG.tb(), "bat_dau_chay")) { dd.ghi(ks, now); return new ArrayList<>(); }
+            List<Map<String, Object>> tang = new ArrayList<>(), giam = new ArrayList<>();
+            for (Map<String, Object> r : moi) ("tang".equals(s(mm(r, "bd"), "huong")) ? tang : giam).add(r);
+            Collections.sort(tang, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(mm(b, "bd"), "r4"), d0(mm(a, "bd"), "r4")); } });
+            Collections.sort(giam, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(mm(a, "bd"), "r4"), d0(mm(b, "bd"), "r4")); } });
+            List<String> phan = new ArrayList<>();
+            if (!tang.isEmpty()) phan.add("🚀 " + tang.size() + " coin bắt đầu TĂNG");
+            if (!giam.isEmpty()) phan.add("🔻 " + giam.size() + " coin bắt đầu GIẢM");
+            String tieu = "⏱️ Báo sớm: " + Json.join(" · ", phan) + " (4 giờ qua)";
+            Map<String, Object> nhom = mm(BatDau.loadKiemChung(), "nhom");
+            Map<String, Object> g = nhom == null ? null : mm(nhom, tang.isEmpty() ? "giam" : "tang");
+            double a = d0(g == null ? null : mm(g, "truoc"), "tiep10"), b2 = d0(g == null ? null : mm(g, "sau"), "tiep10");
+            List<Object> dong = new ArrayList<>();
+            if (!tang.isEmpty()) dong.add("Tăng: " + dsBd(tang));
+            if (!giam.isEmpty()) dong.add("Giảm: " + dsBd(giam));
+            dong.add(Fmt.f("Lịch sử: chỉ khoảng %.0f–%.0f%% số lần chạy tiếp thêm 10%% trong 24h, số lần quay đầu 10%% gần bằng.", Math.min(a, b2) * 100, Math.max(a, b2) * 100));
+            dong.add("CHỈ ĐỂ THEO DÕI – không phải lệnh LONG/SHORT: vào theo hay ngược hướng đều chưa có lãi ổn định sau phí.");
+            Map<String, Object> top = tang.isEmpty() ? giam.get(0) : tang.get(0);
+            themCanhBao("bd", tieu, dong, s(top, "sym"), now);
+            guiSau(tieu, dong, s(top, "sym"));
+            dd.ghi(ks, now);
+        }
+        return moi;
+    }
+
+    static String khoaBd(Map<String, Object> r) { return "bd|" + s(r, "sym") + "|" + (long) d0(mm(r, "bd"), "t"); }
+
     List<Map<String, Object>> baoGiamSau(Map<String, Object> out, double now) {
         List<Map<String, Object>> moi = new ArrayList<>();
         if (!Json.b(CFG.tb(), "coin_giam_sau")) return moi;
@@ -264,6 +313,7 @@ public final class Core {
             baoGiamSau(out, now);
             baoTinHieuShort(out, now);
             baoDauHieu(out, now, gieo);
+            baoBatDau(out, now, gieo);
             soLuot++;
             lanDau = tt.loadedHour == null && soLuot < 3;     // lượt đầu chưa tải đủ nến: tiếp tục chỉ ghi nhận (tối đa 3 lượt)
             tt.luuBoDem(new File(thuMuc, "nen_1h.bin"));
@@ -417,7 +467,7 @@ public final class Core {
         List<Object> bins = new ArrayList<>();
         for (Object o : ll(M, "bins")) { Map<String, Object> b = m(o); Map<String, Object> x = map("phan_vi", b.get("phan_vi")); x.putAll(mm(b, "ngoai_mau")); bins.add(x); }
         return map("coin_nong", cn, "sap_nong", map("goc", M.get("goc"), "bins", bins), "tin", TinTuc.loadKiemChung(), "oi", LucMuaBan.loadKiemChung(),
-                "ket_luan", KetLuan.loadKiemChung(), "giam_sau", GiamSau.loadKiemChung(), "tong_hop", TongHop.loadKiemChung(), "dau_hieu", TongHop.loadDauHieu());
+                "ket_luan", KetLuan.loadKiemChung(), "giam_sau", GiamSau.loadKiemChung(), "tong_hop", TongHop.loadKiemChung(), "dau_hieu", TongHop.loadDauHieu(), "bat_dau", BatDau.loadKiemChung());
     }
 
     public Map<String, Object> caiDat() {

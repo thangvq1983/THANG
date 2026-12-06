@@ -35,7 +35,7 @@ from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
 from coin_nong import tong_hop as TH  # noqa: E402
 
-PHIEN_BAN = "2.6.0"
+PHIEN_BAN = "2.7.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -246,6 +246,51 @@ def bao_dau_hieu(out, now, gieo=False):
     return gui_thong_bao(items, now, "dh")
 
 
+def bao_bat_dau(out, now, gieo=False):
+    """BÁO SỚM coin vừa bắt đầu chạy mạnh (±10%/4h, nến 1h vừa đóng). Gộp mọi coin mới trong lượt thành 1 thông báo."""
+    rows = [r for r in out.get("tat_ca") or [] if (r.get("bd") or {}).get("gio", 9) <= 1]
+    khoa = lambda r: f"bd|{r['sym']}|{r['bd']['t']}"
+    with NOTIFY_LOCK:
+        dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
+        moi = [r for r in rows if dd.moi(khoa(r), now)]
+        if not moi:
+            return []
+        if gieo or not CFG.c["thong_bao"].get("bat_dau_chay", True):
+            dd.ghi([khoa(r) for r in moi], now)
+            return []
+        tang = sorted([r for r in moi if r["bd"]["huong"] == "tang"], key=lambda r: -r["bd"]["r4"])
+        giam = sorted([r for r in moi if r["bd"]["huong"] == "giam"], key=lambda r: r["bd"]["r4"])
+        ds = lambda L: ", ".join(f"{r['sym'].replace('USDT', '')} {r['bd']['r4'] * 100:+.0f}%" for r in L[:6]) + (f" … +{len(L) - 6}" if len(L) > 6 else "")
+        phan = ([f"🚀 {len(tang)} coin bắt đầu TĂNG"] if tang else []) + ([f"🔻 {len(giam)} coin bắt đầu GIẢM"] if giam else [])
+        tieu = "⏱️ Báo sớm: " + " · ".join(phan) + " (4 giờ qua)"
+        nhom = (load_bat_dau().get("nhom") or {})
+        def ls(h):
+            a, b = (nhom.get(h) or {}).get("truoc") or {}, (nhom.get(h) or {}).get("sau") or {}
+            return f"{min(a.get('tiep10', 0), b.get('tiep10', 0)) * 100:.0f}–{max(a.get('tiep10', 0), b.get('tiep10', 0)) * 100:.0f}%"
+        dong = ([f"Tăng: {ds(tang)}"] if tang else []) + ([f"Giảm: {ds(giam)}"] if giam else []) + [
+            f"Lịch sử: chỉ khoảng {ls('tang') if tang else ls('giam')} số lần chạy tiếp thêm 10% trong 24h, số lần quay đầu 10% gần bằng.",
+            "CHỈ ĐỂ THEO DÕI – không phải lệnh LONG/SHORT: vào theo hay ngược hướng đều chưa có lãi ổn định sau phí."]
+        top = (tang or giam)[0]
+        them_canh_bao("bd", tieu, dong, top["sym"], now)
+        gui_sau(tieu, dong, top["sym"])
+        dd.ghi([khoa(r) for r in moi], now)
+    return moi
+
+
+_BD = None
+
+
+def load_bat_dau():
+    global _BD
+    if _BD is None:
+        try:
+            from coin_nong import bat_dau as BD
+            _BD = BD.load_kiem_chung()
+        except Exception:
+            _BD = {}
+    return _BD
+
+
 # ---------------------------------------------------------------- luồng nền
 def chay_thi_truong():
     from coin_nong.thi_truong import ThiTruong
@@ -263,6 +308,7 @@ def chay_thi_truong():
         bao_giam_sau(out, time.time())
         bao_tin_hieu_short(out, time.time())
         bao_dau_hieu(out, time.time(), gieo=S["lan_dau"])
+        bao_bat_dau(out, time.time(), gieo=S["lan_dau"])
         # Còn gieo (chỉ ghi nhận) khi lượt đầu chưa tải đủ nến (< 90% coin) – tối đa 3 lượt – để coin tải muộn không bị báo nhầm là "mới"
         S["so_luot"] = S.get("so_luot", 0) + 1
         S["lan_dau"] = tt.loaded_hour is None and S["so_luot"] < 3
@@ -361,7 +407,7 @@ def du_lieu_kiem_chung():
     return {"coin_nong": {k: st.get(k) for k in ("so_su_kien", "so_coin", "giai_doan", "dinh_nghia", "chi_phi", "chien_luoc")},
             "sap_nong": {"goc": M.get("goc"), "bins": [{"phan_vi": b["phan_vi"], **b["ngoai_mau"]} for b in M["bins"]]},
             "tin": TN.load_kiem_chung(), "oi": LMB.load_kiem_chung(), "ket_luan": KL.load_kiem_chung(),
-            "giam_sau": GS.load_kiem_chung(), "tong_hop": TH.load_kiem_chung(), "dau_hieu": TH.load_dau_hieu()}
+            "giam_sau": GS.load_kiem_chung(), "tong_hop": TH.load_kiem_chung(), "dau_hieu": TH.load_dau_hieu(), "bat_dau": load_bat_dau()}
 
 
 def cai_dat():
