@@ -10,12 +10,20 @@ public final class GiamSau {
 
     public static Map<String, Object> loadKiemChung() { return TaiNguyen.json("giam_sau_kiem_chung.json"); }
 
-    /** Nhiều coin sập CÙNG ĐỢT là cùng một rủi ro: chia tổng tối đa tongPct% vốn cho mọi coin đang trong cửa sổ vào. */
+    static final int DOT_GIO = 24;   // các coin sập do thị trường trong 24 giờ qua tính là CÙNG MỘT ĐỢT
+
+    /** Chia tổng tối đa tongPct% vốn cho MỌI coin của đợt sập (24 giờ qua, kể cả coin đã hết giờ vào). */
     static void chiaRuiRo(List<Map<String, Object>> rows, double tongPct) {
         List<Map<String, Object>> ds = new ArrayList<>();
-        for (Map<String, Object> r : rows) if (Json.b(r, "trong_cua_so") && mm(r, "ke_hoach_long") != null) ds.add(r);
+        int dot = 0;
+        for (Map<String, Object> r : rows) {
+            if (!"thi_truong_sap".equals(s(r, "nhom_giam")) || d0(r, "gio_tu_su_kien") >= DOT_GIO) continue;
+            dot++;
+            if (Json.b(r, "trong_cua_so") && mm(r, "ke_hoach_long") != null) ds.add(r);
+        }
         if (ds.isEmpty()) return;
-        double tran = tongPct / ds.size();
+        double tran = tongPct / dot;
+        for (Map<String, Object> r : ds) mm(r, "ke_hoach_long").put("so_coin_cung_dot", (double) dot);
         for (Map<String, Object> r : ds) {
             Map<String, Object> kh = mm(r, "ke_hoach_long");
             double cu = d0(kh, "rui_ro_pct");
@@ -24,7 +32,6 @@ public final class GiamSau {
                 kh.put("rui_ro_pct", tran);
                 kh.put("rui_ro_usdt", d0(kh, "rui_ro_usdt") * f);
                 kh.put("gia_tri_lenh", d0(kh, "gia_tri_lenh") * f);
-                kh.put("so_coin_cung_dot", (double) ds.size());
             }
         }
     }
@@ -56,12 +63,12 @@ public final class GiamSau {
         List<Object> cb = new ArrayList<>();
         if (d0(row, "vol24") < 20e6) cb.add("Volume 24h < 20 triệu USDT: thanh khoản mỏng, trượt giá lớn");
         Map<String, Object> kh = null;
-        if (nhom.equals("thi_truong_sap") && gia != 0) {
+        if (tcs && gia != 0) {                 // chỉ có kế hoạch khi còn trong 2 giờ đầu
             double r = Math.min(rr, 0.5), slPct = d0(Q, "sl_pct") / 100;
             kh = map("vao", gia, "sl", gia * (1 - slPct), "sl_pct", Q.get("sl_pct"), "giu_gio", Q.get("giu_gio"),
                     "thoat_luc_ms", (double) (nowMs + (long) (d0(Q, "giu_gio") * H)), "rui_ro_pct", r,
                     "rui_ro_usdt", von * r / 100, "gia_tri_lenh", von * r / 100 / (slPct + 0.003),
-                    "don_bay_toi_da", (double) Math.max(1, Math.min(3, (int) (1 / (2 * (slPct + 0.003) + 0.01)))));
+                    "don_bay_toi_da", (double) Math.max(1, Math.min(3, (int) (1 / (2 * (slPct + 0.003) + 0.025)))));
         }
         return with(row, "gio_tu_su_kien", (double) gioTu, "giam_luc_phat_hien", giam, "gia_luc_phat_hien", e, "btc24_luc_do", btc24,
                 "nhom_giam", nhom, "ten_nhom", nhom.equals("thi_truong_sap") ? "Cả thị trường sập" : "Giảm riêng lẻ",

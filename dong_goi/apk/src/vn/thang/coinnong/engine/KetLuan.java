@@ -122,21 +122,26 @@ public final class KetLuan {
 
         List<Object> ts = new ArrayList<>(tin == null ? Collections.emptyList() : tin);
         Collections.sort(ts, new Comparator<Object>() { public int compare(Object a, Object b) { return Double.compare(d0(m(b), "t"), d0(m(a), "t")); } });
+        // hợp đồng sắp bị đóng (tin hủy futures trong 7 ngày) chặn mọi lệnh, kể cả khi có tin hủy spot mới hơn
+        for (Object o : ts) {
+            Map<String, Object> e = m(o);
+            String hd = s(e, "huong_dan") == null ? "" : s(e, "huong_dan");
+            if ("HUY_FUTURES".equals(s(e, "loai")) && d0(e, "phut") < 7 * 1440)
+                return kq(base, "ĐỨNG NGOÀI", "cam", "KHÔNG VÀO LỆNH – hợp đồng sắp bị đóng", "Theo thông báo của Binance", list(hd),
+                        "Đóng vị thế đang có. Không mở lệnh mới.", e);
+        }
         for (Object o : ts) {
             Map<String, Object> e = m(o);
             String loai = s(e, "loai"), tt = s(e, "trang_thai"), hd = s(e, "huong_dan") == null ? "" : s(e, "huong_dan");
             if ("HUY_SPOT".equals(loai) && "CÓ THỂ SHORT".equals(tt))
-                return kq(base, "SHORT", "short", "SHORT NGAY – tin hủy niêm yết spot", "Đã kiểm chứng: trung bình +3,8% đến +6,5% mỗi lệnh sau phí (vào càng sớm càng tốt) · mẫu nhỏ: 24 tin – kết quả thật có thể kém hơn",
-                        list(hd, "Cách vào này có lãi ở cả hai giai đoạn kiểm chứng."),
+                return kq(base, "SHORT", "short", "SHORT NGAY – tin hủy niêm yết spot", "Thử nghiệm: trung bình +4% đến +7% mỗi lệnh sau phí, nhưng mẫu rất nhỏ (24 tin) và ở giai đoạn 2024-01→2025-06 khoảng tin cậy còn chạm âm – kết quả thật có thể kém hơn nhiều",
+                        list(hd, "Giai đoạn 2025-07 → nay: có lãi rõ. Giai đoạn 2024-01 → 2025-06: lãi trung bình dương nhưng chưa chắc chắn (mẫu nhỏ)."),
                         "Điểm vào: SHORT ngay ở giá hiện tại" + (coGia ? " (~" + Fmt.g6(gia) + ")" : "")
                                 + ". Cắt lỗ: cao hơn giá vào 15%" + (coGia ? " (" + Fmt.g6(gia * 1.15) + ")" : "")
-                                + ". Sau 8 giờ thì đóng lệnh, dù lãi hay lỗ. Rủi ro tối đa 1% vốn.", e);
+                                + ". Sau 8 giờ kể từ lúc vào thì đóng lệnh, dù lãi hay lỗ. Rủi ro tối đa 0,5% vốn.", e);
             if ("HUY_SPOT".equals(loai) && "CHỜ".equals(tt))
                 return kq(base, "ĐỨNG NGOÀI", "cho", "CHỜ SHORT – tin hủy niêm yết, chưa vào", "Đã kiểm chứng (mẫu nhỏ)", list(hd),
                         "Chưa vào lệnh. Điểm vào: từ 30 đến 120 phút sau tin – phần mềm sẽ báo. Những phút đầu giá hay hồi lên.", e);
-            if ("HUY_FUTURES".equals(loai) && d0(e, "phut") < 7 * 1440)
-                return kq(base, "ĐỨNG NGOÀI", "cam", "KHÔNG VÀO LỆNH – hợp đồng sắp bị đóng", "Theo thông báo của Binance", list(hd),
-                        "Đóng vị thế đang có. Không mở lệnh mới.", e);
         }
 
         if ("giam_sau".equals(ds)) {
@@ -182,6 +187,20 @@ public final class KetLuan {
                 if ("VAO".equals(tt)) cam.add("Có tín hiệu short gãy đà tăng nhưng bị bỏ qua cho an toàn: chỉ số hiện tại nằm trong nhóm dễ bị ép giá.");
                 return kq(base, "ĐỨNG NGOÀI", "cam", "KHÔNG VÀO LỆNH – dễ bị ép giá", "Luật né đã kiểm chứng ở cả 2 giai đoạn", cam,
                         "Không short, không long coin này. Bỏ qua.", null);
+            }
+            Double gHt = coGia ? gia : d(info, "gia");
+            double sl0 = d0(th, "sl");
+            boolean coG = gHt != null && gHt != 0;
+            if ("VAO".equals(tt) && !(coG && gHt < sl0 && sl0 <= gHt * 1.5)) {
+                List<Object> ly = new ArrayList<>();
+                ly.add(coG && sl0 <= gHt ? "Giá hiện tại đã cao hơn mức cắt lỗ " + Fmt.g6(sl0) + ": vào lúc này là chạm cắt lỗ ngay."
+                        : coG ? "Cắt lỗ " + Fmt.g6(sl0) + " cách giá hiện tại quá xa (hơn 50%): rủi ro quá lớn."
+                        : "Chưa có giá hiện tại để tính điểm vào.");
+                ly.addAll(lyDo);
+                Map<String, Object> rr = kq(base, "ĐỨNG NGOÀI", "dung", "BỎ – điểm vào SHORT không còn hợp lệ", soTh, ly,
+                        "Không vào lệnh. Bỏ tín hiệu này.", null);
+                rr.put("tin_hieu", th);
+                return rr;
             }
             if ("VAO".equals(tt)) {
                 List<Object> ly = new ArrayList<>(thLy);

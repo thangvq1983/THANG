@@ -6,6 +6,12 @@ import static vn.thang.coinnong.engine.Json.*;
 /** Bản Java của coin_nong/bang_lenh.py: bảng mọi coin có tín hiệu ĐÃ KIỂM CHỨNG, ghi rõ điểm vào / cắt lỗ / chốt lời. */
 public final class BangLenh {
     static final long H = 3_600_000L;
+    static final int CU_PHUT = 15;   // dữ liệu cũ hơn 15 phút: không hiện "VÀO NGAY"
+
+    public static boolean duLieuCu(Map<String, Object> d, Long nowMs) {
+        Double t = d(d, "time");
+        return nowMs != null && nowMs != 0 && t != null && t != 0 && nowMs - t > CU_PHUT * 60_000L;
+    }
 
     static String[] nguon(String loai) {
         if ("tin".equals(loai)) return new String[]{"Tin hủy niêm yết spot", "Đã kiểm chứng, mẫu nhỏ (24 tin)"};
@@ -22,7 +28,7 @@ public final class BangLenh {
         return r;
     }
 
-    public static List<Object> tao(Map<String, Object> d, Map<String, List<Object>> tin, double von, double rr) {
+    public static List<Object> tao(Map<String, Object> d, Map<String, List<Object>> tin, double von, double rr, Long nowMs) {
         Map<String, Map<String, Object>> out = new LinkedHashMap<>();
         List<String> syms = new ArrayList<>(tin.keySet());
         Collections.sort(syms);
@@ -77,7 +83,14 @@ public final class BangLenh {
             }
         }
         List<Map<String, Object>> rows = new ArrayList<>();
-        for (Map<String, Object> r : out.values()) if (r != null) rows.add(r);
+        boolean cu = duLieuCu(d, nowMs);
+        boolean coNow = nowMs != null && nowMs != 0;
+        for (Map<String, Object> r : out.values()) {
+            if (r == null) continue;
+            Double han = d(r, "vao_truoc_ms");
+            if ("VAO".equals(r.get("trang_thai")) && coNow && (cu || (han != null && han != 0 && nowMs > han))) continue;
+            rows.add(r);
+        }
         Collections.sort(rows, new Comparator<Map<String, Object>>() {
             public int compare(Map<String, Object> a, Map<String, Object> c) {
                 int x = Boolean.compare(!"VAO".equals(a.get("trang_thai")), !"VAO".equals(c.get("trang_thai")));

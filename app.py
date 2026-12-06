@@ -9,10 +9,12 @@ thoát hẳn bằng nút "Thoát" trong trang Cài đặt.
 Cách chạy:  python app.py          (mở cửa sổ)
             python app.py --nen    (chỉ chạy nền – dùng khi khởi động cùng Windows)
 """
+import hmac
 import json
 import logging
 import logging.handlers
 import os
+import secrets
 import socket
 import sys
 import threading
@@ -48,6 +50,7 @@ S = {"tt": None, "tin": None, "cli": None, "busy": False, "msg": "Đang khởi �
 NOTIFY_LOCK = threading.Lock()
 _GUI_Q = []
 _GUI_CV = threading.Condition()
+GUI_TOI_DA_GIAY = 10 * 60
 
 
 def _luong_gui():
@@ -56,9 +59,14 @@ def _luong_gui():
         with _GUI_CV:
             while not _GUI_Q:
                 _GUI_CV.wait()
-            tieu_de, dong, url, cfg, env = _GUI_Q.pop(0)
+            tieu_de, dong, url, cfg, env, t0 = _GUI_Q.pop(0)
+        if time.time() - t0 > GUI_TOI_DA_GIAY:          # mạng chậm/mất lâu: tin "vào trước HH:MM" có thể đã quá hạn → bỏ
+            log.warning("Bỏ thông báo quá cũ (%.0f phút): %s", (time.time() - t0) / 60, tieu_de)
+            continue
         try:
-            TB.gui(tieu_de, dong, url, cfg, env)
+            for kenh, ok, ghi_chu in TB.gui(tieu_de, dong, url, cfg, env):
+                if not ok:
+                    log.warning("Gửi %s không thành công: %s", kenh, ghi_chu)
         except Exception:
             log.exception("Lỗi khi gửi thông báo")
 
@@ -68,7 +76,7 @@ def gui_sau(tieu_de, dong, sym):
     with _GUI_CV:
         if not any(t.name == "gui-thong-bao" for t in threading.enumerate()):
             threading.Thread(target=_luong_gui, name="gui-thong-bao", daemon=True).start()
-        _GUI_Q.append((tieu_de, dong, f"http://127.0.0.1:{c['port']}/?s={sym}", dict(c["thong_bao"]), CFG.env()))
+        _GUI_Q.append((tieu_de, dong, f"http://127.0.0.1:{c['port']}/?s={sym}", dict(c["thong_bao"]), CFG.env(), time.time()))
         _GUI_CV.notify()
 
 
@@ -89,6 +97,34 @@ def client():
 
 
 # ---------------------------------------------------------------- thông báo
+_DD = None
+
+
+def _dd():
+    """Danh sách "đã báo" giữ trong bộ nhớ (file chỉ để lưu khi tắt/mở): ghi file lỗi cũng không làm báo lặp lại mỗi lượt.
+    Luôn gọi trong NOTIFY_LOCK."""
+    global _DD
+    if _DD is None:
+        _DD = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
+    return _DD
+
+
+def ghi_nhan(items, now):
+    """Chỉ ghi nhận các khoá (không báo): lượt đầu sau khi mở phần mềm, hoặc loại thông báo đang tắt –
+    để bật lại sau không bị dồn báo những coin cũ."""
+    with NOTIFY_LOCK:
+        dd = _dd()
+        dd.ghi([x[0] for x in items if dd.moi(x[0], now)], now)
+    return []
+
+
+def tin_theo_coin():
+    tin = {}
+    for e in (S["tin_out"] or {}).get("su_kien") or []:
+        tin.setdefault(e["sym"], []).append(e)
+    return tin
+
+
 def them_canh_bao(loai, tieu_de, dong, sym, now):
     S["canh_bao"].append({"ts": int(now * 1000), "loai": loai, "tieu_de": tieu_de, "dong": dong, "sym": sym})
     S["canh_bao"] = S["canh_bao"][-60:]
@@ -99,7 +135,7 @@ def gui_thong_bao(items, now, loai):
     if not items:
         return []
     with NOTIFY_LOCK:
-        dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
+        dd = _dd()
         moi = [x for x in items if dd.moi(x[0], now)]
         for khoa, tieu_de, dong, sym in moi:
             them_canh_bao(loai, tieu_de, dong, sym, now)
@@ -127,13 +163,8 @@ def bao_coin_nong(out, now, gieo=False):
                 f"{r.get('so_mau') or 0} lần tương tự: {(l.get('giam_72h') or 0) * 100:.0f}% giá thấp hơn sau 72h, "
                 f"{(l.get('tang_them_20') or 0) * 100:.0f}% còn tăng ≥20% – không long"]
         items.append((f"nong|{r['sym']}", f"🔥 {base} tăng nóng {f.get('tang24', 0) * 100:+.0f}%/24h", dong, r["sym"]))
-    if gieo:
-        with NOTIFY_LOCK:
-            dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
-            dd.ghi([x[0] for x in items if dd.moi(x[0], now)], now)
-        return []
-    if not CFG.c["thong_bao"]["coin_vua_nong"]:
-        return []
+    if gieo or not CFG.c["thong_bao"]["coin_vua_nong"]:
+        return ghi_nhan(items, now)
     return gui_thong_bao(items, now, "nong")
 
 
@@ -152,14 +183,16 @@ def gan_ke_hoach_short(ct):
 def bao_tin_hieu_short(out, now):
     """Coin nóng có tín hiệu SHORT (gãy cấu trúc + đủ điều kiện lúc nóng) – báo một lần cho mỗi lần gãy."""
     from coin_nong import tin_hieu_short as THS
-    if not CFG.c["thong_bao"].get("tin_hieu_short", True):
-        return []
     c = CFG.c
+    tin = tin_theo_coin()
     items = []
     for lst in ("dang_nong", "da_nong"):
         for r in out.get(lst) or []:
             th = r.get("tin_hieu_short") or {}
-            if th.get("trang_thai") != "VAO" or KL.nhan_ngan(dict(r, danh_sach=lst))["muc"] != "short":
+            if th.get("trang_thai") != "VAO":
+                continue
+            k = KL.ket_luan(dict(r, danh_sach=lst), None, tin.get(r["sym"]), None, r.get("gia"))
+            if k["muc"] != "short" or k.get("tin"):       # bị luật né / tin hủy hợp đồng chặn, hoặc là lệnh theo tin (báo riêng)
                 continue
             kh = THS.ke_hoach(th, r.get("gia"), c["von_usdt"], min(c["rui_ro_pct"], 0.5))
             if not kh:
@@ -171,27 +204,34 @@ def bao_tin_hieu_short(out, now):
                     f"(chạm cắt lỗ mất {kh['rui_ro_usdt']:.2f} USDT)",
                     "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo." + oi_txt(r)]
             items.append((f"short|{r['sym']}|{th.get('t_gay')}", f"🔻 SHORT NGAY {base} – vào trước {gio(kh.get('vao_truoc_ms'))}", dong, r["sym"]))
+    if not c["thong_bao"].get("tin_hieu_short", True):
+        return ghi_nhan(items, now)
     return gui_thong_bao(items, now, "short")
 
 
 def bao_giam_sau(out, now):
     """Coin giảm sâu khi CẢ THỊ TRƯỜNG SẬP, trong 2 giờ đầu: gộp thành MỘT thông báo (lúc sập có thể hàng trăm coin)."""
-    if not CFG.c["thong_bao"].get("coin_giam_sau"):
-        return []
-    rows = [r for r in out.get("giam_sau") or [] if r.get("trong_cua_so")]
+    tin = tin_theo_coin()
+    rows = [r for r in out.get("giam_sau") or [] if r.get("trong_cua_so") and r.get("ke_hoach_long")
+            and KL.ket_luan(dict(r, danh_sach="giam_sau"), None, tin.get(r["sym"]))["huong"] == "LONG"]
     if not rows:
         return []
     with NOTIFY_LOCK:
-        dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
+        dd = _dd()
         moi = [r for r in rows if dd.moi(f"giam|{r['sym']}|{r['gia_luc_phat_hien']}", now)]
         if not moi:
+            return []
+        if not CFG.c["thong_bao"].get("coin_giam_sau"):
+            dd.ghi([f"giam|{r['sym']}|{r['gia_luc_phat_hien']}" for r in moi], now)
             return []
         moi.sort(key=lambda r: r["giam_luc_phat_hien"])
         top = moi[0]
         tieu = (f"📉 Thị trường sập (BTC {top['btc24_luc_do'] * 100:+.1f}%/24h) – LONG HỒI NGAY {len(moi)} coin (thử nghiệm)")
         dong = [", ".join(f"{r['sym'].replace('USDT', '')} {r['giam_luc_phat_hien'] * 100:.0f}%" for r in moi[:8])
                 + (f" … +{len(moi) - 8}" if len(moi) > 8 else ""),
-                "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh sau 72 giờ · rủi ro ≤0,5% vốn (lợi thế yếu)"]
+                "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh 72 giờ sau khi vào",
+                f"Rủi ro: TỔNG tối đa 1% vốn cho CẢ ĐỢT sập (~{top['ke_hoach_long']['rui_ro_pct']:.2f}% mỗi coin, "
+                f"{top['ke_hoach_long'].get('so_coin_cung_dot', len(moi))} coin cùng đợt) – đã vào đủ 1% thì không vào thêm. Lợi thế yếu, thử nghiệm."]
         them_canh_bao("giam", tieu, dong, top["sym"], now)
         gui_sau(tieu, dong, top["sym"])
         dd.ghi([f"giam|{r['sym']}|{r['gia_luc_phat_hien']}" for r in moi], now)
@@ -207,6 +247,8 @@ def bao_tin(ev, now):
         if r["loai"] != "HUY_SPOT" or r["trang_thai"] not in ("CHỜ", "CÓ THỂ SHORT"):
             continue
         p = r.get("ke_hoach") or {}
+        if r["trang_thai"] == "CÓ THỂ SHORT" and not p:     # chưa có giá (vừa mở phần mềm): chờ lượt sau để báo kèm điểm vào
+            continue
         base = r["sym"].replace("USDT", "")
         if r["trang_thai"] == "CHỜ":
             tieu = f"📰 Tin hủy niêm yết {base} – CHƯA VÀO, chờ tới {datetime.fromtimestamp(r['vao_tu_ms'] / 1000, GIO_VN):%H:%M} mới short"
@@ -215,7 +257,7 @@ def bao_tin(ev, now):
         dong = [r["tieu_de"], r["huong_dan"]]
         if p:
             dong.append(f"Vào lệnh: SHORT ở giá ~{p['vao']:.6g} · Cắt lỗ: {p['sl']:.6g} (+{p['sl_pct']}%) · đóng lệnh sau {p['giu_gio']} giờ · "
-                        f"khối lượng ~{p['gia_tri_lenh']:.0f} USDT")
+                        f"khối lượng ~{p['gia_tri_lenh']:.0f} USDT (rủi ro 0,5% vốn)")
         dong.append("Mẫu kiểm chứng nhỏ (24 tin) – rủi ro nhỏ, luôn đặt cắt lỗ")
         items.append((f"tin|{r['sym']}|{r['t']}|{r['trang_thai']}", tieu, dong, r["sym"]))
     return gui_thong_bao(items, now, "tin")
@@ -237,13 +279,8 @@ def bao_dau_hieu(out, now, gieo=False):
                 f"(bình thường 53%), trung bình {a.get('tb4', 0):+.1f}% đến {b.get('tb4', 0):+.1f}%.",
                 "CẢNH BÁO, không phải lệnh short: sau phí + funding chưa có lãi chắc chắn. Đừng long đuổi; đang long thì cân nhắc chốt lời."]
         items.append((f"dh|{r['sym']}", f"⚠️ {base} dấu hiệu SẮP GIẢM (4h tới) – đủ 3/3", dong, r["sym"]))
-    if gieo:
-        with NOTIFY_LOCK:
-            dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
-            dd.ghi([x[0] for x in items if dd.moi(x[0], now)], now)
-        return []
-    if not CFG.c["thong_bao"].get("dau_hieu_giam", True):
-        return []
+    if gieo or not CFG.c["thong_bao"].get("dau_hieu_giam", True):
+        return ghi_nhan(items, now)
     return gui_thong_bao(items, now, "dh")
 
 
@@ -252,7 +289,7 @@ def bao_bat_dau(out, now, gieo=False):
     rows = [r for r in out.get("tat_ca") or [] if (r.get("bd") or {}).get("gio", 9) <= 1]
     khoa = lambda r: f"bd|{r['sym']}|{r['bd']['t']}"
     with NOTIFY_LOCK:
-        dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
+        dd = _dd()
         moi = [r for r in rows if dd.moi(khoa(r), now)]
         if not moi:
             return []
@@ -305,14 +342,19 @@ def chay_thi_truong():
         tt.san_khac_bat, tt.oi_tat_ca_bat = c["du_lieu"]["san_khac"], c["du_lieu"]["oi_tat_ca"]
         out = tt.update()
         S["msg"], S["loi"] = tt.msg, None
-        bao_coin_nong(out, time.time(), gieo=S["lan_dau"])
-        bao_giam_sau(out, time.time())
-        bao_tin_hieu_short(out, time.time())
-        bao_dau_hieu(out, time.time(), gieo=S["lan_dau"])
-        bao_bat_dau(out, time.time(), gieo=S["lan_dau"])
+        gieo = S["lan_dau"]
         # Còn gieo (chỉ ghi nhận) khi lượt đầu chưa tải đủ nến (< 90% coin) – tối đa 3 lượt – để coin tải muộn không bị báo nhầm là "mới"
         S["so_luot"] = S.get("so_luot", 0) + 1
         S["lan_dau"] = tt.loaded_hour is None and S["so_luot"] < 3
+        for ten, f in (("coin nóng", lambda: bao_coin_nong(out, time.time(), gieo=gieo)),
+                       ("giảm sâu", lambda: bao_giam_sau(out, time.time())),
+                       ("short", lambda: bao_tin_hieu_short(out, time.time())),
+                       ("dấu hiệu", lambda: bao_dau_hieu(out, time.time(), gieo=gieo)),
+                       ("báo sớm", lambda: bao_bat_dau(out, time.time(), gieo=gieo))):
+            try:                                      # một loại thông báo lỗi không chặn các loại khác
+                f()
+            except Exception:
+                log.exception("Lỗi khi báo %s", ten)
     except Exception as e:
         S["loi"] = f"{type(e).__name__}: {e}"
         S["msg"] = "Lỗi tải dữ liệu – sẽ thử lại"
@@ -393,7 +435,9 @@ def du_lieu_san():
     for lst in ("sap_nong", "dang_nong", "da_nong", "giam_sau"):  # nhãn kết luận gọn cho từng dòng (bản sao, không sửa dữ liệu gốc)
         d[lst] = [dict(r, kl=KL.nhan_ngan(dict(r, danh_sach=lst), tin.get(r["sym"]))) for r in d.get(lst) or []]
     d["tat_ca"] = quyet_dinh_tat_ca(d, tin)
-    d["bang_lenh"] = BL.tao(d, tin, CFG.c["von_usdt"], CFG.c["rui_ro_pct"])
+    now_ms = int(time.time() * 1000)
+    d["bang_lenh"] = BL.tao(d, tin, CFG.c["von_usdt"], CFG.c["rui_ro_pct"], now_ms)
+    d["du_lieu_cu"] = BL.du_lieu_cu(d, now_ms)
     d.update(busy=S["busy"], message=(tt.msg if tt and S["busy"] else S["msg"]), loi=S["loi"], tin=S["tin_out"],
              canh_bao=S["canh_bao"][-20:], phien_ban=PHIEN_BAN, von=CFG.c["von_usdt"], rui_ro_pct=CFG.c["rui_ro_pct"])
     return d
@@ -468,10 +512,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, f.read(), "image/png")
         if p == "/api/status":
             return self._json({"app": "coin_nong", "busy": S["busy"], "phien_ban": PHIEN_BAN})
-        if p == "/api/san":
-            return self._json(du_lieu_san())
-        if p == "/api/kiem_chung":
-            return self._json(du_lieu_kiem_chung())
+        if p in ("/api/san", "/api/kiem_chung"):
+            try:
+                return self._json(du_lieu_san() if p == "/api/san" else du_lieu_kiem_chung())
+            except Exception as e:
+                log.exception("Lỗi tạo dữ liệu %s", p)
+                return self._json({"error": f"{type(e).__name__}", "loi": "Lỗi tạo dữ liệu – đang thử lại"}, 500)
         if p == "/api/cai_dat":
             return self._json(cai_dat())
         if p in ("/api/san/coin", "/api/nen", "/api/oi"):
@@ -495,11 +541,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": f"{type(e).__name__}: {e}"})
         self._send(404, '{"error":"not found"}')
 
+    def _khoa_ok(self):
+        """Đúng khoá phiên (cửa sổ phần mềm nhận khoá qua #k=…). Trang mở từ chỗ khác chỉ xem được, không đổi được gì."""
+        return bool(KHOA) and hmac.compare_digest(self.headers.get("X-Khoa") or "", KHOA)
+
     def do_POST(self):
         p = self.path.split("?", 1)[0]
         if not (self._host_ok() and self._origin_ok()):
             return self._send(403, '{"error":"forbidden"}')                 # chặn trang web lạ gọi vào máy chủ nội bộ
-        n = int(self.headers.get("Content-Length") or 0)
+        if p != "/api/lam_moi" and not self._khoa_ok():
+            return self._json({"ok": False, "error": "khoa", "thong_bao": "Hãy mở phần mềm từ biểu tượng Coin Nóng để đổi cài đặt."}, 403)
+        try:
+            n = max(0, min(int(self.headers.get("Content-Length") or 0), 65536))
+        except ValueError:
+            n = 0
         try:
             body = json.loads(self.rfile.read(n) or b"{}") if n else {}
         except ValueError:
@@ -507,6 +562,8 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             body = {}
         if p == "/api/cai_dat":
+            if not isinstance(body.get("bi_mat") or {}, dict) or not isinstance(body.get("cau_hinh") or {}, dict):
+                return self._json(dict(cai_dat(), ok=False, thong_bao="Dữ liệu cài đặt không hợp lệ."))
             old_port = CFG.c["port"]
             try:
                 CFG.luu_bi_mat(body.get("bi_mat") or {})
@@ -523,7 +580,8 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/thu_thong_bao":
             kq = TB.gui("🔔 Coin Nóng – thử thông báo", ["Nếu bạn thấy tin này, thông báo đã hoạt động."],
                         f"http://127.0.0.1:{CFG.c['port']}/", dict(CFG.c["thong_bao"], google_calendar=False), CFG.env())
-            them_canh_bao("thu", "🔔 Thử thông báo", ["Đã gửi tới các kênh đang bật"], "", time.time())
+            with NOTIFY_LOCK:
+                them_canh_bao("thu", "🔔 Thử thông báo", ["Đã gửi tới các kênh đang bật"], "", time.time())
             return self._json({"ok": True, "ket_qua": [{"kenh": a, "ok": b, "ghi_chu": c} for a, b, c in kq]})
         if p == "/api/lam_moi":
             S["kick"].set()
@@ -554,8 +612,37 @@ def dang_chay(url):
         return False
 
 
-def mo_giao_dien(url):
-    cua_so.mo_cua_so(url, os.path.join(DATA_DIR, "cua_so"))
+KHOA = None          # khoá truy cập: mọi lệnh POST (lưu cài đặt, thoát…) phải gửi đúng khoá này
+
+
+def _tep_khoa():
+    return os.path.join(DATA_DIR, "khoa_phien")
+
+
+def tao_khoa():
+    """Khoá ngẫu nhiên mỗi lần chạy; lưu vào thư mục dữ liệu để lần mở cửa sổ sau (khi đã chạy nền) đọc lại."""
+    global KHOA
+    KHOA = secrets.token_hex(16)
+    try:
+        with open(_tep_khoa(), "w", encoding="utf-8") as f:
+            f.write(KHOA)
+        os.chmod(_tep_khoa(), 0o600)
+    except OSError as e:
+        log.warning("Không lưu được khoá phiên: %s", e)
+
+
+def doc_khoa():
+    try:
+        with open(_tep_khoa(), encoding="utf-8") as f:
+            k = f.read().strip()
+        return k if k and all(ch in "0123456789abcdef" for ch in k) else ""
+    except OSError:
+        return ""
+
+
+def mo_giao_dien(url, khoa=None):
+    k = khoa if khoa is not None else KHOA
+    cua_so.mo_cua_so(url + (f"#k={k}" if k else ""), os.path.join(DATA_DIR, "cua_so"))
 
 
 def main():
@@ -564,7 +651,7 @@ def main():
     url = f"http://127.0.0.1:{port}/"
     if dang_chay(url):                       # đang chạy nền: chỉ mở lại cửa sổ
         if not nen:
-            mo_giao_dien(url)
+            mo_giao_dien(url, doc_khoa())
         return
     try:
         httpd = Server(("127.0.0.1", port), Handler)
@@ -572,6 +659,7 @@ def main():
         print(f"Cổng {port} đang bị chương trình khác dùng – đổi 'port' trong cau_hinh.json.")
         return
     setup_logging()
+    tao_khoa()
     log.info("Coin Nóng %s khởi động tại %s", PHIEN_BAN, url)
     threading.Thread(target=vong_thi_truong, daemon=True, name="thi-truong").start()
     threading.Thread(target=vong_tin, daemon=True, name="tin").start()

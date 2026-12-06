@@ -26,9 +26,12 @@ class Deduper:
         self.path, self.gio = path, float(gio)
         try:
             with open(path, encoding="utf-8") as f:
-                self.seen = json.load(f)
+                d = json.load(f)
         except (OSError, ValueError):
-            self.seen = {}
+            d = {}
+        # chỉ giữ khoá chuỗi → thời điểm (file hỏng / sai kiểu không được làm dừng việc báo)
+        self.seen = {k: float(v) for k, v in d.items() if isinstance(k, str) and isinstance(v, (int, float))} \
+            if isinstance(d, dict) else {}
 
     def moi(self, khoa, now=None):
         now = time.time() if now is None else now
@@ -50,11 +53,16 @@ class Deduper:
 
 
 # ---------------------------------------------------------------- kênh
+def _x(s):
+    """Thoát XML + bỏ xuống dòng: chữ (vd tiêu đề tin Binance) không thể thoát khỏi khối @'…'@ của PowerShell."""
+    return xml_escape(" ".join(str(s).split()), {'"': "&quot;", "'": "&apos;"})
+
+
 def toast_script(tieu_de, dong, url):
-    u = xml_escape(url, {'"': "&quot;"})
-    body = "".join(f"<text>{xml_escape(x)}</text>" for x in dong[:2])
+    u = _x(url)
+    body = "".join(f"<text>{_x(x)}</text>" for x in dong[:2])
     xml = (f'<toast activationType="protocol" launch="{u}"><visual><binding template="ToastGeneric">'
-           f"<text>{xml_escape(tieu_de)}</text>{body}</binding></visual>"
+           f"<text>{_x(tieu_de)}</text>{body}</binding></visual>"
            f'<actions><action content="Xem chi tiết" activationType="protocol" arguments="{u}"/>'
            f'<action content="Bỏ qua" activationType="system" arguments="dismiss"/></actions></toast>')
     return ("[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null\n"

@@ -153,24 +153,25 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
             "CAM": sum(r["nghieng"] == "CAM" for r in bang)}
     base = {"bang": bang, "diem": diem}
 
-    # 1) Tin sàn – kịch bản duy nhất có lợi thế đã kiểm chứng
+    # 1) Tin sàn. Hợp đồng sắp bị đóng (tin hủy futures trong 7 ngày) chặn mọi lệnh, kể cả khi có tin hủy spot mới hơn.
+    for e in sorted(tin or [], key=lambda x: -x.get("t", 0)):
+        if e.get("loai") == "HUY_FUTURES" and e.get("phut", 0) < 7 * 1440:
+            return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="KHÔNG VÀO LỆNH – hợp đồng sắp bị đóng",
+                        do_tin_cay="Theo thông báo của Binance", ly_do=[e.get("huong_dan") or ""],
+                        neu_bat_buoc="Đóng vị thế đang có. Không mở lệnh mới.", tin=e)
     for e in sorted(tin or [], key=lambda x: -x.get("t", 0)):
         if e.get("loai") == "HUY_SPOT" and e.get("trang_thai") == "CÓ THỂ SHORT":
             return dict(base, huong="SHORT", muc="short", nhan="SHORT NGAY – tin hủy niêm yết spot",
-                        do_tin_cay="Đã kiểm chứng: trung bình +3,8% đến +6,5% mỗi lệnh sau phí (vào càng sớm càng tốt) · mẫu nhỏ: 24 tin – kết quả thật có thể kém hơn",
-                        ly_do=[e.get("huong_dan") or "", "Cách vào này có lãi ở cả hai giai đoạn kiểm chứng."],
+                        do_tin_cay="Thử nghiệm: trung bình +4% đến +7% mỗi lệnh sau phí, nhưng mẫu rất nhỏ (24 tin) và ở giai đoạn 2024-01→2025-06 khoảng tin cậy còn chạm âm – kết quả thật có thể kém hơn nhiều",
+                        ly_do=[e.get("huong_dan") or "", "Giai đoạn 2025-07 → nay: có lãi rõ. Giai đoạn 2024-01 → 2025-06: lãi trung bình dương nhưng chưa chắc chắn (mẫu nhỏ)."],
                         neu_bat_buoc="Điểm vào: SHORT ngay ở giá hiện tại" + (f" (~{_g(gia)})" if gia else "")
                                      + ". Cắt lỗ: cao hơn giá vào 15%" + (f" ({_g(gia * 1.15)})" if gia else "")
-                                     + ". Sau 8 giờ thì đóng lệnh, dù lãi hay lỗ. Rủi ro tối đa 1% vốn.", tin=e)
+                                     + ". Sau 8 giờ kể từ lúc vào thì đóng lệnh, dù lãi hay lỗ. Rủi ro tối đa 0,5% vốn.", tin=e)
         if e.get("loai") == "HUY_SPOT" and e.get("trang_thai") == "CHỜ":
             return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="CHỜ SHORT – tin hủy niêm yết, chưa vào",
                         do_tin_cay="Đã kiểm chứng (mẫu nhỏ)", ly_do=[e.get("huong_dan") or ""],
                         neu_bat_buoc="Chưa vào lệnh. Điểm vào: từ 30 đến 120 phút sau tin – phần mềm sẽ báo. "
                                      "Những phút đầu giá hay hồi lên.", tin=e)
-        if e.get("loai") == "HUY_FUTURES" and e.get("phut", 0) < 7 * 1440:
-            return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="KHÔNG VÀO LỆNH – hợp đồng sắp bị đóng",
-                        do_tin_cay="Theo thông báo của Binance", ly_do=[e.get("huong_dan") or ""],
-                        neu_bat_buoc="Đóng vị thế đang có. Không mở lệnh mới.", tin=e)
 
     # 2) Coin giảm sâu
     if ds == "giam_sau":
@@ -217,6 +218,16 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
                         ly_do=cam + ly_do + ["Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng."]
                         + (["Có tín hiệu short gãy đà tăng nhưng bị bỏ qua cho an toàn: chỉ số hiện tại nằm trong nhóm dễ bị ép giá."] if th.get("trang_thai") == "VAO" else []),
                         neu_bat_buoc="Không short, không long coin này. Bỏ qua.")
+        g_ht = gia or info.get("gia")
+        sl0 = th.get("sl") or 0
+        if th.get("trang_thai") == "VAO" and not (g_ht and g_ht < sl0 <= g_ht * 1.5):
+            vi_sao = (f"Giá hiện tại đã cao hơn mức cắt lỗ {_g(sl0)}: vào lúc này là chạm cắt lỗ ngay." if g_ht and sl0 <= g_ht
+                      else f"Cắt lỗ {_g(sl0)} cách giá hiện tại quá xa (hơn 50%): rủi ro quá lớn." if g_ht
+                      else "Chưa có giá hiện tại để tính điểm vào.")
+            return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="BỎ – điểm vào SHORT không còn hợp lệ",
+                        do_tin_cay=so_th, tin_hieu=th,
+                        ly_do=[vi_sao] + ly_do,
+                        neu_bat_buoc="Không vào lệnh. Bỏ tín hiệu này.")
         if th.get("trang_thai") == "VAO":
             sl = th.get("sl") or 0
             r = sl - gia if gia else 0

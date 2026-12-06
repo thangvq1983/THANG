@@ -426,7 +426,8 @@ public final class Core {
             d.put(lst, L);
         }
         d.put("tat_ca", quyetDinhTatCa(d, tin));
-        d.put("bang_lenh", BangLenh.tao(d, tin, CFG.von(), CFG.rr()));
+        d.put("bang_lenh", BangLenh.tao(d, tin, CFG.von(), CFG.rr(), System.currentTimeMillis()));
+        d.put("du_lieu_cu", BangLenh.duLieuCu(d, System.currentTimeMillis()));
         List<Object> cb;
         synchronized (canhBao) { cb = new ArrayList<>(canhBao.subList(Math.max(0, canhBao.size() - 20), canhBao.size())); }
         d.put("busy", busy);

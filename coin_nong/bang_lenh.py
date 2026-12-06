@@ -13,6 +13,7 @@ from coin_nong import ket_luan as KL
 from coin_nong import tin_hieu_short as THS
 
 H = 3_600_000
+CU_PHUT = 15          # dữ liệu cũ hơn 15 phút: không hiện "VÀO NGAY" (giá và hạn vào có thể đã sai)
 NGUON = {
     "tin": ("Tin hủy niêm yết spot", "Đã kiểm chứng, mẫu nhỏ (24 tin)"),
     "sap": ("Long hồi – cả thị trường sập", "Thử nghiệm: lãi dồn vào vài cú sập lớn"),
@@ -30,9 +31,15 @@ def _dong(sym, lenh, tt, loai, gia, **kw):
     return r
 
 
-def tao(d, tin, von, rr):
+def du_lieu_cu(d, now_ms):
+    t = d.get("time")
+    return bool(now_ms and t and now_ms - t > CU_PHUT * 60_000)
+
+
+def tao(d, tin, von, rr, now_ms=None):
     """
     d: dữ liệu danh sách (mỗi dòng đã có 'kl' = nhan_ngan); tin: {sym: [sự kiện tin]}; von/rr: vốn, % rủi ro cài đặt.
+    now_ms: bỏ dòng VÀO NGAY đã quá hạn vào, và mọi dòng VÀO NGAY khi dữ liệu thị trường cũ hơn 15 phút.
     Trả danh sách dòng, VÀO NGAY trước, rồi CHỜ.
     """
     out = {}
@@ -82,6 +89,8 @@ def tao(d, tin, von, rr):
                                  vao_truoc_ms=None if t0 is None else t0 + THS.CUA_SO * H,
                                  dieu_kien=f"Chờ nến 1h ĐÓNG CỬA dưới {th.get('muc_gay', 0):.6g}, phần mềm sẽ báo",
                                  sl=th.get("dinh"), giu_gio=72)
-    rows = [r for r in out.values() if r]
+    cu = du_lieu_cu(d, now_ms)
+    rows = [r for r in out.values() if r and not (r["trang_thai"] == "VAO" and now_ms and
+                                                   (cu or (r["vao_truoc_ms"] and now_ms > r["vao_truoc_ms"])))]
     rows.sort(key=lambda r: (r["trang_thai"] != "VAO", r["loai"], r["sym"]))
     return rows

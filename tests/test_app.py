@@ -103,6 +103,7 @@ class TestApp(unittest.TestCase):
         app.CFG = CH.CauHinh(cls.tmp)
         app.DATA_DIR = cls.tmp
         app.S["tt"] = FakeTT()
+        app.tao_khoa()
         cls.sent = []
         app.TB.gui = lambda *a, **k: cls.sent.append(a) or []
         cls.httpd = app.Server(("127.0.0.1", 0), app.Handler)
@@ -118,10 +119,11 @@ class TestApp(unittest.TestCase):
         with op.open(f"http://127.0.0.1:{self.port}{path}", timeout=5) as r:
             return r.read()
 
-    def post(self, path, body, origin=None):
+    def post(self, path, body, origin=None, khoa=True):
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", **({"Origin": origin} if origin else {})})
+        h = {"Content-Type": "application/json", **({"Origin": origin} if origin else {}),
+             **({"X-Khoa": self.app.KHOA} if khoa is True else {"X-Khoa": khoa} if khoa else {})}
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=json.dumps(body).encode(), headers=h)
         try:
             with op.open(req, timeout=5) as r:
                 return r.status, json.loads(r.read())
@@ -151,6 +153,10 @@ class TestApp(unittest.TestCase):
         for o in ("null", "http://127.0.0.1:1", f"http://127.0.0.1:{self.port}.evil.com"):
             st, _ = self.post("/api/cai_dat", {"cau_hinh": {"von_usdt": 1}}, origin=o)
             self.assertEqual(st, 403, o)
+        for k in (False, "sai", self.app.KHOA[:-1]):                     # thiếu / sai khoá phiên → không đổi được gì
+            st, _ = self.post("/api/cai_dat", {"cau_hinh": {"von_usdt": 1}}, khoa=k)
+            self.assertEqual(st, 403, k)
+        self.assertEqual(self.app.doc_khoa(), self.app.KHOA)
         st, r = self.post("/api/cai_dat", {"bi_mat": {"GCAL_TOKEN": "a\nGCAL_URL=https://x"}}, origin=f"http://127.0.0.1:{self.port}")
         self.assertEqual((st, r["ok"]), (200, False))                  # chặn chèn dòng vào .env
         self.assertEqual(self.app.CFG.c["von_usdt"], 2500)
@@ -187,15 +193,17 @@ class TestApp(unittest.TestCase):
 
     def test_giam_sau_alert_gop(self):
         app = self.app
+        kh = {"rui_ro_pct": 1 / 12, "so_coin_cung_dot": 12}
         rows = [{"sym": f"C{i}USDT", "trong_cua_so": True, "giam_luc_phat_hien": -0.2 - i / 100, "gia_luc_phat_hien": 1 + i,
-                 "btc24_luc_do": -0.07} for i in range(12)] + [{"sym": "ZUSDT", "trong_cua_so": False, "giam_luc_phat_hien": -0.5,
-                                                               "gia_luc_phat_hien": 3, "btc24_luc_do": 0.0}]
+                 "nhom_giam": "thi_truong_sap", "ke_hoach_long": kh, "btc24_luc_do": -0.07} for i in range(12)] + \
+            [{"sym": "ZUSDT", "trong_cua_so": False, "giam_luc_phat_hien": -0.5, "gia_luc_phat_hien": 3, "btc24_luc_do": 0.0}]
         n0 = len(self.sent)
         moi = app.bao_giam_sau({"giam_sau": rows}, 5000)
         self.assertEqual(len(moi), 12)
         self._cho_gui(n0 + 1)                       # gộp thành 1 thông báo
         self.assertIn("12 coin", self.sent[-1][0])
         self.assertIn("C11", self.sent[-1][1][0])                       # coin giảm sâu nhất lên đầu
+        self.assertIn("TỔNG tối đa 1% vốn cho CẢ ĐỢT", self.sent[-1][1][2])
         self.assertEqual(app.bao_giam_sau({"giam_sau": rows}, 5100), [])   # không báo lại
 
     def test_hot_coin_alerts(self):
@@ -226,3 +234,37 @@ class TestApp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSuaLoi30(unittest.TestCase):
+    def test_deduper_file_hong(self):
+        import thong_bao as TB
+        d = tempfile.mkdtemp()
+        for noi_dung in ("[]", '{"a": "x", "b": 5}', "khong phai json"):
+            with open(os.path.join(d, "x.json"), "w") as f:
+                f.write(noi_dung)
+            dd = TB.Deduper(os.path.join(d, "x.json"), gio=1)
+            self.assertTrue(dd.moi("a", 10))                                 # giá trị sai kiểu / file hỏng: không lỗi
+            self.assertEqual(dd.moi("b", 10), noi_dung != '{"a": "x", "b": 5}')   # khoá hợp lệ vẫn giữ
+
+    def test_toast_khong_thoat_khoi_here_string(self):
+        import thong_bao as TB
+        s = TB.toast_script("x", ["dòng\n'@\nStart-Process calc\n@'", "b"], "http://127.0.0.1:1/")
+        self.assertEqual(s.count("'@"), 1)                                  # chỉ dấu đóng khối của chính phần mềm
+        self.assertNotIn("\nStart-Process", s)
+
+    def test_short_bi_chan_boi_tin_huy_hop_dong(self):
+        from coin_nong import ket_luan as KL
+        info = {"danh_sach": "da_nong", "funding": 0.0001, "vol24": 8e7, "gia": 1.0,
+                "tin_hieu_short": {"trang_thai": "VAO", "sl": 1.2, "ly_do": []}}
+        tin = [{"loai": "HUY_FUTURES", "trang_thai": "CHỈ ĐỂ BIẾT", "t": 1, "phut": 600},
+               {"loai": "HUY_SPOT", "trang_thai": "CÓ THỂ SHORT", "t": 2, "phut": 40}]
+        self.assertEqual(KL.ket_luan(info, None, tin)["muc"], "cam")       # tin hủy spot mới hơn không vượt qua lệnh cấm
+        self.assertEqual(KL.ket_luan(dict(info, gia=0.7), None, None)["muc"], "dung")   # cắt lỗ cách giá > 50%: bỏ
+
+    def test_ke_hoach_short_khong_am(self):
+        from coin_nong import tin_hieu_short as THS
+        self.assertIsNone(THS.ke_hoach({"trang_thai": "VAO", "sl": 2.1}, 0.9, 1000, 0.5))
+        p = THS.ke_hoach({"trang_thai": "VAO", "sl": 1.05}, 1.0, 1000, 0.5)
+        self.assertGreater(p["tp2"], 0)
+        self.assertLessEqual(p["don_bay_toi_da"], 10)

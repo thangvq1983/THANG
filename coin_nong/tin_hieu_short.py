@@ -21,7 +21,9 @@ VOL_MIN = 20e6
 GLOB_MIN = 2.0
 CUA_SO = 72          # giờ sau lúc nóng để chờ gãy cấu trúc
 TRE_MAX = 0          # chỉ báo VÀO khi nến gãy là nến vừa đóng (vào trong giờ kế tiếp)
-MMR = 0.01           # ký quỹ duy trì ước tính (Binance 0,4–2,5% tùy coin) – dùng để tính đòn bẩy an toàn
+MMR = 0.025          # ký quỹ duy trì ước tính, lấy mức cao (Binance 0,4–2,5% tùy coin) – dùng để tính đòn bẩy an toàn
+DON_BAY_MAX = 10     # coin vừa tăng nóng hay giật mạnh: không quá x10
+SL_MAX = 0.5         # cắt lỗ cách giá vào > 50%: rủi ro quá lớn, chốt lời 2R sẽ thành giá âm → bỏ
 TP_CHINH, TP_PHU = 1.5, 2.0
 
 
@@ -112,7 +114,7 @@ def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
         return None
     sl = tin_hieu["sl"]
     risk = sl - gia
-    if risk <= 0:
+    if risk <= 0 or risk / gia > SL_MAX:
         return None
     pct = risk / gia
     rui_ro_pct = min(rui_ro_pct, 0.5)                 # lợi thế yếu: tối đa 0,5% vốn mỗi lệnh
@@ -124,4 +126,4 @@ def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
 
 def don_bay_an_toan(sl_pct):
     """Đòn bẩy tối đa để giá chạm CẮT LỖ trước khi bị thanh lý rất xa (khoảng cách thanh lý ≥ 2 lần khoảng cắt lỗ)."""
-    return max(1, min(20, int(1 / (2 * (sl_pct + 0.003) + MMR))))
+    return max(1, min(DON_BAY_MAX, int(1 / (2 * (sl_pct + 0.003) + MMR))))

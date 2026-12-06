@@ -55,10 +55,12 @@ class TestTinHieuShort(unittest.TestCase):
         self.assertEqual(T.gia_tri_luc(fr, 11 * H, "fundingRate", lech=None), 0.0001)
 
     def test_ket_luan(self):
-        info = {"danh_sach": "da_nong", "funding": 0.0001, "vol24": 80e6, "lich_su": {"giam_72h": 0.7},
+        info = {"danh_sach": "da_nong", "funding": 0.0001, "vol24": 80e6, "lich_su": {"giam_72h": 0.7}, "gia": 1.8,
                 "tin_hieu_short": {"trang_thai": "VAO", "sl": 2.0, "ly_do": ["x"]}}
         k = KL.ket_luan(info)
         self.assertEqual((k["huong"], k["muc"]), ("SHORT", "short"))
+        k = KL.ket_luan(dict(info, gia=2.1))                                     # giá đã vượt cắt lỗ → bỏ
+        self.assertEqual((k["huong"], k["muc"]), ("ĐỨNG NGOÀI", "dung"))
         k = KL.ket_luan(dict(info, funding=0.0007))                              # luật né hiện tại vẫn thắng
         self.assertEqual(k["muc"], "cam")
         k = KL.ket_luan(dict(info, tin_hieu_short={"trang_thai": "CHO", "nhan": "CHỜ SHORT", "ly_do": []}))
@@ -87,12 +89,19 @@ class TestSuKienGan(unittest.TestCase):
 class TestChiaRuiRo(unittest.TestCase):
     def test_tong_toi_da_1pct(self):
         from coin_nong import giam_sau as GS
-        rows = [{"trong_cua_so": True, "ke_hoach_long": {"rui_ro_pct": 0.5, "rui_ro_usdt": 5.0, "gia_tri_lenh": 24.0}} for _ in range(4)]
-        rows.append({"trong_cua_so": False, "ke_hoach_long": {"rui_ro_pct": 0.5, "rui_ro_usdt": 5.0, "gia_tri_lenh": 24.0}})
+        kh = lambda: {"rui_ro_pct": 0.5, "rui_ro_usdt": 5.0, "gia_tri_lenh": 24.0}
+        sap = lambda tcs, gio: {"nhom_giam": "thi_truong_sap", "trong_cua_so": tcs, "gio_tu_su_kien": gio,
+                                "ke_hoach_long": kh() if tcs else None}
+        rows = [sap(True, 0) for _ in range(4)]
         GS.chia_rui_ro(rows)
-        self.assertAlmostEqual(sum(r["ke_hoach_long"]["rui_ro_pct"] for r in rows[:4]), 1.0)
+        self.assertAlmostEqual(sum(r["ke_hoach_long"]["rui_ro_pct"] for r in rows), 1.0)
         self.assertAlmostEqual(rows[0]["ke_hoach_long"]["gia_tri_lenh"], 12.0)
-        self.assertEqual(rows[4]["ke_hoach_long"]["rui_ro_pct"], 0.5)            # ngoài cửa sổ: không đổi
-        one = [{"trong_cua_so": True, "ke_hoach_long": {"rui_ro_pct": 0.5, "rui_ro_usdt": 5.0, "gia_tri_lenh": 24.0}}]
-        GS.chia_rui_ro(one)
-        self.assertEqual(one[0]["ke_hoach_long"]["rui_ro_pct"], 0.5)
+        # cùng đợt: 4 coin đã hết giờ vào (sập 3 giờ trước) vẫn tính vào đợt → coin mới chỉ được 1%/8
+        rows = [sap(False, 3) for _ in range(4)] + [sap(True, 0) for _ in range(4)]
+        GS.chia_rui_ro(rows)
+        self.assertAlmostEqual(rows[4]["ke_hoach_long"]["rui_ro_pct"], 0.125)
+        self.assertEqual(rows[4]["ke_hoach_long"]["so_coin_cung_dot"], 8)
+        # coin sập riêng lẻ hoặc đã quá 24 giờ không tính vào đợt
+        rows = [sap(False, 30), {"nhom_giam": "rieng_coin", "gio_tu_su_kien": 0}, sap(True, 0)]
+        GS.chia_rui_ro(rows)
+        self.assertEqual(rows[2]["ke_hoach_long"]["rui_ro_pct"], 0.5)

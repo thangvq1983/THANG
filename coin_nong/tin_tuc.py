@@ -89,10 +89,10 @@ def ke_hoach(gia, von, rr_pct, Q, now_ms):
     if not gia or gia <= 0:
         return None
     sl_pct = Q["sl_pct"] / 100
-    rui_ro = von * min(rr_pct, 1.0) / 100            # lợi thế yếu: rủi ro tối đa 1% vốn dù cài cao hơn
+    rui_ro = von * min(rr_pct, 0.5) / 100            # mẫu kiểm chứng nhỏ: rủi ro tối đa 0,5% vốn dù cài cao hơn
     return {"vao": gia, "sl": gia * (1 + sl_pct), "sl_pct": Q["sl_pct"], "thoat_luc_ms": now_ms + int(Q["giu_gio"] * 3600_000),
             "giu_gio": Q["giu_gio"], "rui_ro_usdt": rui_ro, "gia_tri_lenh": rui_ro / (sl_pct + Q["phi_pct"] / 100),
-            "don_bay_toi_da": max(1, min(5, int(1 / (2 * (sl_pct + 0.003) + 0.01))))}
+            "don_bay_toi_da": max(1, min(5, int(1 / (2 * (sl_pct + 0.003) + 0.025))))}
 
 
 class TinTuc:

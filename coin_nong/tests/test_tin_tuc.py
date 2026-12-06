@@ -76,7 +76,7 @@ class TestSuKien(unittest.TestCase):
         p = [x for x in self.ev(60) if x["sym"] == "ACXUSDT"][0]["ke_hoach"]
         self.assertAlmostEqual(p["sl"], 0.115)
         self.assertEqual(p["thoat_luc_ms"], T0 + 60 * M + 8 * 3600_000)
-        self.assertAlmostEqual(p["gia_tri_lenh"], 10 / 0.153)          # mất đúng 1% vốn khi chạm cắt lỗ (gồm phí)
+        self.assertAlmostEqual(p["gia_tri_lenh"], 5 / 0.153)           # mất đúng 0,5% vốn khi chạm cắt lỗ (gồm phí): mẫu nhỏ
         self.assertLessEqual(p["don_bay_toi_da"], 5)
 
     def test_expire_and_network_error(self):

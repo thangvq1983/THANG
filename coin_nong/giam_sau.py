@@ -37,17 +37,26 @@ def su_kien_giam(k, gio=72):
     return last if last is not None and last >= n - gio else None
 
 
+DOT_GIO = 24        # các coin sập do thị trường trong 24 giờ qua tính là CÙNG MỘT ĐỢT
+
+
 def chia_rui_ro(rows, tong_pct=1.0):
-    """Nhiều coin sập CÙNG ĐỢT là cùng một rủi ro: chia tổng tối đa `tong_pct`% vốn cho mọi coin đang trong cửa sổ vào."""
-    ds = [r for r in rows if r.get("trong_cua_so") and r.get("ke_hoach_long")]
+    """
+    Nhiều coin sập CÙNG ĐỢT là cùng một rủi ro: chia tổng tối đa `tong_pct`% vốn cho MỌI coin của đợt (mọi coin sập
+    do thị trường trong 24 giờ qua, kể cả coin đã hết giờ vào) – coin vào sau không được thêm phần rủi ro mới.
+    """
+    dot = [r for r in rows if r.get("nhom_giam") == "thi_truong_sap" and (r.get("gio_tu_su_kien") or 0) < DOT_GIO]
+    ds = [r for r in dot if r.get("trong_cua_so") and r.get("ke_hoach_long")]
     if not ds:
         return
-    tran = tong_pct / len(ds)
+    tran = tong_pct / len(dot)
+    for r in ds:
+        r["ke_hoach_long"]["so_coin_cung_dot"] = len(dot)
     for r in ds:
         kh = r["ke_hoach_long"]
         if kh["rui_ro_pct"] > tran:
             f = tran / kh["rui_ro_pct"]
-            kh.update(rui_ro_pct=tran, rui_ro_usdt=kh["rui_ro_usdt"] * f, gia_tri_lenh=kh["gia_tri_lenh"] * f, so_coin_cung_dot=len(ds))
+            kh.update(rui_ro_pct=tran, rui_ro_usdt=kh["rui_ro_usdt"] * f, gia_tri_lenh=kh["gia_tri_lenh"] * f)
 
 
 def danh_gia(k, i0, row, btc24_luc_do, K, von=1000.0, rui_ro_pct=1.0, now_ms=None):
@@ -66,13 +75,13 @@ def danh_gia(k, i0, row, btc24_luc_do, K, von=1000.0, rui_ro_pct=1.0, now_ms=Non
     if (row.get("vol24") or 0) < 20e6:
         canh_bao.append("Volume 24h < 20 triệu USDT: thanh khoản mỏng, trượt giá lớn")
     ke_hoach = None
-    if nhom == "thi_truong_sap" and gia:
+    if trong_cua_so and gia:                      # chỉ có kế hoạch khi còn trong 2 giờ đầu – quá giờ là hết lợi thế
         rr = min(rui_ro_pct, 0.5)                  # lợi thế yếu: rủi ro tối đa 0,5% vốn
         sl_pct = Q["sl_pct"] / 100
         ke_hoach = {"vao": gia, "sl": gia * (1 - sl_pct), "sl_pct": Q["sl_pct"], "giu_gio": Q["giu_gio"],
                     "thoat_luc_ms": (now_ms or k[-1]["t"] + H) + Q["giu_gio"] * H, "rui_ro_pct": rr,
                     "rui_ro_usdt": von * rr / 100, "gia_tri_lenh": von * rr / 100 / (sl_pct + 0.003),
-                    "don_bay_toi_da": max(1, min(3, int(1 / (2 * (sl_pct + 0.003) + 0.01))))}
+                    "don_bay_toi_da": max(1, min(3, int(1 / (2 * (sl_pct + 0.003) + 0.025))))}
     return dict(row, gio_tu_su_kien=gio_tu, giam_luc_phat_hien=giam, gia_luc_phat_hien=e, btc24_luc_do=btc24_luc_do,
                 nhom_giam=nhom, ten_nhom="Cả thị trường sập" if nhom == "thi_truong_sap" else "Giảm riêng lẻ",
                 day_sau_giam=day, cach_day=gia / day - 1 if day else None, so_voi_luc_phat_hien=gia / e - 1,

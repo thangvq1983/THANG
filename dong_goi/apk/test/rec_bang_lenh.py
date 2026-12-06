@@ -40,7 +40,9 @@ def ca(rd):
             kl = {"huong": "SHORT" if tt == "VAO" and not cam else "ĐỨNG NGOÀI",
                   "muc": "cam" if cam else "short" if tt == "VAO" else "cho" if tt == "CHO" else "dung"}
             d[lst].append({"sym": s, "gia": g, "tin_hieu_short": th, "kl": kl})
-    return {"d": d, "tin": tin, "von": rd.choice([500, 1000, 3000]), "rr": rd.choice([0.3, 1, 2])}
+    d["time"] = T - rd.choice([0, 5, 20]) * 60000
+    return {"d": d, "tin": tin, "von": rd.choice([500, 1000, 3000]), "rr": rd.choice([0.3, 1, 2]),
+            "now": rd.choice([None, T, T + 2 * H])}
 
 
 if __name__ == "__main__":
@@ -49,5 +51,5 @@ if __name__ == "__main__":
     rd = random.Random(7)
     cases = [ca(rd) for _ in range(400)]
     json.dump(cases, open(f"{out}/cases.json", "w"), ensure_ascii=False)
-    json.dump([BL.tao(c["d"], c["tin"], c["von"], c["rr"]) for c in cases], open(f"{out}/python.json", "w"), ensure_ascii=False)
-    print("ok", len(cases), "dòng:", sum(len(BL.tao(c["d"], c["tin"], c["von"], c["rr"])) for c in cases))
+    json.dump([BL.tao(c["d"], c["tin"], c["von"], c["rr"], c["now"]) for c in cases], open(f"{out}/python.json", "w"), ensure_ascii=False)
+    print("ok", len(cases), "dòng:", sum(len(BL.tao(c["d"], c["tin"], c["von"], c["rr"], c["now"])) for c in cases))

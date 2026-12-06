@@ -94,10 +94,10 @@ public final class TinTuc {
 
     static Map<String, Object> keHoach(Double gia, double von, double rr, Map<String, Object> Q, long nowMs) {
         if (gia == null || gia <= 0) return null;
-        double slPct = d0(Q, "sl_pct") / 100, ruiRo = von * Math.min(rr, 1.0) / 100;   // tối đa 1% vốn
+        double slPct = d0(Q, "sl_pct") / 100, ruiRo = von * Math.min(rr, 0.5) / 100;   // tối đa 0,5% vốn
         return map("vao", gia, "sl", gia * (1 + slPct), "sl_pct", Q.get("sl_pct"), "thoat_luc_ms", (double) (nowMs + (long) (d0(Q, "giu_gio") * 3600_000)),
                 "giu_gio", Q.get("giu_gio"), "rui_ro_usdt", ruiRo, "gia_tri_lenh", ruiRo / (slPct + d0(Q, "phi_pct") / 100),
-                "don_bay_toi_da", (double) Math.max(1, Math.min(5, (int) (1 / (2 * (slPct + 0.003) + 0.01)))));
+                "don_bay_toi_da", (double) Math.max(1, Math.min(5, (int) (1 / (2 * (slPct + 0.003) + 0.025)))));
     }
 
     public synchronized int lay(long nowMs) {
