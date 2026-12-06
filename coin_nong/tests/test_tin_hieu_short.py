@@ -27,13 +27,15 @@ class TestTinHieuShort(unittest.TestCase):
         r = T.danh_gia(k, i0, 0.0001, 2.5)
         self.assertEqual((r["trang_thai"], r["tre_gio"]), ("VAO", 0))
         self.assertEqual(r["t_gay"], 33 * H)                                     # nến gãy (32) đóng lúc 33h
-        self.assertEqual((r["vao_truoc_ms"], r["dong_truoc_ms"]), (34 * H, 105 * H))
+        self.assertEqual((r["vao_truoc_ms"], r["dong_truoc_ms"]), (35 * H, 105 * H))
         self.assertGreater(r["sl"], 1.6)
         kh = T.ke_hoach(r, 1.35, 1000, 0.5)
-        self.assertAlmostEqual(kh["tp1"], 1.35 - 1.5 * (r["sl"] - 1.35))
+        self.assertAlmostEqual(kh["tp1"], 1.35 - 1.0 * (r["sl"] - 1.35))
         self.assertEqual(kh["rui_ro_usdt"], 5)
         k2, _ = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35), (1.35, 1.36, 1.3, 1.32)])
-        self.assertEqual(T.danh_gia(k2, i0, 0.0001, 2.5)["trang_thai"], "QUA")     # quá 1 giờ sau khi gãy: không vào
+        self.assertEqual(T.danh_gia(k2, i0, 0.0001, 2.5)["trang_thai"], "VAO")     # trễ 1 giờ: vẫn được vào (kiểm chứng)
+        k3, _ = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35), (1.35, 1.36, 1.3, 1.32), (1.32, 1.33, 1.3, 1.31)])
+        self.assertEqual(T.danh_gia(k3, i0, 0.0001, 2.5)["trang_thai"], "QUA")     # quá 2 giờ sau khi gãy: không vào
         self.assertIsNone(T.ke_hoach(r, 1.7, 1000, 0.5))                        # giá đã vượt cắt lỗ
 
     def test_dieu_kien_luc_nong(self):

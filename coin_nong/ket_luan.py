@@ -235,7 +235,7 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
                 vao = (f"Điểm vào: SHORT ngay ở giá hiện tại (~{_g(gia)}), chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: {_g(sl)}. "
                        f"Chốt lời: {_g(gia - 1.5 * r)} (hoặc {_g(gia - 2 * r)}). ")
             else:
-                vao = f"Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: {_g(sl)}. Chốt lời: 1,5 lần khoảng cắt lỗ. "
+                vao = f"Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: {_g(sl)}. Chốt lời: 1 lần khoảng cắt lỗ (hoặc 1,5 lần). "
             return dict(base, huong="SHORT", muc="short", nhan="SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)",
                         do_tin_cay=so_th, tin_hieu=th,
                         ly_do=th.get("ly_do", []) + (tk.get("canh_bao") or []) + ly_do,

@@ -32,7 +32,7 @@ def test_ba_loai_va_thu_tu():
     got = [(r["sym"], r["lenh"], r["trang_thai"]) for r in rows]
     assert got == [("A", "SHORT", "VAO"), ("G", "LONG", "VAO"), ("X", "SHORT", "VAO"), ("B", "SHORT", "CHO"), ("Y", "SHORT", "CHO")]
     a = rows[0]
-    assert a["sl"] == 1.2 and abs(a["tp1"] - (1 - 1.5 * 0.2)) < 1e-12 and a["vao_truoc_ms"] == T + H
+    assert a["sl"] == 1.2 and abs(a["tp1"] - (1 - 1.0 * 0.2)) < 1e-12 and a["vao_truoc_ms"] == T + H
     assert rows[3]["vao"] == 1.1 and rows[3]["vao_truoc_ms"] == T + 72 * H
 
 

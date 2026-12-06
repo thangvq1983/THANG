@@ -1,11 +1,21 @@
-# Coin Nóng 3.0 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 3.1 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
-## Mới trong 3.0 – bản chính thức sau rà soát toàn diện
+## Mới trong 3.1 – kiểm tra lại toàn bộ tín hiệu trên dữ liệu lịch sử, tối ưu có kiểm soát
+
+- **Đối chiếu phần mềm thật với kiểm chứng**: cho phần mềm chạy lại trên 4.207 lần coin tăng nóng 2024–2026 – tạo đúng 349/349 lệnh như mô phỏng, cắt lỗ không lệch.
+- **SHORT coin nóng: chốt lời chính 1R (trước là 1,5R)**. Tỷ lệ thắng lên ~63–64% (trước 56–62%), lãi trung bình không giảm ở cả 2 giai đoạn và ở mọi mức cắt lỗ đã thử; bỏ 3 ngày tốt nhất vẫn dương ở cả 2 giai đoạn (bản cũ bị âm trong mẫu).
+- **SHORT coin nóng: được vào trong 2 giờ** sau khi gãy (trước 1 giờ) – kiểm chứng vào trễ 1 giờ vẫn tốt như vào ngay; trễ 2 giờ thì yếu đi nên vẫn không báo.
+- **Long hồi khi thị trường sập: giữ nguyên** – đã thử cắt lỗ 10/15/20/30%, chốt lời 1R/2R, giữ 48/72/120 giờ: không cách nào tốt hơn rõ ràng ở cả 2 giai đoạn, nên không đổi (đổi chỉ là khớp quá khứ).
+- **Short sau tin hủy niêm yết**: thêm lưu ý vào càng sớm càng tốt (vào phút 30 lãi TB +6,5%, phút 120 chỉ +3,8%).
+
+Thành thật: mọi thay đổi được chọn sau khi đã nhìn dữ liệu, nên lợi ích thật có thể nhỏ hơn bảng. Không có cách nào làm tỷ lệ thắng "chắc chắn" – vẫn có chuỗi thua 4–6 lệnh.
+
+## Từ 3.0 – bản chính thức sau rà soát toàn diện
 
 Rà soát lại toàn bộ dưới 3 góc nhìn (quản lý rủi ro tài chính, cơ chế thị trường coin, chất lượng phần mềm) và sửa các lỗi tìm được:
 
@@ -137,16 +147,17 @@ Phần mềm báo **🔻 SHORT** khi một coin tăng nóng (≥30%/24h) thỏa 
    - volume 24h ≥ 20 triệu USDT;
    - **tỷ lệ tài khoản long/short ≥ 2** (đám đông nghiêng long).
 2. **Trong 72 giờ sau đó**, một nến 1h **đóng** dưới đáy của nến tạo đỉnh cao nhất (gãy cấu trúc).
-3. Vào short ngay trong **1 giờ** sau khi nến gãy đóng (phần mềm ghi rõ "vào trước HH:MM" giờ Việt Nam). Trễ hơn thì phần mềm ghi "Đã qua điểm vào" và không báo.
-4. Cắt lỗ = đỉnh cao nhất + 0,5 ATR(1h). Chốt lời 1,5R (chính) hoặc 2R. Đóng lệnh sau tối đa 72 giờ.
+3. Vào short trong **2 giờ** sau khi nến gãy đóng (phần mềm ghi rõ "vào trước HH:MM" giờ Việt Nam). Trễ hơn thì phần mềm ghi "Đã qua điểm vào" và không báo.
+4. Cắt lỗ = đỉnh cao nhất + 0,5 ATR(1h). Chốt lời **1R** (chính) hoặc 1,5R. Đóng lệnh sau tối đa 72 giờ.
 
 Kết quả kiểm chứng (sau phí, trượt giá 0,15%/chiều và funding thật; khoảng tin cậy 90% theo ngày):
 
 | Cách vào | Trong mẫu (trước 07/2025) | Ngoài mẫu (từ 07/2025) |
 |---|---|---|
-| Vào ngay, chốt 1,5R | +0,10R/lệnh [−0,10; +0,28], thắng 56%, 140 lệnh | **+0,11R/lệnh [+0,01; +0,20]**, thắng 62%, 208 lệnh |
-| Vào ngay, chốt 2R | +0,08R [−0,13; +0,27] | +0,09R [−0,01; +0,19] |
-| Trễ 1 giờ, chốt 1,5R | +0,10R [−0,09; +0,28] | +0,13R [+0,03; +0,22] |
+| **Vào ngay, chốt 1R (đang dùng)** | +0,14R/lệnh [−0,02; +0,29], thắng 63%, 140 lệnh | **+0,12R/lệnh [+0,02; +0,20]**, thắng 64%, 208 lệnh |
+| Trễ 1 giờ, chốt 1R | +0,17R [+0,04; +0,29], thắng 65% | +0,13R [+0,04; +0,21], thắng 66% |
+| Vào ngay, chốt 1,5R (bản ≤ 3.0) | +0,10R [−0,09; +0,28], thắng 56% | +0,11R [+0,01; +0,20], thắng 62% |
+| Vào ngay, chốt 2R | +0,08R [−0,13; +0,27] | +0,09R [−0,00; +0,19] |
 
 Trung bình khoảng 12 tín hiệu mỗi tháng.
 
@@ -269,7 +280,7 @@ Toàn bộ số liệu kiểm chứng walk-forward (huấn luyện trước 01/0
 
 ## Thông báo
 
-- **Tín hiệu SHORT coin nóng (thử nghiệm):** báo ngay khi coin nóng gãy cấu trúc và đủ điều kiện, kèm giá vào, cắt lỗ, chốt lời 1,5R/2R và khối lượng theo rủi ro ≤0,5% vốn. Mỗi lần gãy chỉ báo một lần.
+- **Tín hiệu SHORT coin nóng (thử nghiệm):** báo ngay khi coin nóng gãy cấu trúc và đủ điều kiện, kèm giá vào, cắt lỗ, chốt lời 1R/1,5R và khối lượng theo rủi ro ≤0,5% vốn. Mỗi lần gãy chỉ báo một lần.
 - **Coin vừa nóng:** báo khi một coin lần đầu vào nhóm đang nóng. Mỗi coin chỉ báo lại sau 72 giờ.
 - **Tin hủy niêm yết:** báo ngay khi có tin (giai đoạn *CHỜ*), rồi báo tiếp khi vào cửa sổ 30–120 phút (*CÓ THỂ SHORT*).
 - Bấm vào thông báo Windows để mở đúng coin đó trong phần mềm.

@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "3.0.0";
+    public static final String PHIEN_BAN = "3.1.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {

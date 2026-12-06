@@ -134,18 +134,66 @@
   "ket_luan": "Điểm gộp đẹp trên dữ liệu dò tìm (+0,37…+0,50R/lệnh) nhưng về ≈0 trên dữ liệu mới: không phải lợi thế thật."
  },
  "tin_hieu_short": {
-  "dinh_nghia": "Coin tăng ≥30%/24h. Tại lúc nóng: funding < 0,05%, volume 24h ≥ 20 triệu USDT, tỷ lệ tài khoản long/short ≥ 2. Trong 72 giờ sau: nến 1h đóng dưới đáy nến tạo đỉnh → short ở giá mở nến kế tiếp; cắt lỗ đỉnh + 0,5 ATR(1h); chốt 1,5R/2R; giữ tối đa 72 giờ. Đã trừ phí + trượt giá 0,15%/chiều và funding thật.",
+  "dinh_nghia": "Coin tăng ≥30%/24h. Tại lúc nóng: funding < 0,05%, volume 24h ≥ 20 triệu USDT, tỷ lệ tài khoản long/short ≥ 2. Trong 72 giờ sau: nến 1h đóng dưới đáy nến tạo đỉnh → short ở giá mở nến kế tiếp (được vào trong 2 giờ); cắt lỗ đỉnh + 0,5 ATR(1h); chốt lời 1R (chính) hoặc 1,5R; giữ tối đa 72 giờ. Đã trừ phí + trượt giá 0,15%/chiều và funding thật.",
   "giai_doan": "Trong mẫu: trước 01/07/2025 · Ngoài mẫu: từ 01/07/2025",
   "so_tin_hieu_moi_thang": 12.2,
   "ket_qua": {
-   "vào ngay, TP1.5R": {
+   "vào ngay, chốt 1R (đang dùng)": {
+    "trong_mau": {
+     "n": 140,
+     "so_ngay": 69,
+     "tbR": 0.143,
+     "ci90": [
+      -0.021,
+      0.285
+     ],
+     "thang_pct": 62.9,
+     "bo_3_ngay_tot_nhat_tbR": 0.017
+    },
+    "ngoai_mau": {
+     "n": 208,
+     "so_ngay": 140,
+     "tbR": 0.116,
+     "ci90": [
+      0.024,
+      0.204
+     ],
+     "thang_pct": 64.4,
+     "bo_3_ngay_tot_nhat_tbR": 0.084
+    }
+   },
+   "vào trễ 1 giờ, chốt 1R (vẫn được)": {
+    "trong_mau": {
+     "n": 139,
+     "so_ngay": 69,
+     "tbR": 0.173,
+     "ci90": [
+      0.042,
+      0.292
+     ],
+     "thang_pct": 64.7,
+     "bo_3_ngay_tot_nhat_tbR": 0.08
+    },
+    "ngoai_mau": {
+     "n": 208,
+     "so_ngay": 140,
+     "tbR": 0.128,
+     "ci90": [
+      0.044,
+      0.208
+     ],
+     "thang_pct": 65.9,
+     "bo_3_ngay_tot_nhat_tbR": 0.099
+    }
+   },
+   "vào ngay, chốt 1,5R (bản cũ)": {
     "trong_mau": {
      "n": 140,
      "so_ngay": 69,
      "tbR": 0.099,
      "ci90": [
-      -0.095,
-      0.279
+      -0.094,
+      0.283
      ],
      "thang_pct": 56.4,
      "bo_3_ngay_tot_nhat_tbR": -0.041
@@ -155,21 +203,21 @@
      "so_ngay": 140,
      "tbR": 0.107,
      "ci90": [
-      0.008,
-      0.203
+      0.009,
+      0.2
      ],
      "thang_pct": 62.0,
      "bo_3_ngay_tot_nhat_tbR": 0.063
     }
    },
-   "vào ngay, TP2R": {
+   "vào ngay, chốt 2R": {
     "trong_mau": {
      "n": 140,
      "so_ngay": 69,
      "tbR": 0.076,
      "ci90": [
-      -0.133,
-      0.271
+      -0.132,
+      0.27
      ],
      "thang_pct": 53.6,
      "bo_3_ngay_tot_nhat_tbR": -0.061
@@ -179,35 +227,11 @@
      "so_ngay": 140,
      "tbR": 0.093,
      "ci90": [
-      -0.007,
-      0.19
+      -0.003,
+      0.193
      ],
      "thang_pct": 61.1,
      "bo_3_ngay_tot_nhat_tbR": 0.052
-    }
-   },
-   "trễ 1 giờ, TP1.5R": {
-    "trong_mau": {
-     "n": 139,
-     "so_ngay": 69,
-     "tbR": 0.103,
-     "ci90": [
-      -0.085,
-      0.284
-     ],
-     "thang_pct": 56.1,
-     "bo_3_ngay_tot_nhat_tbR": -0.029
-    },
-    "ngoai_mau": {
-     "n": 208,
-     "so_ngay": 140,
-     "tbR": 0.129,
-     "ci90": [
-      0.032,
-      0.218
-     ],
-     "thang_pct": 63.5,
-     "bo_3_ngay_tot_nhat_tbR": 0.09
     }
    }
   },
@@ -215,12 +239,12 @@
    "khong_loc_dam_dong_ngoai_mau_tbR": -0.025,
    "do_dam_dong_luc_gay_thay_vi_luc_nong_ngoai_mau_tbR": 0.003
   },
-  "tom_tat": "Lợi thế YẾU, thử nghiệm: khoảng +0,10R/lệnh trong quá khứ, nhưng khoảng tin cậy 95% vẫn chạm 0 – có thể không có lãi",
+  "tom_tat": "Lợi thế YẾU, thử nghiệm: khoảng +0.12R/lệnh, thắng ~64% – có thể nhỏ hơn trong thực tế",
   "canh_bao": [
-   "Kiểm chứng: +0,10R/lệnh (trong mẫu, 140 lệnh) và +0,11R/lệnh (ngoài mẫu, 208 lệnh), thắng ~56–62%. Nghĩa là nếu rủi ro 10 USDT/lệnh thì lãi kỳ vọng chỉ ~1 USDT/lệnh – và có thể bằng 0.",
-   "Với độ tin cậy 95%: vào ngay, chốt 1,5R ngoài mẫu là −0,01R đến +0,22R/lệnh – chưa loại trừ được khả năng lợi thế bằng 0. Chỉ dùng rủi ro nhỏ (≤ 0,5–1% vốn/lệnh).",
-   "Lợi thế mong manh: chỉ xuất hiện khi tỷ lệ long/short lúc nóng ≥ 2; bỏ 3 ngày tốt nhất thì trong mẫu thành âm (−0,04R), ngoài mẫu còn +0,06R; có quý lỗ. Bộ lọc được chọn SAU KHI đã xem cả hai giai đoạn (không có giai đoạn thử độc lập thật sự) và đã thử nhiều bộ lọc khác – kết quả thật nhiều khả năng kém hơn bảng này.",
-   "Chuỗi thua 5–8 lệnh liên tiếp là bình thường. Không tăng khối lượng để gỡ."
+   "Kiểm chứng (chốt 1R): +0.14R/lệnh trong mẫu (140 lệnh, thắng 63%) và +0.12R/lệnh ngoài mẫu (208 lệnh, thắng 64%). Rủi ro 10 USDT/lệnh → lãi kỳ vọng chỉ ~1 USDT/lệnh.",
+   "Bản 3.1 đổi chốt lời chính từ 1,5R xuống 1R: tỷ lệ thắng cao hơn (~64% thay vì 56–62%) và lãi trung bình không giảm ở cả hai giai đoạn, ở mọi mức cắt lỗ đã thử. Lựa chọn này được đưa ra SAU KHI xem dữ liệu nên lợi ích thật có thể nhỏ hơn.",
+   "Lợi thế mong manh: chỉ xuất hiện khi tỷ lệ long/short lúc nóng ≥ 2; có quý lỗ (2024Q4, 2025Q4, 2026Q4). Bộ lọc được chọn sau khi đã xem cả hai giai đoạn – kết quả thật nhiều khả năng kém hơn bảng này.",
+   "Chuỗi thua 4–6 lệnh liên tiếp là bình thường. Không tăng khối lượng để gỡ."
   ]
  }
 }

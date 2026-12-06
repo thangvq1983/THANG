@@ -5,7 +5,7 @@ BẢNG LỆNH: gom mọi coin đang có tín hiệu ĐÃ KIỂM CHỨNG vào m�
 Chỉ 3 loại tín hiệu (giống thẻ "Nên làm gì?"):
   • SHORT sau tin hủy niêm yết spot (vào 30–120 phút sau tin, cắt lỗ +15%, giữ 8 giờ)
   • LONG hồi khi cả thị trường sập (trong 2 giờ đầu, cắt lỗ −20%, giữ 72 giờ)
-  • SHORT coin nóng đã gãy đà tăng (thử nghiệm; cắt lỗ trên đỉnh, chốt lời 1,5R, tối đa 72 giờ)
+  • SHORT coin nóng đã gãy đà tăng (thử nghiệm; cắt lỗ trên đỉnh, chốt lời 1R, tối đa 72 giờ)
 Mỗi loại có hai trạng thái: VAO (vào ngay) và CHO (chưa vào – ghi rõ điều kiện vào).
 Phiếu tổng hợp, dấu hiệu sắp giảm, báo sớm KHÔNG vào bảng: không có lãi ổn định qua kiểm chứng.
 """

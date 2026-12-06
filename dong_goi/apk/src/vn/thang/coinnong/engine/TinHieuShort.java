@@ -6,8 +6,8 @@ import static vn.thang.coinnong.engine.Json.*;
 /** Bản Java của coin_nong/tin_hieu_short.py – tín hiệu SHORT coin nóng (thử nghiệm), giống hệt định nghĩa đã kiểm chứng. */
 public final class TinHieuShort {
     static final long H = 3_600_000L;
-    static final double FUNDING_MAX = 0.0005, VOL_MIN = 20e6, GLOB_MIN = 2.0, TP_CHINH = 1.5, TP_PHU = 2.0;
-    static final int CUA_SO = 72, TRE_MAX = 0, DON_BAY_MAX = 10;
+    static final double FUNDING_MAX = 0.0005, VOL_MIN = 20e6, GLOB_MIN = 2.0, TP_CHINH = 1.0, TP_PHU = 1.5;
+    static final int CUA_SO = 72, TRE_MAX = 1, DON_BAY_MAX = 10;
     static final double MMR = 0.025, SL_MAX = 0.5;
 
     static double atr(List<K> k, int n) {
@@ -68,7 +68,7 @@ public final class TinHieuShort {
         base.put("tre_gio", tre);
         if (tre > TRE_MAX)
             return with(base, "trang_thai", "QUA", "nhan", "Đã qua điểm vào short",
-                    "ly_do", list("Giá đã gãy từ " + tre + " giờ trước. Chỉ được vào trong 1 giờ ngay sau khi gãy – giờ đã trễ, không đuổi theo."));
+                    "ly_do", list("Giá đã gãy từ " + tre + " giờ trước. Chỉ được vào trong 2 giờ ngay sau khi gãy – giờ đã trễ, không đuổi theo."));
         double at = atr(k.subList(0, j0 + 1), 14), sl = dinh + 0.5 * at;
         return with(base, "trang_thai", "VAO", "nhan", "SHORT NGAY – coin đã gãy đà tăng", "sl", sl, "atr", at,
                 "vao_truoc_ms", k.get(j0).t + (TRE_MAX + 2) * H, "dong_truoc_ms", k.get(j0).t + H + 72 * H,

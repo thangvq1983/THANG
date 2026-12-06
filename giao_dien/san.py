@@ -299,10 +299,10 @@ $('#sx').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;SX=b.data
 $('#tq').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LOC=b.dataset.l;ls.set('loc',LOC);renderList();};
 function lenhRow(r){const v=r.trang_thai==='VAO',S_=r.lenh==='SHORT',p=x=>x==null?'–':fx(x);
  const vao=v?`<b>~${p(r.vao)}</b> (giá hiện tại)${r.vao_truoc_ms?` · <b class="dn">trước ${hm(r.vao_truoc_ms)}</b>`:''}`
-  :r.loai==='tin'?`từ <b>${hm(r.vao_tu_ms)}</b> đến <b>${hm(r.vao_truoc_ms)}</b> (30–120 phút sau tin)`
+  :r.loai==='tin'?`từ <b>${hm(r.vao_tu_ms)}</b> đến <b>${hm(r.vao_truoc_ms)}</b> (30–120 phút sau tin) · <b>vào càng sớm càng tốt</b>: kiểm chứng vào phút 30 lãi TB +6,5%, phút 120 chỉ +3,8%`
   :`khi nến 1h <b>ĐÓNG CỬA dưới ${p(r.vao)}</b>${r.vao_truoc_ms?` · chờ tối đa đến ${hmd(r.vao_truoc_ms)}`:''}`;
  const sl=r.sl!=null&&v?`<b class="dn">${p(r.sl)}</b> (${S_?'+':'−'}${(+r.sl_pct).toFixed(1)}%)`:r.loai==='nong'?`trên đỉnh ${p(r.sl)} một chút (phần mềm tính chính xác khi báo VÀO)`:`${S_?'+':'−'}${r.sl_pct}% so với giá vào`;
- const tp=r.tp1!=null?`<b class="up">${p(r.tp1)}</b> <span class="mu">(hoặc ${p(r.tp2)})</span>`:r.loai==='nong'?'1,5 lần khoảng cắt lỗ (tính khi báo VÀO)':`không đặt – giữ đủ ${r.giu_gio} giờ rồi đóng`;
+ const tp=r.tp1!=null?`<b class="up">${p(r.tp1)}</b> <span class="mu">(hoặc ${p(r.tp2)})</span>`:r.loai==='nong'?'1 lần khoảng cắt lỗ (tính khi báo VÀO)':`không đặt – giữ đủ ${r.giu_gio} giờ rồi đóng`;
  const dong=r.dong_luc_ms?`chưa chạm thì đóng lúc <b>${hmd(r.dong_luc_ms)}</b>`:`đóng ${r.giu_gio} giờ sau khi bạn vào`;
  return `<div class="row lr ${v?'vao':''} ${r.sym===SYM?'on':''}" data-s="${r.sym}"><span class="s">${esc(r.sym.replace(/USDT$/,''))}<small>/USDT</small> <span class="klb ${S_?'short':'long'}">${S_?'▼ SHORT':'▲ LONG'}</span><span class="klb ${v?'':'cho'}" style="${v?'background:var(--y);color:#000':''}">${v?'VÀO NGAY':'⏳ CHỜ'}</span></span>
   <span class="r num">${fx(r.gia)}</span><span></span>
@@ -397,7 +397,7 @@ function drawLines(){if(!cs||!S)return;lines.forEach(l=>cs.removePriceLine(l));l
  const gl=S.info&&S.info.danh_sach==='giam_sau'&&S.info.trong_cua_so&&S.info.ke_hoach_long;if(gl){add(gl.sl,css('--dn'),'Long hồi SL −20%',0);return;}
  const tp=tinRows().find(e=>e.sym===SYM&&e.ke_hoach);if(tp)add(tp.ke_hoach.sl,css('--dn'),'Tin: SL short',0);
  const ks=S.ket_luan&&S.ket_luan.ke_hoach_short,th=S.ket_luan&&S.ket_luan.tin_hieu;
- if(ks){add(ks.sl,css('--dn'),'Tín hiệu SL',0);add(ks.tp1,css('--up'),'TP 1,5R',0);add(ks.tp2,css('--up'),'TP 2R');return;}
+ if(ks){add(ks.sl,css('--dn'),'Tín hiệu SL',0);add(ks.tp1,css('--up'),'TP 1R',0);add(ks.tp2,css('--up'),'TP 1,5R');return;}
  if(th&&th.trang_thai==='CHO')add(th.muc_gay,css('--y'),'Mức gãy (chờ đóng dưới)',0);
  const auto=!(S.ket_luan&&S.ket_luan.muc==='cam');
  for(const side of ['LONG','SHORT'])if((SHOW[side]??auto)&&kh[side]){const p=kh[side];add(p.sl,css('--dn'),side+' SL');if(p.tp2)add(p.tp2,css('--up'),side+' TP 2R');}}

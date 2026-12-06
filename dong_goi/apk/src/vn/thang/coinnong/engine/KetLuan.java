@@ -210,7 +210,7 @@ public final class KetLuan {
                 String vao = coGia && r > 0
                         ? "Điểm vào: SHORT ngay ở giá hiện tại (~" + Fmt.g6(gia) + "), chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: "
                           + Fmt.g6(gia - 1.5 * r) + " (hoặc " + Fmt.g6(gia - 2 * r) + "). "
-                        : "Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: 1,5 lần khoảng cắt lỗ. ";
+                        : "Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: 1 lần khoảng cắt lỗ (hoặc 1,5 lần). ";
                 Map<String, Object> rr = kq(base, "SHORT", "short", "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)", soTh, ly,
                         vao + "Quá 72 giờ chưa chạm thì đóng lệnh. Rủi ro tối đa 0,5% vốn.", null);
                 rr.put("tin_hieu", th);
