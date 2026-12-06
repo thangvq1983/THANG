@@ -1,5 +1,6 @@
 package vn.thang.coinnong;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -11,6 +12,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 
 import java.io.IOException;
 import java.util.List;
@@ -79,11 +81,22 @@ public class CoinService extends Service {
         return b.setSmallIcon(R.drawable.ic_stat).setColor(0xFFF0B90B);
     }
 
-    static PendingIntent moApp(Context c, String sym) {
+    static PendingIntent moApp(Context c, String sym) { return moApp(c, sym, 0); }
+
+    /** reqCode khác nhau cho mỗi thông báo (dùng id thông báo): bấm thông báo cũ luôn mở đúng coin của nó. */
+    static PendingIntent moApp(Context c, String sym, int reqCode) {
         Intent i = new Intent(c, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (sym != null && !sym.isEmpty()) i.putExtra("sym", sym);
-        return PendingIntent.getActivity(c, sym == null ? 0 : sym.hashCode() & 0xffff, i, PendingIntent.FLAG_UPDATE_CURRENT);
+        return PendingIntent.getActivity(c, reqCode, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Người dùng có tắt thông báo của ứng dụng không (Android 7+; gọi qua reflection vì bộ dựng dùng API 23). */
+    static boolean thongBaoDangBat(Context c) {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
+            return (Boolean) NotificationManager.class.getMethod("areNotificationsEnabled").invoke(nm);
+        } catch (Exception e) { return true; }
     }
 
     private Notification thongBaoChay(String text) {
@@ -116,28 +129,52 @@ public class CoinService extends Service {
         final Context app = getApplicationContext();
         TaiNguyen.doc = new TaiNguyen.Doc() { public java.io.InputStream mo(String ten) throws IOException { return app.getAssets().open(ten); } };
         Core c = new Core(getFilesDir(), new NenTangAndroid(this));
+        // khoá phiên có TRƯỚC khi mở cổng: giao diện luôn nhận được khoá, và không có lúc nào máy chủ nhận lệnh không cần khoá
+        java.security.SecureRandom sr = new java.security.SecureRandom();
+        String k = Long.toHexString(sr.nextLong()) + Long.toHexString(sr.nextLong());
+        khoa = k;
         int p0 = (int) Json.d0(c.CFG.c, "port");
         MayChu m = null;
+        int pm = 0;
         for (int p = p0; p < p0 + 10; p++) {
             MayChu x = new MayChu(c, p);
-            try { x.batDau(); m = x; port = p; break; } catch (IOException ignored) {}
+            x.khoa = k;
+            try { x.batDau(); m = x; pm = p; break; } catch (IOException ignored) {}
         }
         if (m == null) {
             loiKhoiDong = "Không mở được cổng nội bộ " + p0 + "–" + (p0 + 9);
             return;
         }
-        String k = Long.toHexString(new java.security.SecureRandom().nextLong()) + Long.toHexString(System.nanoTime());
-        m.khoa = k;
-        khoa = k;
         mayChu = m;
         core = c;
         c.batDau();
+        port = pm;                       // đặt cuối cùng: giao diện chỉ mở khi đã có khoá + lõi
     }
+
+    static final String TICK = "vn.thang.coinnong.TICK";
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (core == null) khoiDongNen();
+        if (intent != null && TICK.equals(intent.getAction()) && nen) {
+            wl.acquire(4 * 60_000L);         // giữ máy thức tối đa 4 phút cho một lượt cập nhật + đọc tin, rồi tự nhả
+            Core c = core;
+            if (c != null) c.lamMoi();
+            datBaoThuc();
+        }
         return nen ? START_STICKY : START_NOT_STICKY;
+    }
+
+    /** Hẹn đánh thức máy cho lượt sau (thay cho giữ máy thức liên tục – đỡ hao pin). */
+    void datBaoThuc() {
+        AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+        PendingIntent pi = PendingIntent.getService(this, 7, new Intent(this, CoinService.class).setAction(TICK),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (!nen) { am.cancel(pi); return; }
+        long phut = 3;
+        Core c = core;
+        if (c != null) phut = (long) Math.max(3, Json.d0(c.CFG.c, "cap_nhat_phut"));
+        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + phut * 60_000L, pi);
     }
 
     @Override
@@ -157,11 +194,12 @@ public class CoinService extends Service {
         nen = bat;
         if (bat) {
             startForeground(ID_CHAY, thongBaoChay("Đang theo dõi…"));
-            wl.acquire();
+            wl.acquire(4 * 60_000L);
         } else {
             stopForeground(true);
             if (wl.isHeld()) wl.release();
         }
+        datBaoThuc();
     }
 
     void capNhatTrangThai(String msg) {
@@ -200,14 +238,17 @@ public class CoinService extends Service {
         public String ten() { return "android"; }
 
         public void thongBao(String tieuDe, List<Object> dong, String sym, boolean amThanh) {
+            if (!thongBaoDangBat(sv()))
+                throw new IllegalStateException("Thông báo của Coin Nóng đang bị TẮT – bật lại trong Cài đặt điện thoại → Ứng dụng → Coin Nóng → Thông báo");
+            int id = 1000 + ((tieuDe + sym).hashCode() & 0xfffff);
             StringBuilder b = new StringBuilder();
             for (Object x : dong) { if (b.length() > 0) b.append('\n'); b.append(x); }
             String body = b.toString();
             Notification.Builder nb = builder(sv(), amThanh ? CH_TIN : CH_TIN_IM).setContentTitle(tieuDe).setContentText(dong.isEmpty() ? "" : String.valueOf(dong.get(0)))
                     .setStyle(new Notification.BigTextStyle().bigText(body + "\nTham khảo – không phải khuyến nghị đầu tư."))
-                    .setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH).setContentIntent(moApp(sv(), sym));
+                    .setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH).setContentIntent(moApp(sv(), sym, id));
             nb.setDefaults(amThanh ? Notification.DEFAULT_ALL : Notification.DEFAULT_LIGHTS);
-            ((NotificationManager) sv().getSystemService(NOTIFICATION_SERVICE)).notify(1000 + ((tieuDe + sym).hashCode() & 0xfffff), nb.build());
+            ((NotificationManager) sv().getSystemService(NOTIFICATION_SERVICE)).notify(id, nb.build());
         }
 
         public boolean khoiDong() { return prefs(sv()).getBoolean("khoi_dong", true); }

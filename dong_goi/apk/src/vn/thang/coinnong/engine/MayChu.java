@@ -142,7 +142,9 @@ public final class MayChu {
         if (!method.equals("POST")) return raw(404, "{\"error\":\"not found\"}");
         if (!originOk(h)) return raw(403, "{\"error\":\"forbidden\"}");
         String k = khoa;
-        if (k != null && !k.equals(h.get("x-khoa"))) return raw(403, "{\"error\":\"forbidden\"}");
+        String kh = h.get("x-khoa");
+        if (k == null || kh == null || !java.security.MessageDigest.isEqual(k.getBytes(StandardCharsets.UTF_8), kh.getBytes(StandardCharsets.UTF_8)))
+            return raw(403, "{\"error\":\"khoa\",\"thong_bao\":\"Hãy mở lại ứng dụng Coin Nóng để đổi cài đặt.\"}");
         Map<String, Object> b = null;
         try { b = m(Json.parse(new String(body, StandardCharsets.UTF_8))); } catch (Exception ignored) {}
         if (b == null) b = new HashMap<>();

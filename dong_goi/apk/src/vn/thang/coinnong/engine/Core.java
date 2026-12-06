@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.8.0";
+    public static final String PHIEN_BAN = "3.0.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -40,9 +40,15 @@ public final class Core {
     final java.util.concurrent.ExecutorService guiPool = java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
         public Thread newThread(Runnable r) { Thread t = new Thread(r, "gui-thong-bao"); t.setDaemon(true); return t; } });
 
+    static final long GUI_TOI_DA_MS = 10 * 60_000L;   // tin chờ gửi quá 10 phút (mạng chậm/mất): bỏ – "vào trước HH:MM" có thể đã quá hạn
+
     void guiSau(final String tieu, final List<Object> dong, final String sym) {
         final Map<String, Object> tb = CFG.tb();
-        guiPool.execute(new Runnable() { public void run() { try { gui(tieu, dong, sym, tb); } catch (Exception ignored) {} } });
+        final long t0 = System.currentTimeMillis();
+        guiPool.execute(new Runnable() { public void run() {
+            if (System.currentTimeMillis() - t0 > GUI_TOI_DA_MS) return;
+            try { gui(tieu, dong, sym, tb); } catch (Exception ignored) {}
+        } });
     }
     public Binance.Nguon nguonTin = null;     // để kiểm thử
 
@@ -54,6 +60,31 @@ public final class Core {
     }
 
     File daBao() { return new File(thuMuc, "da_bao.json"); }
+
+    private ThongBao.Deduper ddMem = null;
+    /** Danh sách "đã báo" giữ trong bộ nhớ (file chỉ để lưu): ghi file lỗi không làm báo lặp. Gọi trong notifyLock. */
+    ThongBao.Deduper dd() { if (ddMem == null) ddMem = new ThongBao.Deduper(daBao(), 72); return ddMem; }
+
+    /** Chỉ ghi nhận khoá (lượt đầu, hoặc loại thông báo đang tắt) – bật lại sau không bị dồn báo coin cũ. */
+    List<Object[]> ghiNhan(List<Object[]> items, double now) {
+        synchronized (notifyLock) {
+            ThongBao.Deduper dd = dd();
+            List<String> ks = new ArrayList<>();
+            for (Object[] x : items) if (dd.moi((String) x[0], now)) ks.add((String) x[0]);
+            dd.ghi(ks, now);
+        }
+        return new ArrayList<>();
+    }
+
+    Map<String, List<Object>> tinTheoCoin() {
+        Map<String, List<Object>> tin = new HashMap<>();
+        for (Object e : ll(tinOut, "su_kien")) {
+            String sy = s(m(e), "sym");
+            if (!tin.containsKey(sy)) tin.put(sy, new ArrayList<Object>());
+            tin.get(sy).add(e);
+        }
+        return tin;
+    }
 
     // ---------------------------------------------------------------- thông báo
     void themCanhBao(String loai, String tieuDe, List<Object> dong, String sym, double now) {
@@ -68,7 +99,7 @@ public final class Core {
         List<Object[]> kq = new ArrayList<>();
         if (Json.b(tb, "windows")) {
             try { nt.thongBao(tieuDe, dong, sym, Json.b(tb, "am_thanh")); kq.add(new Object[]{"điện thoại", true, ""}); }
-            catch (Exception e) { kq.add(new Object[]{"điện thoại", false, e.getClass().getSimpleName()}); }
+            catch (Exception e) { kq.add(new Object[]{"điện thoại", false, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()}); }
         }
         Map<String, String> env = CFG.env();
         StringBuilder text = new StringBuilder(tieuDe);
@@ -90,7 +121,7 @@ public final class Core {
         List<Object[]> moi = new ArrayList<>();
         if (items.isEmpty()) return moi;
         synchronized (notifyLock) {
-            ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
+            ThongBao.Deduper dd = dd();
             List<String> ks = new ArrayList<>();
             for (Object[] x : items) if (dd.moi((String) x[0], now)) moi.add(x);
             for (Object[] x : moi) {
@@ -125,34 +156,28 @@ public final class Core {
                             (long) d0(r, "so_mau"), d0(l, "giam_72h") * 100, d0(l, "tang_them_20") * 100));
             items.add(new Object[]{"nong|" + s(r, "sym"), Fmt.f("🔥 %s tăng nóng %+.0f%%/24h", base(s(r, "sym")), d0(f, "tang24") * 100), dong, s(r, "sym")});
         }
-        if (gieo) {
-            synchronized (notifyLock) {
-                ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
-                List<String> ks = new ArrayList<>();
-                for (Object[] x : items) if (dd.moi((String) x[0], now)) ks.add((String) x[0]);
-                dd.ghi(ks, now);
-            }
-            return new ArrayList<>();
-        }
-        if (!Json.b(CFG.tb(), "coin_vua_nong")) return new ArrayList<>();
+        if (gieo || !Json.b(CFG.tb(), "coin_vua_nong")) return ghiNhan(items, now);
         return guiThongBao(items, now, "nong");
     }
 
     List<Object[]> baoTinHieuShort(Map<String, Object> out, double now) {
-        if (!Json.b(CFG.tb(), "tin_hieu_short")) return new ArrayList<>();
         List<Object[]> items = new ArrayList<>();
+        Map<String, List<Object>> tin = tinTheoCoin();
         for (String lst : new String[]{"dang_nong", "da_nong"}) for (Object o : ll(out, lst)) {
             Map<String, Object> r = m(o), th = mm(r, "tin_hieu_short");
-            if (th == null || !"VAO".equals(s(th, "trang_thai")) || !"short".equals(KetLuan.nhanNgan(with(r, "danh_sach", lst), null).get("muc"))) continue;
+            if (th == null || !"VAO".equals(s(th, "trang_thai"))) continue;
+            Map<String, Object> k = KetLuan.ketLuan(with(r, "danh_sach", lst), null, tin.get(s(r, "sym")), null, d(r, "gia"));
+            if (!"short".equals(k.get("muc")) || k.get("tin") != null) continue;   // luật né / tin hủy hợp đồng chặn, hoặc lệnh theo tin
             Map<String, Object> kh = TinHieuShort.keHoach(th, d(r, "gia"), CFG.von(), Math.min(CFG.rr(), 0.5));
             if (kh == null) continue;
             List<Object> dong = list("Vào lệnh: SHORT ở giá ~" + Fmt.g6(d0(kh, "vao")) + " · Cắt lỗ: " + Fmt.g6(d0(kh, "sl")) + " · Chốt lời: "
                             + Fmt.g6(d0(kh, "tp1")) + " (hoặc " + Fmt.g6(d0(kh, "tp2")) + ")",
-                    "Đóng lệnh lúc " + Fmt.gioVN("HH:mm dd/MM", (long) d0(kh, "dong_truoc_ms")) + " nếu chưa chạm · Khối lượng ~"
+                    "Đóng lệnh lúc " + (d0(kh, "dong_truoc_ms") > 0 ? Fmt.gioVN("HH:mm dd/MM", (long) d0(kh, "dong_truoc_ms")) : "–") + " nếu chưa chạm · Khối lượng ~"
                             + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT (chạm cắt lỗ mất " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2) + " USDT)",
                     "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo." + oiTxt(r));
             items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT NGAY " + base(s(r, "sym")) + " – vào trước " + hm(d0(kh, "vao_truoc_ms")), dong, s(r, "sym")});
         }
+        if (!Json.b(CFG.tb(), "tin_hieu_short")) return ghiNhan(items, now);
         return guiThongBao(items, now, "short");
     }
 
@@ -171,16 +196,7 @@ public final class Core {
                     "CẢNH BÁO, không phải lệnh short: sau phí + funding chưa có lãi chắc chắn. Đừng long đuổi; đang long thì cân nhắc chốt lời.");
             items.add(new Object[]{"dh|" + s(r, "sym"), "⚠️ " + base(s(r, "sym")) + " dấu hiệu SẮP GIẢM (4h tới) – đủ 3/3", dong, s(r, "sym")});
         }
-        if (gieo) {
-            synchronized (notifyLock) {
-                ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
-                List<String> ks = new ArrayList<>();
-                for (Object[] x : items) if (dd.moi((String) x[0], now)) ks.add((String) x[0]);
-                dd.ghi(ks, now);
-            }
-            return new ArrayList<>();
-        }
-        if (!Json.b(CFG.tb(), "dau_hieu_giam")) return new ArrayList<>();
+        if (gieo || !Json.b(CFG.tb(), "dau_hieu_giam")) return ghiNhan(items, now);
         return guiThongBao(items, now, "dh");
     }
 
@@ -201,7 +217,7 @@ public final class Core {
         for (Object o : ll(out, "tat_ca")) { Map<String, Object> bd = mm(m(o), "bd"); if (bd != null && d0(bd, "gio") <= 1) rows.add(m(o)); }
         if (rows.isEmpty()) return moi;
         synchronized (notifyLock) {
-            ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
+            ThongBao.Deduper dd = dd();
             for (Map<String, Object> r : rows) if (dd.moi(khoaBd(r), now)) moi.add(r);
             if (moi.isEmpty()) return moi;
             List<String> ks = new ArrayList<>();
@@ -235,14 +251,25 @@ public final class Core {
 
     List<Map<String, Object>> baoGiamSau(Map<String, Object> out, double now) {
         List<Map<String, Object>> moi = new ArrayList<>();
-        if (!Json.b(CFG.tb(), "coin_giam_sau")) return moi;
         List<Map<String, Object>> rows = new ArrayList<>();
-        for (Object o : ll(out, "giam_sau")) if (Json.b(m(o), "trong_cua_so")) rows.add(m(o));
+        Map<String, List<Object>> tin = tinTheoCoin();
+        for (Object o : ll(out, "giam_sau")) {
+            Map<String, Object> r = m(o);
+            if (!Json.b(r, "trong_cua_so") || mm(r, "ke_hoach_long") == null) continue;
+            if (!"LONG".equals(KetLuan.ketLuan(with(r, "danh_sach", "giam_sau"), null, tin.get(s(r, "sym")), null, null).get("huong"))) continue;
+            rows.add(r);
+        }
         if (rows.isEmpty()) return moi;
         synchronized (notifyLock) {
-            ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
+            ThongBao.Deduper dd = dd();
             for (Map<String, Object> r : rows) if (dd.moi(khoaGiam(r), now)) moi.add(r);
             if (moi.isEmpty()) return moi;
+            if (!Json.b(CFG.tb(), "coin_giam_sau")) {
+                List<String> ks = new ArrayList<>();
+                for (Map<String, Object> r : moi) ks.add(khoaGiam(r));
+                dd.ghi(ks, now);
+                return new ArrayList<>();
+            }
             Collections.sort(moi, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(a, "giam_luc_phat_hien"), d0(b, "giam_luc_phat_hien")); } });
             Map<String, Object> top = moi.get(0);
             String tieu = Fmt.f("📉 Thị trường sập (BTC %+.1f%%/24h) – LONG HỒI NGAY %d coin (thử nghiệm)", d0(top, "btc24_luc_do") * 100, moi.size());
@@ -252,7 +279,11 @@ public final class Core {
                 b.append(base(s(moi.get(i), "sym"))).append(' ').append(Fmt.f("%.0f%%", d0(moi.get(i), "giam_luc_phat_hien") * 100));
             }
             if (moi.size() > 8) b.append(" … +").append(moi.size() - 8);
-            List<Object> dong = list(b.toString(), "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh sau 72 giờ · rủi ro ≤0,5% vốn (lợi thế yếu)");
+            Map<String, Object> khT = mm(top, "ke_hoach_long");
+            Double nDot = d(khT, "so_coin_cung_dot");
+            List<Object> dong = list(b.toString(), "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh 72 giờ sau khi vào",
+                    Fmt.f("Rủi ro: TỔNG tối đa 1%% vốn cho CẢ ĐỢT sập (~%.2f%% mỗi coin, %d coin cùng đợt) – đã vào đủ 1%% thì không vào thêm. Lợi thế yếu, thử nghiệm.",
+                            d0(khT, "rui_ro_pct"), nDot != null ? nDot.longValue() : (long) moi.size()));
             themCanhBao("giam", tieu, dong, s(top, "sym"), now);
             guiSau(tieu, dong, s(top, "sym"));
             List<String> ks = new ArrayList<>();
@@ -273,19 +304,21 @@ public final class Core {
 
     List<Object[]> baoTin(List<Object> ev, double now) {
         if (!Json.b(CFG.tb(), "tin_huy_niem_yet")) return new ArrayList<>();
+        // (tin: giữ như bản máy tính – tắt thì không báo; trạng thái CHỜ/CÓ THỂ SHORT chỉ kéo dài 2 giờ nên không dồn báo)
         List<Object[]> items = new ArrayList<>();
         for (Object o : ev) {
             Map<String, Object> r = m(o);
             String tt = s(r, "trang_thai");
             if (!"HUY_SPOT".equals(s(r, "loai")) || !("CHỜ".equals(tt) || "CÓ THỂ SHORT".equals(tt))) continue;
             Map<String, Object> p = mm(r, "ke_hoach");
+            if ("CÓ THỂ SHORT".equals(tt) && (p == null || p.isEmpty())) continue;   // chưa có giá: chờ lượt sau để báo kèm điểm vào
             String b = base(s(r, "sym"));
             String tieu = "CHỜ".equals(tt) ? "📰 Tin hủy niêm yết " + b + " – CHƯA VÀO, chờ tới " + hm(d0(r, "vao_tu_ms")) + " mới short"
                     : "🔻 SHORT NGAY " + b + " – tin hủy niêm yết, vào trước " + hm(d0(r, "vao_den_ms"));
             List<Object> dong = list(s(r, "tieu_de"), s(r, "huong_dan"));
             if (p != null && !p.isEmpty())
                 dong.add("Vào lệnh: SHORT ở giá ~" + Fmt.g6(d0(p, "vao")) + " · Cắt lỗ: " + Fmt.g6(d0(p, "sl")) + " (+" + TinTuc.num(p.get("sl_pct")) + "%) · đóng lệnh sau "
-                        + TinTuc.num(p.get("giu_gio")) + " giờ · " + Fmt.f("khối lượng ~%.0f USDT", d0(p, "gia_tri_lenh")));
+                        + TinTuc.num(p.get("giu_gio")) + " giờ · " + Fmt.f("khối lượng ~%.0f USDT (rủi ro 0,5%% vốn)", d0(p, "gia_tri_lenh")));
             dong.add("Mẫu kiểm chứng nhỏ (24 tin) – rủi ro nhỏ, luôn đặt cắt lỗ");
             items.add(new Object[]{"tin|" + s(r, "sym") + "|" + (long) d0(r, "t") + "|" + tt, tieu, dong, s(r, "sym")});
         }
@@ -309,13 +342,14 @@ public final class Core {
             // Lượt đầu chỉ ghi nhận (không báo lại) khi dịch vụ NỀN khởi động lại. Chế độ thủ công: lượt khi mở ứng dụng
             // chính là lượt cập nhật – phải báo bình thường (chống trùng 72h đã tránh báo lặp).
             boolean gieo = lanDau && daBao().exists() && Json.b(CFG.c, "chay_nen");
-            baoCoinNong(out, now, gieo);
-            baoGiamSau(out, now);
-            baoTinHieuShort(out, now);
-            baoDauHieu(out, now, gieo);
-            baoBatDau(out, now, gieo);
             soLuot++;
             lanDau = tt.loadedHour == null && soLuot < 3;     // lượt đầu chưa tải đủ nến: tiếp tục chỉ ghi nhận (tối đa 3 lượt)
+            // mỗi loại thông báo tách riêng: một loại lỗi không chặn các loại khác
+            try { baoCoinNong(out, now, gieo); } catch (Throwable e) { System.err.println("báo coin nóng: " + e); }
+            try { baoGiamSau(out, now); } catch (Throwable e) { System.err.println("báo giảm sâu: " + e); }
+            try { baoTinHieuShort(out, now); } catch (Throwable e) { System.err.println("báo short: " + e); }
+            try { baoDauHieu(out, now, gieo); } catch (Throwable e) { System.err.println("báo dấu hiệu: " + e); }
+            try { baoBatDau(out, now, gieo); } catch (Throwable e) { System.err.println("báo sớm: " + e); }
             tt.luuBoDem(new File(thuMuc, "nen_1h.bin"));
         } catch (Throwable e) {
             loi = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -327,6 +361,13 @@ public final class Core {
     }
 
     public void lamMoi() { synchronized (kick) { kicked = true; kick.notifyAll(); } }
+
+    /** Tuổi dữ liệu thị trường (ms); rất lớn nếu chưa có. */
+    public long tuoiDuLieuMs() {
+        ThiTruong t = tt;
+        Double tm = t == null || t.out == null ? null : d(t.out, "time");
+        return tm == null ? Long.MAX_VALUE : System.currentTimeMillis() - tm.longValue();
+    }
 
     /** Tự cập nhật theo chu kỳ? Tắt (mặc định trên điện thoại) = chỉ cập nhật khi mở ứng dụng và khi bấm 🔄. */
     public boolean tuDong() { return Json.b(CFG.c, "tu_dong_cap_nhat") || Json.b(CFG.c, "chay_nen"); }

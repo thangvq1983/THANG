@@ -1,14 +1,60 @@
 package vn.thang.coinnong.engine;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Định dạng số giống f-string của Python. */
 public final class Fmt {
     private Fmt() {}
-    public static String f(String fmt, Object... a) { return String.format(Locale.US, fmt, a); }
-    /** {x:.Nf} làm tròn đúng như Python (theo giá trị nhị phân thật, không theo chuỗi thập phân). */
-    public static String fix(double x, int d) { return new BigDecimal(x).setScale(d, java.math.RoundingMode.HALF_EVEN).toPlainString(); }
+    private static final java.util.regex.Pattern SO = java.util.regex.Pattern.compile("%([+,]*)\\.(\\d+)f");
+
+    /** Như String.format(Locale.US) nhưng %.Nf / %+.Nf / %,.Nf làm tròn GIỐNG PYTHON (theo giá trị nhị phân thật). */
+    public static String f(String fmt, Object... a) {
+        java.util.regex.Matcher mt = SO.matcher(fmt);
+        if (!mt.find()) return String.format(Locale.US, fmt, a);
+        // thay từng %…f bằng chuỗi đã làm tròn kiểu Python; các mã khác (%d, %s, %%) để String.format xử lý
+        StringBuilder out = new StringBuilder();
+        List<Object> rest = new ArrayList<>();
+        int ai = 0, i = 0;
+        java.util.regex.Matcher all = java.util.regex.Pattern.compile("%(%|[+,]*\\.\\d+f|[-+,0-9.]*[a-zA-Z])").matcher(fmt);
+        while (all.find()) {
+            out.append(fmt, i, all.start());
+            String tok = all.group();
+            java.util.regex.Matcher sm = SO.matcher(tok);
+            if (tok.equals("%%")) out.append("%%");
+            else if (sm.matches() && a[ai] instanceof Number) {
+                double x = ((Number) a[ai++]).doubleValue();
+                String r = fix(x, Integer.parseInt(sm.group(2)));
+                if (sm.group(1).contains(",") && !Double.isNaN(x) && !Double.isInfinite(x)) r = phay(r);
+                if (sm.group(1).contains("+") && !r.startsWith("-")) r = "+" + r;
+                out.append(r.replace("%", "%%"));
+            } else { out.append(tok); rest.add(a[ai++]); }
+            i = all.end();
+        }
+        out.append(fmt.substring(i));
+        return String.format(Locale.US, out.toString(), rest.toArray());
+    }
+
+    private static String phay(String r) {
+        boolean am = r.startsWith("-");
+        String t = am ? r.substring(1) : r;
+        int dot = t.indexOf('.');
+        String nguyen = dot < 0 ? t : t.substring(0, dot), le = dot < 0 ? "" : t.substring(dot);
+        StringBuilder b = new StringBuilder();
+        for (int k = 0; k < nguyen.length(); k++) { if (k > 0 && (nguyen.length() - k) % 3 == 0) b.append(','); b.append(nguyen.charAt(k)); }
+        return (am ? "-" : "") + b + le;
+    }
+
+    /** {x:.Nf} làm tròn đúng như Python (theo giá trị nhị phân thật, không theo chuỗi thập phân); nan/inf như Python. */
+    public static String fix(double x, int d) {
+        if (Double.isNaN(x)) return "nan";
+        if (Double.isInfinite(x)) return x > 0 ? "inf" : "-inf";
+        String r = new BigDecimal(x).setScale(d, java.math.RoundingMode.HALF_EVEN).toPlainString();
+        if (x < 0 || (x == 0 && 1 / x < 0)) { if (!r.startsWith("-")) r = "-" + r; }   // Python giữ dấu: -0.001 → "-0.00"
+        return r;
+    }
     /** {x:+.Nf}% của (x*100), None -> "–" */
     public static String pct(Double x, int d) { return x == null ? "–" : f("%+." + d + "f%%", x * 100); }
     /** {x:,.0f} */

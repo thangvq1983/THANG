@@ -1,11 +1,26 @@
-# Coin Nóng 2.8 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 3.0 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
-## Mới trong 2.8 – 🎯 Bảng lệnh: chọn coin có tín hiệu tốt, ghi rõ điểm vào
+## Mới trong 3.0 – bản chính thức sau rà soát toàn diện
+
+Rà soát lại toàn bộ dưới 3 góc nhìn (quản lý rủi ro tài chính, cơ chế thị trường coin, chất lượng phần mềm) và sửa các lỗi tìm được:
+
+- **Không còn gợi ý SHORT khi giá đã vượt cắt lỗ** (hoặc cắt lỗ xa hơn 50%): tín hiệu chuyển thành "BỎ – điểm vào không còn hợp lệ".
+- **Hủy niêm yết FUTURES luôn được ưu tiên** trên tin hủy spot: coin sắp bị gỡ hợp đồng thì CẤM vào, không gợi ý short.
+- **Rủi ro mỗi lệnh có trần thật sự**: short sau tin 0,5% vốn; long hồi khi thị trường sập: TỔNG 1% vốn chia cho mọi coin sập cùng đợt (24 giờ); đòn bẩy tối đa x10, tính theo ký quỹ duy trì 2,5%.
+- **Kế hoạch LONG hồi chỉ hiện trong cửa sổ đã kiểm chứng**, không hiện sau khi đã quá giờ.
+- **Bảng lệnh tự bỏ dòng "VÀO NGAY" khi dữ liệu cũ hơn 15 phút hoặc đã quá giờ vào**, và cảnh báo khi khối lượng dưới mức tối thiểu 5 USDT của Binance.
+- **Thông báo đi đúng như màn hình**: tín hiệu bị chặn (tin xấu, hủy niêm yết, quá giờ) không còn lọt qua Telegram/điện thoại; thông báo kẹt quá 10 phút bị bỏ thay vì gửi trễ.
+- **Bảo mật**: đổi cài đặt cần khoá phiên (so sánh hằng thời gian), giới hạn kích thước yêu cầu, chống chèn ký tự vào thông báo Windows.
+- **Android**: đánh thức máy theo lịch thay cho giữ máy thức liên tục (đỡ hao pin), báo rõ khi thông báo của ứng dụng bị tắt, quay lại ứng dụng thì tự cập nhật dữ liệu cũ, bấm thông báo cũ mở đúng coin.
+
+Giới hạn trung thực: lợi thế của các tín hiệu vẫn **mỏng** và mẫu kiểm chứng nhỏ; có thể thua nhiều lệnh liên tiếp. Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
+
+## Từ 2.8 – 🎯 Bảng lệnh: chọn coin có tín hiệu tốt, ghi rõ điểm vào
 
 - Tab mới **🎯 Bảng lệnh** (đầu tiên trong danh sách) gom **mọi coin đang có tín hiệu đã kiểm chứng**, mỗi coin một thẻ:
   **① Điểm vào** (giá và hạn giờ vào) · **② Cắt lỗ** · **③ Chốt lời** · **④ Giờ đóng lệnh** · khối lượng, số tiền mất nếu chạm cắt lỗ, đòn bẩy tối đa.

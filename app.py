@@ -38,7 +38,7 @@ from coin_nong import giam_sau as GS  # noqa: E402
 from coin_nong import tong_hop as TH  # noqa: E402
 from coin_nong import bang_lenh as BL  # noqa: E402
 
-PHIEN_BAN = "2.8.0"
+PHIEN_BAN = "3.0.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")

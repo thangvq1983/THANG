@@ -242,7 +242,7 @@ const ago=m=>m<60?m+' phút trước':m<1440?Math.floor(m/60)+' giờ '+(m%60)+'
 const VN={timeZone:'Asia/Ho_Chi_Minh'};   // luôn hiện giờ Việt Nam (UTC+7), không theo múi giờ của máy
 const hm=ms=>ms?new Date(ms).toLocaleTimeString('vi-VN',{...VN,hour:'2-digit',minute:'2-digit',hour12:false}):'–';
 const KHOA=(()=>{const m=location.hash.match(/k=([0-9a-f]+)/);try{if(m)sessionStorage.setItem('khoa',m[1]);return m?m[1]:(sessionStorage.getItem('khoa')||'');}catch(e){return m?m[1]:'';}})();
-async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json','X-Khoa':KHOA},body:JSON.stringify(b)}:undefined);return r.json();}
+async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json','X-Khoa':KHOA},body:JSON.stringify(b)}:undefined);const j=await r.json();if(r.status===403&&j&&j.error==='khoa'&&j.thong_bao)alert(j.thong_bao);return j;}
 
 // ---------------------------------------------------------------- điều hướng, giao diện sáng/tối
 function th(){const t=ls.get('theme');if(t)document.documentElement.dataset.theme=t;}th();
@@ -303,14 +303,14 @@ function lenhRow(r){const v=r.trang_thai==='VAO',S_=r.lenh==='SHORT',p=x=>x==nul
   :`khi nến 1h <b>ĐÓNG CỬA dưới ${p(r.vao)}</b>${r.vao_truoc_ms?` · chờ tối đa đến ${hmd(r.vao_truoc_ms)}`:''}`;
  const sl=r.sl!=null&&v?`<b class="dn">${p(r.sl)}</b> (${S_?'+':'−'}${(+r.sl_pct).toFixed(1)}%)`:r.loai==='nong'?`trên đỉnh ${p(r.sl)} một chút (phần mềm tính chính xác khi báo VÀO)`:`${S_?'+':'−'}${r.sl_pct}% so với giá vào`;
  const tp=r.tp1!=null?`<b class="up">${p(r.tp1)}</b> <span class="mu">(hoặc ${p(r.tp2)})</span>`:r.loai==='nong'?'1,5 lần khoảng cắt lỗ (tính khi báo VÀO)':`không đặt – giữ đủ ${r.giu_gio} giờ rồi đóng`;
- const dong=r.dong_luc_ms?`chưa chạm thì đóng lúc <b>${hmd(r.dong_luc_ms)}</b>`:`sau tối đa ${r.giu_gio} giờ`;
+ const dong=r.dong_luc_ms?`chưa chạm thì đóng lúc <b>${hmd(r.dong_luc_ms)}</b>`:`đóng ${r.giu_gio} giờ sau khi bạn vào`;
  return `<div class="row lr ${v?'vao':''} ${r.sym===SYM?'on':''}" data-s="${r.sym}"><span class="s">${esc(r.sym.replace(/USDT$/,''))}<small>/USDT</small> <span class="klb ${S_?'short':'long'}">${S_?'▼ SHORT':'▲ LONG'}</span><span class="klb ${v?'':'cho'}" style="${v?'background:var(--y);color:#000':''}">${v?'VÀO NGAY':'⏳ CHỜ'}</span></span>
   <span class="r num">${fx(r.gia)}</span><span></span>
   <span class="m">${esc(r.nguon)} · <i>${esc(r.tin_cay)}</i><div class="lv">
   <span>① Điểm vào</span><span>${vao}</span><span>② Cắt lỗ</span><span>${sl}</span><span>③ Chốt lời</span><span>${tp}</span><span>④ Đóng lệnh</span><span>${dong}</span>
-  ${v&&r.gia_tri_lenh?`<span>Khối lượng</span><span>~${Math.round(r.gia_tri_lenh).toLocaleString('en-US')} USDT · chạm cắt lỗ mất ${(+r.rui_ro_usdt).toFixed(2)} USDT · đòn bẩy tối đa x${r.don_bay}</span>`:''}</div></span></div>`;}
+  ${v&&r.gia_tri_lenh?`<span>Khối lượng</span><span>~${Math.round(r.gia_tri_lenh).toLocaleString('en-US')} USDT · chạm cắt lỗ mất ${(+r.rui_ro_usdt).toFixed(2)} USDT · đòn bẩy tối đa x${r.don_bay}${r.gia_tri_lenh<5?' · <b class="dn">dưới mức tối thiểu 5 USDT của Binance – tăng vốn trong Cài đặt hoặc bỏ qua</b>':''}</span>`:''}</div></span></div>`;}
 function lenhHead(){const B=D.bang_lenh||[],n=B.filter(r=>r.trang_thai==='VAO').length;
- return `<div class="box" style="margin:0 0 8px"><div class="bh"><b>🎯 Bảng lệnh</b><span class="mu">${n} vào ngay · ${B.length-n} chờ</span></div>
+ return `<div class="box" style="margin:0 0 8px"><div class="bh"><b>🎯 Bảng lệnh</b><span class="mu">${n} vào ngay · ${B.length-n} chờ</span></div>${D.du_lieu_cu?'<div class="note dn" style="font-weight:600">⚠ Dữ liệu cũ – bấm 🔄 trước khi vào lệnh</div>':''}
  <div class="note">Chỉ gồm 3 loại tín hiệu đã kiểm chứng có lãi sau phí: <b>SHORT sau tin hủy niêm yết spot</b>, <b>LONG hồi khi cả thị trường sập</b>, <b>SHORT coin nóng gãy đà tăng</b>. Lãi mỏng và có thể thua nhiều lệnh liên tiếp → vốn nhỏ, <b>đặt cắt lỗ ngay khi mở lệnh</b>, quá giờ vào thì bỏ, không đuổi theo. Khối lượng tính theo vốn ${(D.von||0).toLocaleString('en-US')} USDT trong Cài đặt.</div></div>`;}
 function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
  DHM={};BDM={};for(const r of D.tat_ca||[]){if(r.dh)DHM[r.sym]=r.dh;if(r.bd)BDM[r.sym]=r.bd;}
@@ -540,7 +540,7 @@ async function loadSide(){if(!SYM)return;const s=SYM;let d;try{d=await api('/api
  if(d.error){$('#side').innerHTML=`<div class="empty">${esc(d.error)}</div>`;return;}S=d;renderSide();}
 function renderSide(){const d=S;if(!d)return;const s=d.sym,kh=d.ke_hoach||{},kc=d.kiem_chung||{},nong=!!d.info&&['dang_nong','da_nong'].includes(d.info.danh_sach);
  const K=d.ket_luan||{};if(BDM[s]&&!KC)canKC().then(()=>{if(S===d)renderSide();});$('#side').innerHTML=`${klBox(d.ket_luan,d.quyet_dinh)}${bdBox(s)}${dhBox(d.tong_hop)}${thBox(d.tong_hop)}<h4>Chi tiết ${esc(s.replace(/USDT$/,''))}</h4>${K.tin&&K.huong==='SHORT'?'':tinBox(s)}${infoBox(d.info)}${lmbBox(d.luc_mua_ban)}
- <h4>${d.ket_luan&&d.ket_luan.ke_hoach_short?'Kịch bản khác':'Kịch bản tham khảo'}</h4>${d.info&&d.info.danh_sach==='giam_sau'?(d.info.nhom_giam==='thi_truong_sap'&&K.huong!=='LONG'?longHoi(d.info.ke_hoach_long):'')+'<div class="note" style="margin:0 2px 8px">Coin vừa giảm sâu: không hiện kịch bản SHORT – short tiếp lỗ ở cả hai giai đoạn kiểm chứng.</div>':`${nong?'<div class="note" style="margin:0 2px 8px">Coin nóng: không hiện kịch bản LONG – mọi cách long coin nóng đều lỗ sau phí trong kiểm chứng.</div>':plan('LONG',kh.LONG,kc.LONG||{})}${d.ket_luan&&d.ket_luan.ke_hoach_short?'<div class="note" style="margin:0 2px 8px">Đang có tín hiệu SHORT: làm theo khung “Nên làm gì?” ở trên cùng.</div>':plan('SHORT',kh.SHORT,kc.SHORT||{})}`}
+ <h4>${d.ket_luan&&d.ket_luan.ke_hoach_short?'Kịch bản khác':'Kịch bản tham khảo'}</h4>${d.info&&d.info.danh_sach==='giam_sau'?'<div class="note" style="margin:0 2px 8px">Coin vừa giảm sâu: không hiện kịch bản SHORT – short tiếp lỗ ở cả hai giai đoạn kiểm chứng.</div>':`${nong?'<div class="note" style="margin:0 2px 8px">Coin nóng: không hiện kịch bản LONG – mọi cách long coin nóng đều lỗ sau phí trong kiểm chứng.</div>':plan('LONG',kh.LONG,kc.LONG||{})}${d.ket_luan&&d.ket_luan.ke_hoach_short?'<div class="note" style="margin:0 2px 8px">Đang có tín hiệu SHORT: làm theo khung “Nên làm gì?” ở trên cùng.</div>':plan('SHORT',kh.SHORT,kc.SHORT||{})}`}
  <div class="disc"><b>Đọc trước khi vào lệnh.</b> Phần mềm chỉ báo điểm vào khi cách vào đó từng có lãi trong kiểm chứng 2024–2026 (mọi cặp USDT, đã trừ phí, trượt giá, funding):
  <b>SHORT NGAY</b> sau tin hủy niêm yết spot, <b>SHORT NGAY</b> khi coin nóng gãy đà tăng (thử nghiệm), <b>LONG HỒI NGAY</b> khi cả thị trường sập (thử nghiệm). Ngoài các trường hợp này: <b>chưa có điểm vào</b> – long hay short đều lỗ trung bình sau phí.
  Luôn đặt cắt lỗ. Phần mềm không đặt lệnh.<br><br>Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div>

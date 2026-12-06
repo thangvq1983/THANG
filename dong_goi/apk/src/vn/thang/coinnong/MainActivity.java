@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.view.Window;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
+import vn.thang.coinnong.engine.Core;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -109,6 +110,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) { web.onResume(); web.resumeTimers(); }
         if (CoinService.core == null || CoinService.hienTai == null) CoinService.batDau(this);
+        else { Core c = CoinService.core; if (c != null && !c.tuDong() && c.tuoiDuLieuMs() > 5 * 60_000L) c.lamMoi(); }   // quay lại app: dữ liệu cũ thì tự cập nhật
     }
 
     @Override
