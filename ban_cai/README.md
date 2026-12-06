@@ -1,13 +1,18 @@
-# Coin Nóng 2.4.0 – toàn thị trường, 5 sàn khác, quyết định cuối cho mọi coin (Windows + Android)
+# Coin Nóng 2.4.1 – toàn thị trường, 5 sàn khác, quyết định cuối cho mọi coin (Windows + Android)
 
-- **CoinNong_Setup_2.4.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.4.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_2.4.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_2.4.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.4.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_2.4.1.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.4.1.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.4.1.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_2.4.1.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.4.1.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 2.4.0: 🌐 Toàn thị trường – quyết định cuối cho MỌI coin.**
+**Mới trong 2.4.1: nút sắp xếp và lọc nhanh.**
+- Thanh **Sắp xếp** ở các danh sách (trừ Tin sàn): **Mặc định**, **% 24h tăng dần ↑** (coin giảm mạnh nhất lên đầu), **% 24h giảm dần ↓** (coin tăng mạnh nhất lên đầu), và ở tab Toàn thị trường thêm **7 ngày giảm dần ↓**. Lựa chọn được nhớ cho lần mở sau.
+- Tab **Toàn thị trường** thêm nút lọc **🔥 Tăng cực nóng** (tăng ≥ +30% trong 24h, tự xếp coin tăng mạnh nhất lên đầu) và **📉 Giảm cực sâu** (giảm ≤ −20% trong 24h, tự xếp coin giảm mạnh nhất lên đầu). Mỗi nút lọc ghi số coin đang khớp.
+- Đây chỉ là công cụ xem nhanh: coin tăng cực nóng hay giảm cực sâu **không** tự thành tín hiệu LONG/SHORT. Quyết định cuối vẫn theo các tín hiệu đã kiểm chứng.
+
+**Từ 2.4.0: 🌐 Toàn thị trường – quyết định cuối cho MỌI coin.**
 - Tab **Toàn thị trường** (trước là Tất cả coin): mỗi coin có nhãn quyết định **LONG / SHORT / CHỜ / KHÔNG VÀO**, kèm biến động 4h và 7 ngày, vị trí so với EMA 20 ngày, funding, OI 4h/24h, tỷ lệ tài khoản long/short và funding trung bình các sàn khác. Có nút lọc: tất cả / có lệnh / nghiêng LONG / nghiêng SHORT.
 - Khung **tổng quan thị trường**: BTC, % coin trên EMA 20 ngày, funding trung vị, chỉ số Sợ hãi & Tham lam, tổng vốn hóa (CoinGecko), OI từng sàn và trạng thái từng nguồn dữ liệu.
 - Dữ liệu **5 sàn khác**: OKX, Bybit, Bitget, Gate, Hyperliquid (giá, funding, OI), cập nhật liên tục mỗi khoảng 10 phút. Sàn nào lỗi thì giữ số cũ và ghi rõ "lỗi".
@@ -62,9 +67,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_2.4.0.exe`: `cb501a4134a6b30949bc91cbbe9713ab32256ecebe6617ebfac60ba6cc0c7350`
-- `CoinNong_Portable_2.4.0.zip`: `7dab088b43212449ab6b7de7c59b6ee60fffd9b3432c5d9ae996683b55671f77`
-- `CoinNong_2.4.0.apk`: `60fa6638d03d12eee6208b0f3ffcedd457025306838facc8d0594e4e559be0fa`
+- `CoinNong_Setup_2.4.1.exe`: `2ec9c79626a098c58982e07bcb5c827454c3b0717eb0d3ea38b965975e1561e7`
+- `CoinNong_Portable_2.4.1.zip`: `20056d1be813d3bdd58c6b0f6e984006fcd5a9eb171dfee4cb2e03e381b574b3`
+- `CoinNong_2.4.1.apk`: `8e0ff7a068a017c50017e0165fc48d4137430757d7ef887c1f73e6002ed99740`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
