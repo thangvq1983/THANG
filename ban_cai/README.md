@@ -1,13 +1,16 @@
-# Coin Nóng 2.3.1 – tín hiệu SHORT coin nóng, coin giảm sâu (Windows + Android)
+# Coin Nóng 2.3.2 – tín hiệu SHORT coin nóng, coin giảm sâu (Windows + Android)
 
-- **CoinNong_Setup_2.3.1.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.3.1.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_2.3.1.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_2.3.1.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.3.1.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_2.3.2.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.3.2.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.3.2.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_2.3.2.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.3.2.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 2.3.1: chữ dễ hiểu hơn, ghi rõ điểm vào lệnh.**
+**Mới trong 2.3.2: hiện thêm OI 4h.**
+- Danh sách Đang nóng / Đã nóng ghi cả **OI 4h** và **OI 24h** (ví dụ `OI 4h +4% · 24h +48%`). Thông báo coin nóng và tín hiệu SHORT cũng kèm hai số này.
+
+**Từ 2.3.1: chữ dễ hiểu hơn, ghi rõ điểm vào lệnh.**
 - Nhãn kết luận ngắn gọn: **SHORT NGAY**, **CHỜ SHORT – chưa vào lệnh**, **ĐỨNG NGOÀI – chưa có điểm vào**, **KHÔNG VÀO LỆNH**, **LONG HỒI NGAY**.
 - Dòng **👉 Làm gì bây giờ** ghi bằng số: giá vào, cắt lỗ, chốt lời.
 - Khung **Cách vào lệnh** theo từng bước: ① mở lệnh ở giá nào, trước mấy giờ; ② cắt lỗ; ③ chốt lời; ④ mấy giờ thì đóng lệnh nếu chưa chạm; kèm khối lượng lệnh.
@@ -45,9 +48,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_2.3.1.exe`: `3808820d1ed424ec1bcd866069ea4836da6ff073e2af3bd9de003fea2ed46438`
-- `CoinNong_Portable_2.3.1.zip`: `d664b0761dbff3b65ea44a154c9782a43ac25ab4cb7dde5ab0416dca4aba37b5`
-- `CoinNong_2.3.1.apk`: `39e4a416c4d72cdaeb55a5b2134b298d9ba5dc105877ac2873e109b182bc5ce3`
+- `CoinNong_Setup_2.3.2.exe`: `3939500e7bc2b11f67de4253682338a878b93c9b10f630cb6d43db31dc763ef7`
+- `CoinNong_Portable_2.3.2.zip`: `a0f1df4a25e047af7c54404d35cdc763d8dc9090f3c6721a4fa710974f083320`
+- `CoinNong_2.3.2.apk`: `a4df0ee680cb893418234f01e60c17d3b0b48d5284fccbbfb397d56c35905893`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
