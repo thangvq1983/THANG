@@ -121,6 +121,19 @@ public final class LucMuaBan {
         return ct;
     }
 
+    /** Bản nhẹ cho MỌI coin (2 lần gọi): OI thay đổi 4h/24h + tỷ lệ tài khoản long/short. */
+    public Map<String, Object> layNhe(String s) {
+        List<Object> oi = cli.oiHist(s, "1h", 25), glob = cli.globalLongShort(s, "1h", 2);
+        if (!co(oi)) return null;
+        long T = 0;
+        for (Object o : oi) T = Math.max(T, ts(m(o)));
+        Double nowOi = at(oi, T, "sumOpenInterest");
+        Double g = null;
+        if (co(glob)) { long Tg = 0; for (Object o : glob) Tg = Math.max(Tg, ts(m(o))); g = at(glob, Tg, "longShortRatio"); }
+        return map("t", (double) T, "oi_usdt", at(oi, T, "sumOpenInterestValue"),
+                "oi4", tiLe(nowOi, at(oi, T - 4 * H, "sumOpenInterest")), "oi24", tiLe(nowOi, at(oi, T - 24 * H, "sumOpenInterest")), "glob", g);
+    }
+
     static final Set<String> TF_OI = new HashSet<>(Arrays.asList("5m", "15m", "1h", "4h", "1d"));
 
     public List<Object> bieuDo(String s, String tf, int limit) {

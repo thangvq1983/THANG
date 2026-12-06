@@ -21,7 +21,8 @@ public final class CauHinh {
     static Map<String, Object> macDinh() {
         Map<String, Object> tb = new LinkedHashMap<>();
         for (String k : TB) tb.put(k, !k.equals("google_calendar"));
-        return map("von_usdt", 1000.0, "rui_ro_pct", 1.0, "cap_nhat_phut", 1.0, "port", 8687.0, "tu_dong_cap_nhat", false, "chay_nen", false, "thong_bao", tb);
+        return map("von_usdt", 1000.0, "rui_ro_pct", 1.0, "cap_nhat_phut", 1.0, "port", 8687.0, "tu_dong_cap_nhat", false, "chay_nen", false, "thong_bao", tb,
+                "du_lieu", map("san_khac", true, "oi_tat_ca", true));
     }
 
     static Map<String, Object> sao(Map<String, Object> a) { return m(Json.parse(Json.dump(a))); }
@@ -53,6 +54,9 @@ public final class CauHinh {
         Map<String, Object> tb = mm(c, "thong_bao");
         if (tb == null) { tb = new LinkedHashMap<>(); c.put("thong_bao", tb); }
         for (String k : TB) tb.put(k, Json.b(tb, k));
+        Map<String, Object> dl = mm(c, "du_lieu");
+        if (dl == null) { dl = new LinkedHashMap<>(); c.put("du_lieu", dl); }
+        for (String k : new String[]{"san_khac", "oi_tat_ca"}) dl.put(k, dl.containsKey(k) ? Json.b(dl, k) : true);
         return c;
     }
 
@@ -72,6 +76,7 @@ public final class CauHinh {
     public double von() { return d0(c, "von_usdt"); }
     public double rr() { return d0(c, "rui_ro_pct"); }
     public Map<String, Object> tb() { return mm(c, "thong_bao"); }
+    public boolean duLieu(String k) { Map<String, Object> dl = mm(c, "du_lieu"); return dl == null || !dl.containsKey(k) || Json.b(dl, k); }
 
     public Map<String, String> env() {
         Map<String, String> v = new LinkedHashMap<>();

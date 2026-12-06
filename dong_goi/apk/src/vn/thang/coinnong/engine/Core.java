@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.3.2";
+    public static final String PHIEN_BAN = "2.4.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -213,6 +213,8 @@ public final class Core {
             if (tt == null) tt = new ThiTruong(cli, CFG.von(), CFG.rr());
             tt.von = CFG.von();
             tt.rr = CFG.rr();
+            tt.sanKhacBat = CFG.duLieu("san_khac");
+            tt.oiTatCaBat = CFG.duLieu("oi_tat_ca");
             if (!daNap) { daNap = true; tt.napBoDem(new File(thuMuc, "nen_1h.bin")); }
             Map<String, Object> out = tt.update();
             msg = tt.msg;
@@ -311,7 +313,7 @@ public final class Core {
         Map<String, Object> o = t != null ? t.out : null;
         if (o == null) o = map("sap_nong", new ArrayList<>(), "dang_nong", new ArrayList<>(), "da_nong", new ArrayList<>(), "tat_ca", new ArrayList<>(), "chua_co", true);
         Map<String, Object> d = new LinkedHashMap<>();
-        for (String k : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co"})
+        for (String k : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co", "tong_quan"})
             if (o.containsKey(k)) d.put(k, o.get(k));
         Map<String, List<Object>> tin = new HashMap<>();
         Map<String, Object> to = tinOut;
@@ -329,6 +331,7 @@ public final class Core {
             }
             d.put(lst, L);
         }
+        d.put("tat_ca", quyetDinhTatCa(d, tin));
         List<Object> cb;
         synchronized (canhBao) { cb = new ArrayList<>(canhBao.subList(Math.max(0, canhBao.size() - 20), canhBao.size())); }
         d.put("busy", busy);
@@ -343,6 +346,26 @@ public final class Core {
         return d;
     }
 
+    /** Quyết định cuối cho mọi coin: kết luận của danh sách coin đang nằm (giảm sâu ưu tiên), không có thì CHỜ. */
+    static List<Object> quyetDinhTatCa(Map<String, Object> d, Map<String, List<Object>> tin) {
+        Map<String, Map<String, Object>> kl = new HashMap<>();
+        for (String lst : new String[]{"sap_nong", "da_nong", "dang_nong", "giam_sau"}) {
+            List<Object> L = ll(d, lst);
+            if (L != null) for (Object r : L) kl.put(s(m(r), "sym"), mm(m(r), "kl"));
+        }
+        List<Object> out = new ArrayList<>();
+        List<Object> all = ll(d, "tat_ca");
+        if (all != null) for (Object x : all) {
+            Map<String, Object> r = m(x);
+            String sy = s(r, "sym");
+            Map<String, Object> k = kl.get(sy);
+            if (k == null && tin.get(sy) != null && !tin.get(sy).isEmpty()) k = KetLuan.nhanNgan(new HashMap<String, Object>(), tin.get(sy));
+            Map<String, Object> q = TongHop.quyetDinh(k, mm(r, "ph"));
+            out.add(with(r, "qd", map("lenh", q.get("lenh"), "nhan", q.get("nhan"))));
+        }
+        return out;
+    }
+
     public Map<String, Object> duLieuKiemChung() {
         Map<String, Object> st = PhanTich.loadStats(), M = DuBao.loadModel();
         Map<String, Object> cn = new LinkedHashMap<>();
@@ -350,7 +373,7 @@ public final class Core {
         List<Object> bins = new ArrayList<>();
         for (Object o : ll(M, "bins")) { Map<String, Object> b = m(o); Map<String, Object> x = map("phan_vi", b.get("phan_vi")); x.putAll(mm(b, "ngoai_mau")); bins.add(x); }
         return map("coin_nong", cn, "sap_nong", map("goc", M.get("goc"), "bins", bins), "tin", TinTuc.loadKiemChung(), "oi", LucMuaBan.loadKiemChung(),
-                "ket_luan", KetLuan.loadKiemChung(), "giam_sau", GiamSau.loadKiemChung());
+                "ket_luan", KetLuan.loadKiemChung(), "giam_sau", GiamSau.loadKiemChung(), "tong_hop", TongHop.loadKiemChung());
     }
 
     public Map<String, Object> caiDat() {
@@ -371,6 +394,8 @@ public final class Core {
             k.put("thong_ke_short", tk == null ? null : tk.get("ket_qua"));
         }
         ct.put("ket_luan", k);
+        Map<String, Object> thp = mm(ct, "tong_hop");
+        ct.put("quyet_dinh", TongHop.quyetDinh(k, thp == null ? null : mm(thp, "phieu")));
         return ct;
     }
 

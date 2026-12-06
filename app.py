@@ -31,8 +31,9 @@ import thong_bao as TB  # noqa: E402
 from binance_client import BinanceFutures  # noqa: E402
 from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
+from coin_nong import tong_hop as TH  # noqa: E402
 
-PHIEN_BAN = "2.3.2"
+PHIEN_BAN = "2.4.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -211,6 +212,7 @@ def chay_thi_truong():
             S["tt"] = ThiTruong(client(), c["von_usdt"], c["rui_ro_pct"])
         tt = S["tt"]
         tt.von, tt.rr = c["von_usdt"], c["rui_ro_pct"]
+        tt.san_khac_bat, tt.oi_tat_ca_bat = c["du_lieu"]["san_khac"], c["du_lieu"]["oi_tat_ca"]
         out = tt.update()
         S["msg"], S["loi"] = tt.msg, None
         bao_coin_nong(out, time.time(), gieo=S["lan_dau"])
@@ -270,16 +272,33 @@ def vong_tin():
 
 
 # ---------------------------------------------------------------- dữ liệu cho giao diện
+def quyet_dinh_tat_ca(d, tin):
+    """Quyết định cuối cho mọi coin: lấy kết luận của danh sách coin đang nằm (giảm sâu ưu tiên), không có thì CHỜ."""
+    kl = {}
+    for lst in ("sap_nong", "da_nong", "dang_nong", "giam_sau"):            # sau ghi đè trước: giảm sâu ưu tiên nhất
+        for r in d.get(lst) or []:
+            kl[r["sym"]] = r["kl"]
+    out = []
+    for r in d.get("tat_ca") or []:
+        k = kl.get(r["sym"])
+        if k is None and tin.get(r["sym"]):
+            k = KL.nhan_ngan({}, tin[r["sym"]])
+        q = TH.quyet_dinh(k, r.get("ph"))
+        out.append(dict(r, qd={"lenh": q["lenh"], "nhan": q["nhan"]}))
+    return out
+
+
 def du_lieu_san():
     tt = S["tt"]
     o = (tt.out if tt else None) or {"sap_nong": [], "dang_nong": [], "da_nong": [], "tat_ca": [], "chua_co": True}
-    keep = ("sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co")
+    keep = ("sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co", "tong_quan")
     d = {k: o[k] for k in keep if k in o}
     tin = {}
     for e in (S["tin_out"] or {}).get("su_kien") or []:
         tin.setdefault(e["sym"], []).append(e)
     for lst in ("sap_nong", "dang_nong", "da_nong", "giam_sau"):  # nhãn kết luận gọn cho từng dòng (bản sao, không sửa dữ liệu gốc)
         d[lst] = [dict(r, kl=KL.nhan_ngan(dict(r, danh_sach=lst), tin.get(r["sym"]))) for r in d.get(lst) or []]
+    d["tat_ca"] = quyet_dinh_tat_ca(d, tin)
     d.update(busy=S["busy"], message=(tt.msg if tt and S["busy"] else S["msg"]), loi=S["loi"], tin=S["tin_out"],
              canh_bao=S["canh_bao"][-20:], phien_ban=PHIEN_BAN, von=CFG.c["von_usdt"], rui_ro_pct=CFG.c["rui_ro_pct"])
     return d
@@ -295,7 +314,7 @@ def du_lieu_kiem_chung():
     return {"coin_nong": {k: st.get(k) for k in ("so_su_kien", "so_coin", "giai_doan", "dinh_nghia", "chi_phi", "chien_luoc")},
             "sap_nong": {"goc": M.get("goc"), "bins": [{"phan_vi": b["phan_vi"], **b["ngoai_mau"]} for b in M["bins"]]},
             "tin": TN.load_kiem_chung(), "oi": LMB.load_kiem_chung(), "ket_luan": KL.load_kiem_chung(),
-            "giam_sau": GS.load_kiem_chung()}
+            "giam_sau": GS.load_kiem_chung(), "tong_hop": TH.load_kiem_chung()}
 
 
 def cai_dat():
@@ -374,6 +393,7 @@ class Handler(BaseHTTPRequestHandler):
                 ct = tt.chi_tiet(sym)
                 tin = [e for e in (S["tin_out"] or {}).get("su_kien") or [] if e.get("sym") == sym]
                 ct["ket_luan"] = KL.ket_luan(ct.get("info"), ct.get("luc_mua_ban"), tin, ct.get("ema20_1h"), ct.get("gia"))
+                ct["quyet_dinh"] = TH.quyet_dinh(ct["ket_luan"], (ct.get("tong_hop") or {}).get("phieu"))
                 gan_ke_hoach_short(ct)
                 return self._json(ct)
             except Exception as e:

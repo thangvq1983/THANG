@@ -1,0 +1,1041 @@
+{
+ "dinh_nghia": "Mỗi ngày lúc 00:00 UTC, với mọi coin có volume 24h ≥ 20 triệu USDT: áp dụng quy tắc, giữ lệnh 24 giờ.",
+ "chi_phi": "Đã trừ phí + trượt giá 0,12% mỗi lệnh và funding thật trong lúc giữ lệnh. Khoảng tin cậy 95% tính theo NGÀY (gộp các lệnh cùng ngày) để không bị thổi phồng.",
+ "giai_doan": "trong mẫu 2024-01 → 2025-06 · ngoài mẫu 2025-07 → 2026-11",
+ "so_quan_sat": 133906,
+ "so_coin": 758,
+ "so_ngay": 1034,
+ "moc": [
+  {
+   "ma": null,
+   "ten": "Mốc so sánh: LONG mọi coin",
+   "huong": "LONG",
+   "IS": {
+    "n": 73004,
+    "ngay": 516,
+    "tb_lenh": -0.12,
+    "tb_ngay": -0.13,
+    "ci": [
+     -0.52,
+     0.23
+    ],
+    "thang": 0.463
+   },
+   "OOS": {
+    "n": 60902,
+    "ngay": 518,
+    "tb_lenh": -0.23,
+    "tb_ngay": -0.2,
+    "ci": [
+     -0.49,
+     0.07
+    ],
+    "thang": 0.44
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Mốc so sánh: SHORT mọi coin",
+   "huong": "SHORT",
+   "IS": {
+    "n": 73004,
+    "ngay": 516,
+    "tb_lenh": -0.12,
+    "tb_ngay": -0.11,
+    "ci": [
+     -0.47,
+     0.28
+    ],
+    "thang": 0.518
+   },
+   "OOS": {
+    "n": 60902,
+    "ngay": 518,
+    "tb_lenh": -0.01,
+    "tb_ngay": -0.04,
+    "ci": [
+     -0.31,
+     0.25
+    ],
+    "thang": 0.535
+   }
+  }
+ ],
+ "quy_tac": [
+  {
+   "ma": null,
+   "ten": "Theo xu hướng: giá trên EMA 20 ngày và tăng 7 ngày → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 29399,
+    "ngay": 516,
+    "tb_lenh": -0.01,
+    "tb_ngay": 0.04,
+    "ci": [
+     -0.4,
+     0.47
+    ],
+    "thang": 0.451
+   },
+   "OOS": {
+    "n": 25221,
+    "ngay": 518,
+    "tb_lenh": -0.18,
+    "tb_ngay": -0.06,
+    "ci": [
+     -0.39,
+     0.32
+    ],
+    "thang": 0.424
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Theo xu hướng: giá dưới EMA 20 ngày và giảm 7 ngày → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 30708,
+    "ngay": 513,
+    "tb_lenh": -0.09,
+    "tb_ngay": -0.02,
+    "ci": [
+     -0.46,
+     0.39
+    ],
+    "thang": 0.496
+   },
+   "OOS": {
+    "n": 25339,
+    "ngay": 518,
+    "tb_lenh": 0.02,
+    "tb_ngay": 0.13,
+    "ci": [
+     -0.22,
+     0.47
+    ],
+    "thang": 0.516
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Theo đà: 10% coin tăng mạnh nhất 7 ngày → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": 0.1,
+    "tb_ngay": 0.12,
+    "ci": [
+     -0.33,
+     0.63
+    ],
+    "thang": 0.424
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": -0.01,
+    "tb_ngay": 0.04,
+    "ci": [
+     -0.53,
+     0.66
+    ],
+    "thang": 0.409
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Theo đà: 10% coin giảm mạnh nhất 7 ngày → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.12,
+    "tb_ngay": -0.11,
+    "ci": [
+     -0.55,
+     0.32
+    ],
+    "thang": 0.517
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": 0.16,
+    "tb_ngay": 0.15,
+    "ci": [
+     -0.37,
+     0.61
+    ],
+    "thang": 0.543
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Bắt đáy: 10% coin giảm mạnh nhất 7 ngày → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.12,
+    "tb_ngay": -0.13,
+    "ci": [
+     -0.56,
+     0.31
+    ],
+    "thang": 0.465
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": -0.4,
+    "tb_ngay": -0.39,
+    "ci": [
+     -0.85,
+     0.13
+    ],
+    "thang": 0.436
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Bắt đỉnh: 10% coin tăng mạnh nhất 7 ngày → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.34,
+    "tb_ngay": -0.36,
+    "ci": [
+     -0.87,
+     0.09
+    ],
+    "thang": 0.561
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": -0.23,
+    "tb_ngay": -0.28,
+    "ci": [
+     -0.9,
+     0.29
+    ],
+    "thang": 0.58
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Bắt đáy: 10% coin giảm mạnh nhất 24h → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.08,
+    "tb_ngay": -0.06,
+    "ci": [
+     -0.5,
+     0.41
+    ],
+    "thang": 0.447
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": -0.17,
+    "tb_ngay": -0.17,
+    "ci": [
+     -0.67,
+     0.39
+    ],
+    "thang": 0.437
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Bắt đỉnh: 10% coin tăng mạnh nhất 24h → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.08,
+    "tb_ngay": -0.08,
+    "ci": [
+     -0.53,
+     0.36
+    ],
+    "thang": 0.555
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": -0.38,
+    "tb_ngay": -0.52,
+    "ci": [
+     -1.17,
+     0.13
+    ],
+    "thang": 0.597
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Funding ≤ −0,05% (đám đông short) → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 1855,
+    "ngay": 446,
+    "tb_lenh": 0.43,
+    "tb_ngay": -0.08,
+    "ci": [
+     -0.84,
+     0.58
+    ],
+    "thang": 0.445
+   },
+   "OOS": {
+    "n": 4612,
+    "ngay": 518,
+    "tb_lenh": -0.16,
+    "tb_ngay": -0.21,
+    "ci": [
+     -0.73,
+     0.33
+    ],
+    "thang": 0.41
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Funding ≥ +0,05% (đám đông long) → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 3014,
+    "ngay": 159,
+    "tb_lenh": -0.58,
+    "tb_ngay": -3.94,
+    "ci": [
+     -11.55,
+     0.51
+    ],
+    "thang": 0.549
+   },
+   "OOS": {
+    "n": 1239,
+    "ngay": 437,
+    "tb_lenh": 0.35,
+    "tb_ngay": 0.33,
+    "ci": [
+     -1.33,
+     2.02
+    ],
+    "thang": 0.572
+   }
+  },
+  {
+   "ma": null,
+   "ten": "10% coin funding thấp nhất → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.11,
+    "tb_ngay": -0.09,
+    "ci": [
+     -0.48,
+     0.32
+    ],
+    "thang": 0.451
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": -0.18,
+    "tb_ngay": -0.14,
+    "ci": [
+     -0.63,
+     0.35
+    ],
+    "thang": 0.41
+   }
+  },
+  {
+   "ma": null,
+   "ten": "10% coin funding cao nhất → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.18,
+    "tb_ngay": -0.19,
+    "ci": [
+     -0.6,
+     0.22
+    ],
+    "thang": 0.521
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": 0.15,
+    "tb_ngay": 0.1,
+    "ci": [
+     -0.4,
+     0.57
+    ],
+    "thang": 0.549
+   }
+  },
+  {
+   "ma": null,
+   "ten": "10% coin mua chủ động mạnh nhất → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.07,
+    "tb_ngay": -0.06,
+    "ci": [
+     -0.43,
+     0.33
+    ],
+    "thang": 0.452
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": -0.34,
+    "tb_ngay": -0.24,
+    "ci": [
+     -0.64,
+     0.16
+    ],
+    "thang": 0.447
+   }
+  },
+  {
+   "ma": null,
+   "ten": "10% coin bán chủ động mạnh nhất → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 7538,
+    "ngay": 516,
+    "tb_lenh": -0.08,
+    "tb_ngay": -0.07,
+    "ci": [
+     -0.45,
+     0.32
+    ],
+    "thang": 0.512
+   },
+   "OOS": {
+    "n": 6320,
+    "ngay": 518,
+    "tb_lenh": 0.26,
+    "tb_ngay": 0.24,
+    "ci": [
+     -0.1,
+     0.59
+    ],
+    "thang": 0.521
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Khối lượng gấp 3 và giá tăng 24h → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 3185,
+    "ngay": 504,
+    "tb_lenh": -0.04,
+    "tb_ngay": -0.01,
+    "ci": [
+     -0.6,
+     0.67
+    ],
+    "thang": 0.425
+   },
+   "OOS": {
+    "n": 5451,
+    "ngay": 518,
+    "tb_lenh": -0.15,
+    "tb_ngay": 0.18,
+    "ci": [
+     -0.52,
+     0.93
+    ],
+    "thang": 0.379
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Khối lượng gấp 3 và giá giảm 24h → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 1057,
+    "ngay": 350,
+    "tb_lenh": -0.63,
+    "tb_ngay": -0.45,
+    "ci": [
+     -1.47,
+     0.47
+    ],
+    "thang": 0.465
+   },
+   "OOS": {
+    "n": 1876,
+    "ngay": 484,
+    "tb_lenh": -0.65,
+    "tb_ngay": -0.07,
+    "ci": [
+     -1.06,
+     0.87
+    ],
+    "thang": 0.518
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Giá ở đỉnh 30 ngày → LONG",
+   "huong": "LONG",
+   "IS": {
+    "n": 665,
+    "ngay": 153,
+    "tb_lenh": -0.01,
+    "tb_ngay": -0.5,
+    "ci": [
+     -1.48,
+     0.43
+    ],
+    "thang": 0.436
+   },
+   "OOS": {
+    "n": 292,
+    "ngay": 162,
+    "tb_lenh": -2.46,
+    "tb_ngay": -2.35,
+    "ci": [
+     -3.96,
+     -0.54
+    ],
+    "thang": 0.363
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Giá ở đáy 30 ngày → SHORT",
+   "huong": "SHORT",
+   "IS": {
+    "n": 872,
+    "ngay": 210,
+    "tb_lenh": 0.48,
+    "tb_ngay": 0.25,
+    "ci": [
+     -0.93,
+     1.37
+    ],
+    "thang": 0.536
+   },
+   "OOS": {
+    "n": 1379,
+    "ngay": 421,
+    "tb_lenh": -0.4,
+    "tb_ngay": 0.6,
+    "ci": [
+     -1.02,
+     1.94
+    ],
+    "thang": 0.495
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Thị trường tăng (>60% coin trên EMA, BTC trên EMA) → LONG mọi coin",
+   "huong": "LONG",
+   "IS": {
+    "n": 29384,
+    "ngay": 190,
+    "tb_lenh": 0.17,
+    "tb_ngay": 0.13,
+    "ci": [
+     -0.44,
+     0.78
+    ],
+    "thang": 0.462
+   },
+   "OOS": {
+    "n": 18827,
+    "ngay": 152,
+    "tb_lenh": -0.18,
+    "tb_ngay": -0.15,
+    "ci": [
+     -0.64,
+     0.37
+    ],
+    "thang": 0.439
+   }
+  },
+  {
+   "ma": null,
+   "ten": "Thị trường giảm (<40% coin trên EMA, BTC dưới EMA) → SHORT mọi coin",
+   "huong": "SHORT",
+   "IS": {
+    "n": 26546,
+    "ngay": 199,
+    "tb_lenh": -0.5,
+    "tb_ngay": -0.34,
+    "ci": [
+     -0.99,
+     0.27
+    ],
+    "thang": 0.48
+   },
+   "OOS": {
+    "n": 25758,
+    "ngay": 219,
+    "tb_lenh": -0.36,
+    "tb_ngay": -0.36,
+    "ci": [
+     -0.82,
+     0.12
+    ],
+    "thang": 0.512
+   }
+  },
+  {
+   "ma": null,
+   "ten": "BTC trên EMA 20 ngày → LONG BTC",
+   "huong": "LONG",
+   "IS": {
+    "n": 309,
+    "ngay": 309,
+    "tb_lenh": 0.04,
+    "tb_ngay": 0.04,
+    "ci": [
+     -0.23,
+     0.35
+    ],
+    "thang": 0.485
+   },
+   "OOS": {
+    "n": 224,
+    "ngay": 224,
+    "tb_lenh": -0.13,
+    "tb_ngay": -0.13,
+    "ci": [
+     -0.38,
+     0.14
+    ],
+    "thang": 0.442
+   }
+  },
+  {
+   "ma": null,
+   "ten": "BTC dưới EMA 20 ngày → SHORT BTC",
+   "huong": "SHORT",
+   "IS": {
+    "n": 207,
+    "ngay": 207,
+    "tb_lenh": -0.33,
+    "tb_ngay": -0.33,
+    "ci": [
+     -0.75,
+     0.04
+    ],
+    "thang": 0.444
+   },
+   "OOS": {
+    "n": 294,
+    "ngay": 294,
+    "tb_lenh": 0.06,
+    "tb_ngay": 0.06,
+    "ci": [
+     -0.23,
+     0.3
+    ],
+    "thang": 0.473
+   }
+  }
+ ],
+ "so_dat": 0,
+ "phieu": {
+  "ket_qua": [
+   {
+    "ma": null,
+    "ten": "Tổng phiếu ≥ +2 → LONG",
+    "huong": "LONG",
+    "IS": {
+     "n": 26997,
+     "ngay": 486,
+     "tb_lenh": -0.04,
+     "tb_ngay": 0.1,
+     "ci": [
+      -0.45,
+      0.67
+     ],
+     "thang": 0.444
+    },
+    "OOS": {
+     "n": 18437,
+     "ngay": 483,
+     "tb_lenh": -0.14,
+     "tb_ngay": 0.11,
+     "ci": [
+      -0.88,
+      1.09
+     ],
+     "thang": 0.427
+    }
+   },
+   {
+    "ma": null,
+    "ten": "Tổng phiếu ≤ -2 → SHORT",
+    "huong": "SHORT",
+    "IS": {
+     "n": 23278,
+     "ngay": 411,
+     "tb_lenh": -0.35,
+     "tb_ngay": 0.07,
+     "ci": [
+      -0.45,
+      0.56
+     ],
+     "thang": 0.474
+    },
+    "OOS": {
+     "n": 22151,
+     "ngay": 458,
+     "tb_lenh": -0.08,
+     "tb_ngay": 0.48,
+     "ci": [
+      -0.13,
+      1.06
+     ],
+     "thang": 0.514
+    }
+   },
+   {
+    "ma": null,
+    "ten": "Tổng phiếu ≥ +3 → LONG",
+    "huong": "LONG",
+    "IS": {
+     "n": 18375,
+     "ngay": 349,
+     "tb_lenh": -0.02,
+     "tb_ngay": -0.08,
+     "ci": [
+      -0.6,
+      0.49
+     ],
+     "thang": 0.444
+    },
+    "OOS": {
+     "n": 12031,
+     "ngay": 319,
+     "tb_lenh": -0.15,
+     "tb_ngay": 1.27,
+     "ci": [
+      -0.14,
+      3.32
+     ],
+     "thang": 0.424
+    }
+   },
+   {
+    "ma": null,
+    "ten": "Tổng phiếu ≤ -3 → SHORT",
+    "huong": "SHORT",
+    "IS": {
+     "n": 15919,
+     "ngay": 310,
+     "tb_lenh": -0.58,
+     "tb_ngay": -0.04,
+     "ci": [
+      -0.58,
+      0.5
+     ],
+     "thang": 0.458
+    },
+    "OOS": {
+     "n": 15502,
+     "ngay": 362,
+     "tb_lenh": -0.18,
+     "tb_ngay": -0.31,
+     "ci": [
+      -1.11,
+      0.41
+     ],
+     "thang": 0.507
+    }
+   },
+   {
+    "ma": null,
+    "ten": "Tổng phiếu ≥ +4 → LONG",
+    "huong": "LONG",
+    "IS": {
+     "n": 8912,
+     "ngay": 308,
+     "tb_lenh": 0.05,
+     "tb_ngay": 0.04,
+     "ci": [
+      -0.56,
+      0.69
+     ],
+     "thang": 0.434
+    },
+    "OOS": {
+     "n": 5447,
+     "ngay": 248,
+     "tb_lenh": 0.02,
+     "tb_ngay": 0.6,
+     "ci": [
+      -0.57,
+      2.13
+     ],
+     "thang": 0.418
+    }
+   },
+   {
+    "ma": null,
+    "ten": "Tổng phiếu ≤ -4 → SHORT",
+    "huong": "SHORT",
+    "IS": {
+     "n": 7445,
+     "ngay": 233,
+     "tb_lenh": -0.83,
+     "tb_ngay": -0.41,
+     "ci": [
+      -1.14,
+      0.34
+     ],
+     "thang": 0.445
+    },
+    "OOS": {
+     "n": 7276,
+     "ngay": 294,
+     "tb_lenh": -0.08,
+     "tb_ngay": 0.37,
+     "ci": [
+      -0.27,
+      1.01
+     ],
+     "thang": 0.504
+    }
+   },
+   {
+    "ma": null,
+    "ten": "Tổng phiếu ≥ +5 → LONG",
+    "huong": "LONG",
+    "IS": {
+     "n": 2799,
+     "ngay": 249,
+     "tb_lenh": -0.03,
+     "tb_ngay": -0.2,
+     "ci": [
+      -0.86,
+      0.47
+     ],
+     "thang": 0.415
+    },
+    "OOS": {
+     "n": 1514,
+     "ngay": 187,
+     "tb_lenh": 0.82,
+     "tb_ngay": 2.01,
+     "ci": [
+      0.34,
+      4.16
+     ],
+     "thang": 0.421
+    }
+   },
+   {
+    "ma": null,
+    "ten": "Tổng phiếu ≤ -5 → SHORT",
+    "huong": "SHORT",
+    "IS": {
+     "n": 1899,
+     "ngay": 192,
+     "tb_lenh": -0.97,
+     "tb_ngay": -0.6,
+     "ci": [
+      -1.4,
+      0.22
+     ],
+     "thang": 0.437
+    },
+    "OOS": {
+     "n": 1890,
+     "ngay": 231,
+     "tb_lenh": 0.35,
+     "tb_ngay": 1.24,
+     "ci": [
+      0.43,
+      2.01
+     ],
+     "thang": 0.529
+    }
+   }
+  ],
+  "so_dat": 0,
+  "tom_tat": "gộp phiếu không có lãi ổn định qua kiểm chứng (lỗ trước 07/2025, chỉ lãi sau đó)"
+ },
+ "san_khac": {
+  "giai_doan": "03/2026 → 11/2026, 35 coin có ở cả Binance và Hyperliquid, 6,156 lần quyết định",
+  "ket_qua": [
+   {
+    "ten": "Mốc: LONG mọi coin có HL",
+    "huong": "LONG",
+    "A": {
+     "n": 3470,
+     "ngay": 157,
+     "tb_lenh": -0.23,
+     "tb_ngay": -0.21,
+     "ci": [
+      -0.61,
+      0.15
+     ]
+    },
+    "B": {
+     "n": 2686,
+     "ngay": 116,
+     "tb_lenh": -0.05,
+     "tb_ngay": -0.05,
+     "ci": [
+      -0.64,
+      0.58
+     ]
+    }
+   },
+   {
+    "ten": "Mốc: SHORT mọi coin có HL",
+    "huong": "SHORT",
+    "A": {
+     "n": 3470,
+     "ngay": 157,
+     "tb_lenh": -0.01,
+     "tb_ngay": -0.03,
+     "ci": [
+      -0.39,
+      0.37
+     ]
+    },
+    "B": {
+     "n": 2686,
+     "ngay": 116,
+     "tb_lenh": -0.19,
+     "tb_ngay": -0.19,
+     "ci": [
+      -0.82,
+      0.4
+     ]
+    }
+   },
+   {
+    "ten": "Binance funding cao hơn HL (top 20%) → SHORT",
+    "huong": "SHORT",
+    "A": {
+     "n": 776,
+     "ngay": 153,
+     "tb_lenh": -0.1,
+     "tb_ngay": -0.0,
+     "ci": [
+      -0.46,
+      0.4
+     ]
+    },
+    "B": {
+     "n": 456,
+     "ngay": 103,
+     "tb_lenh": 0.15,
+     "tb_ngay": -0.06,
+     "ci": [
+      -0.76,
+      0.65
+     ]
+    }
+   },
+   {
+    "ten": "Binance funding thấp hơn HL (đáy 20%) → LONG",
+    "huong": "LONG",
+    "A": {
+     "n": 735,
+     "ngay": 154,
+     "tb_lenh": -0.1,
+     "tb_ngay": -0.17,
+     "ci": [
+      -0.73,
+      0.38
+     ]
+    },
+    "B": {
+     "n": 497,
+     "ngay": 110,
+     "tb_lenh": -0.07,
+     "tb_ngay": -0.22,
+     "ci": [
+      -0.9,
+      0.49
+     ]
+    }
+   },
+   {
+    "ten": "Cả hai sàn funding ≥ 0,03%/8h → SHORT",
+    "huong": "SHORT",
+    "A": null,
+    "B": null
+   },
+   {
+    "ten": "Cả hai sàn funding ≤ -0,01%/8h → LONG",
+    "huong": "LONG",
+    "A": {
+     "n": 264,
+     "ngay": 107,
+     "tb_lenh": 0.23,
+     "tb_ngay": 0.14,
+     "ci": [
+      -0.37,
+      0.71
+     ]
+    },
+    "B": {
+     "n": 99,
+     "ngay": 58,
+     "tb_lenh": -0.05,
+     "tb_ngay": -0.38,
+     "ci": [
+      -1.31,
+      0.46
+     ]
+    }
+   },
+   {
+    "ten": "Hai sàn trái dấu funding → SHORT",
+    "huong": "SHORT",
+    "A": {
+     "n": 1083,
+     "ngay": 156,
+     "tb_lenh": -0.2,
+     "tb_ngay": -0.19,
+     "ci": [
+      -0.63,
+      0.21
+     ]
+    },
+    "B": {
+     "n": 622,
+     "ngay": 111,
+     "tb_lenh": -0.23,
+     "tb_ngay": -0.32,
+     "ci": [
+      -1.01,
+      0.33
+     ]
+    }
+   }
+  ],
+  "so_dat": 0,
+  "tom_tat": "Chỉ Hyperliquid cho tải lịch sử funding đủ dài. Không cách nào có lãi chắc chắn ở cả hai nửa giai đoạn – số liệu các sàn khác trong phần mềm để MÔ TẢ thị trường, không phải tín hiệu."
+ },
+ "ket_luan": "0/22 quy tắc và 0/8 cách gộp phiếu có lãi chắc chắn (khoảng tin cậy > 0) ở cả hai giai đoạn. Vì vậy với coin không có tín hiệu riêng, quyết định cuối là CHỜ – phiếu tổng hợp chỉ để tham khảo. LONG / SHORT chỉ đến từ: tín hiệu SHORT coin nóng gãy đà, tin hủy niêm yết spot, long hồi khi cả thị trường sập."
+}

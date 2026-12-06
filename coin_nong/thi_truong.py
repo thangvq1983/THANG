@@ -17,7 +17,9 @@ from coin_nong import du_bao as DB
 from coin_nong import giam_sau as GS
 from coin_nong import luc_mua_ban as LMB
 from coin_nong import phan_tich as PT
+from coin_nong import san_khac as SK
 from coin_nong import tin_hieu_short as THS
+from coin_nong import tong_hop as TH
 
 H = 3_600_000
 LUONG = 6                      # số luồng tải nến song song
@@ -80,6 +82,10 @@ class ThiTruong:
         self.kc = {}                   # bộ đệm nến cho biểu đồ
         self.lmb = LMB.LucMuaBan(cli)  # OI, mua/bán chủ động, long/short (bộ đệm 5 phút/coin)
         self.luc_nong = {}             # (sym, t_nong) -> (funding, glob) tại lúc nóng – không đổi nên giữ mãi
+        self.sk = SK.SanKhac()         # OKX, Bybit, Bitget, Gate, Hyperliquid + chỉ số toàn thị trường (đệm 10 phút)
+        self.oi_nhe = {}               # sym -> (thời điểm tải, OI 4h/24h + long/short) cho MỌI coin, tải dần
+        self.san_khac_bat, self.oi_tat_ca_bat, self.oi_moi_luot = True, True, 40
+        self.mau, self.tong_quan = {}, {}
 
     # ------------------------------------------------------------------ dữ liệu
     def _universe(self):
@@ -142,6 +148,7 @@ class ThiTruong:
         out = dict(out, dang_nong=[dict(r) for r in out["dang_nong"]], da_nong=[dict(r) for r in out["da_nong"]])
         self._gan_oi(out)
         self._gan_tin_hieu(out)
+        self._gan_tong_hop(out, now_ms)
         with self.lock:
             self.out = out
         self.msg = f"Cập nhật {time.strftime('%H:%M:%S')} · {len(self.k)} coin"
@@ -158,6 +165,60 @@ class ThiTruong:
                 r["oi"] = ct
                 if ct and lst == "dang_nong":
                     r["oi_nhom"] = LMB.xep_nhom(ct, self.lmb.K)
+
+    def _lay_oi_nhe(self, rows, now):
+        """Tải dần OI + long/short Binance cho mọi coin: mỗi lượt tối đa `oi_moi_luot` coin cũ nhất (ưu tiên KL lớn), đệm 30 phút."""
+        can = [r["sym"] for r in rows if now - self.oi_nhe.get(r["sym"], (0, None))[0] > 1800]
+        can = can[:self.oi_moi_luot]
+        if not can:
+            return
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            futs = {ex.submit(self.lmb.lay_nhe, s): s for s in can}
+            for f in as_completed(futs):
+                try:
+                    self.oi_nhe[futs[f]] = (now, f.result())
+                except Exception:
+                    self.oi_nhe[futs[f]] = (now - 1500, None)     # lỗi: thử lại sau ~5 phút
+
+    def _gan_tong_hop(self, out, now_ms):
+        """Chỉ số cho MỌI coin + các sàn khác + thị trường chung + phiếu. Lỗi ở đây không làm hỏng danh sách chính."""
+        rows = out.get("tat_ca") or []
+        now = now_ms / 1000
+        if self.oi_tat_ca_bat:
+            try:
+                self._lay_oi_nhe(rows, now)
+            except Exception:
+                pass
+        san = {}
+        if self.san_khac_bat:
+            try:
+                san = self.sk.lay(now=now)
+            except Exception:
+                san = self.sk.data or {}
+        nong = {r["sym"]: r.get("oi") for lst in ("dang_nong", "da_nong") for r in out.get(lst) or [] if r.get("oi")}
+        moi = []
+        for r in rows:
+            r = dict(r)
+            o = nong.get(r["sym"]) or (self.oi_nhe.get(r["sym"]) or (0, None))[1]
+            if o:
+                r["oi"] = {k: o.get(k) for k in ("oi4", "oi24", "glob", "oi_usdt")}
+            if san:
+                kh = SK.khoa_binance(r["sym"])
+                t = SK.tong_hop_coin(kh, san)
+                if t["so_san"]:
+                    r["sk"] = {"so_san": t["so_san"], "funding_tb": t["funding_tb"], "duong": t["funding_duong"], "am": t["funding_am"],
+                               "oi_tong": t["oi_tong"], "oi4": self.sk.oi_doi(kh, 4, now), "oi24": self.sk.oi_doi(kh, 24, now)}
+            moi.append(r)
+        tq = SK.thi_truong_chung(moi, san, fng=self.sk.fng, cg=self.sk.cg)
+        tq["trang_thai_san"] = dict(self.sk.trang_thai) if self.san_khac_bat else {t: "tắt" for t in SK.SAN}
+        tq["oi_da_co"] = sum(1 for r in moi if r.get("oi"))
+        mau = TH.mau_xep_hang(moi)
+        for r in moi:
+            p = TH.phieu(r, mau, tq)
+            r["ph"] = {"diem": p["diem"], "nghieng": p["nghieng"]}
+        out["tat_ca"] = moi
+        out["tong_quan"] = tq
+        self.mau, self.tong_quan = mau, tq
 
     def _so_lieu_luc_nong(self, s, t_nong):
         """Funding + tỷ lệ tài khoản long/short ĐÚNG lúc nóng (điều kiện của tín hiệu short đã kiểm chứng)."""
@@ -216,6 +277,14 @@ class ThiTruong:
         return {"sym": s, "gia": self._price(s) if k or t else None, "pct24": float(t.get("priceChangePercent") or 0),
                 "vol24": float(t.get("quoteVolume") or 0), "funding": self._funding(s)}
 
+    def _row_day_du(self, s, k):
+        """Dòng của danh sách 'Toàn thị trường': thêm chỉ số từ nến 1h (4h, 7 ngày, EMA 20 ngày, mua chủ động…)."""
+        r = self._row(s)
+        c = TH.chi_so(k)
+        if c:
+            r.update({key: c[key] for key in ("r4", "r7", "xe20", "taker", "vsurge", "pos30", "atrp")})
+        return r
+
     def compute(self, now_ms):
         btc = self.k.get("BTCUSDT") or []
         btc24 = btc[-1]["c"] / btc[-25]["c"] - 1 if len(btc) >= 25 else 0.0
@@ -225,7 +294,7 @@ class ThiTruong:
             if len(k) < 30:
                 continue
             row = self._row(s)
-            all_rows.append(row)
+            all_rows.append(self._row_day_du(s, k))
             price = row["gia"]
             f = PT.features(k, row["funding"], self.onboard.get(s), now_ms, price=price)
             if f is None:
@@ -320,8 +389,27 @@ class ThiTruong:
         lmb = self.luc_mua_ban(s, float((self.tick.get(s) or {}).get("quoteVolume") or 0) or None,
                                so_sanh=bool(info and info["danh_sach"] == "dang_nong"))
         e20 = ema([x["c"] for x in k], 20)[-1]
-        return {"sym": s, "info": info, "gia": price, "atr1h": at, "ema20_1h": e20, "luc_mua_ban": lmb, "dinh24": hi24, "day24": lo24, "funding": self._funding(s),
+        th = self.tong_hop_coin(s, lmb)
+        return {"tong_hop": th, "sym": s, "info": info, "gia": price, "atr1h": at, "ema20_1h": e20, "luc_mua_ban": lmb, "dinh24": hi24, "day24": lo24, "funding": self._funding(s),
                 "ke_hoach": plans, "kiem_chung": kiem_chung, "von": self.von, "rui_ro_pct": self.rr}
+
+    def tong_hop_coin(self, s, lmb=None):
+        """Mọi chỉ số của một coin: Binance (nến, funding, OI), các sàn khác, thị trường chung, phiếu."""
+        out = self.out or {}
+        r = next((x for x in out.get("tat_ca") or [] if x["sym"] == s), None)
+        if r is None:
+            return None
+        r = dict(r)
+        ct = (lmb or {}).get("chi_so") if isinstance(lmb, dict) else None
+        if ct:
+            r["oi"] = {k: ct.get(k) for k in ("oi4", "oi24", "glob", "oi_usdt")}
+        bn = {"gia": r.get("gia"), "pct24": r.get("pct24"), "vol24": r.get("vol24"), "funding": r.get("funding"),
+              "oi": (r.get("oi") or {}).get("oi_usdt")}
+        kh = SK.khoa_binance(s)
+        san = SK.tong_hop_coin(kh, self.sk.data if self.san_khac_bat else {}, bn)
+        t_out = out.get("time", 0) / 1000 or None
+        san["oi4_san_khac"], san["oi24_san_khac"] = self.sk.oi_doi(kh, 4, t_out), self.sk.oi_doi(kh, 24, t_out)
+        return {"coin": r, "san": san, "phieu": TH.phieu(r, self.mau, self.tong_quan), "tong_quan": self.tong_quan}
 
     def nen(self, s, tf="1h", limit=500):
         tf = tf if tf in ("1m", "5m", "15m", "1h", "4h", "1d", "1w") else "1h"

@@ -149,6 +149,19 @@ class LucMuaBan:
             ct["oiv_vol"] = ct["oi_usdt"] / vol24
         return ct
 
+    def lay_nhe(self, s, now=None):
+        """Bản nhẹ cho MỌI coin (2 lần gọi): OI thay đổi 4h/24h + tỷ lệ tài khoản long/short. Không dùng bộ đệm."""
+        oi = self.cli.oi_hist(s, "1h", 25)
+        glob = self.cli.global_long_short(s, "1h", 2)
+        if not oi:
+            return None
+        T = max(int(r.get("timestamp") or 0) for r in oi)
+        now_oi = _at(oi, T, "sumOpenInterest")
+        return {"t": T, "oi_usdt": _at(oi, T, "sumOpenInterestValue"),
+                "oi4": _ti_le(now_oi, _at(oi, T - 4 * H, "sumOpenInterest")),
+                "oi24": _ti_le(now_oi, _at(oi, T - 24 * H, "sumOpenInterest")),
+                "glob": _at(glob, max(int(r.get("timestamp") or 0) for r in glob), "longShortRatio") if glob else None}
+
     def bieu_do(self, s, tf="1h", limit=500):
         """Chuỗi OI (USDT) cho biểu đồ – Binance chỉ giữ 30 ngày gần nhất."""
         p = TF_OI.get(tf, "1h")

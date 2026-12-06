@@ -249,8 +249,13 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
                     do_tin_cay="Phần mềm đoán được giá sắp biến động mạnh, không đoán được lên hay xuống",
                     ly_do=["Long trước khi coin nóng: lỗ −0,04 đến −0,13R mỗi lệnh ở cả hai giai đoạn."],
                     neu_bat_buoc="Chưa vào lệnh. Khi coin tăng ≥30%/24h phần mềm sẽ báo.")
-    return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="ĐỨNG NGOÀI – không phải coin nóng",
-                do_tin_cay="", ly_do=["Phần mềm chỉ đánh giá coin sắp / đang / đã tăng nóng và coin giảm sâu."], neu_bat_buoc="")
+    return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="CHỜ – chưa có tín hiệu đã kiểm chứng",
+                do_tin_cay="Long hay short coin này lúc này: kiểm chứng trên mọi coin cho thấy không có lợi thế sau phí",
+                ly_do=["Tín hiệu đã kiểm chứng chỉ có ở coin đang / đã tăng nóng, coin giảm sâu khi cả thị trường sập "
+                       "và tin hủy niêm yết. Coin này hiện không thuộc nhóm nào.",
+                       "Đã thử 22 quy tắc phổ biến (xu hướng, đà, funding, mua/bán chủ động, phá đỉnh/đáy, thị trường chung) và "
+                       "cách gộp phiếu trên 758 coin 2024–2026: không quy tắc nào có lãi ổn định ở cả hai giai đoạn."],
+                neu_bat_buoc="Chưa vào lệnh. Phần mềm sẽ báo khi coin này có tín hiệu.")
 
 
 def nhan_ngan(info, tin=None):

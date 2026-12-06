@@ -1,0 +1,8 @@
+Phiếu ≥ +2 → LONG                              IS: n=26997 ngày=486 TB/lệnh=-0.04% TB/ngày=+0.10% CI[-0.45,+0.67] thắng=44% | OOS: n=18437 ngày=483 TB/lệnh=-0.14% TB/ngày=+0.11% CI[-0.88,+1.09] thắng=43%
+Phiếu ≤ -2 → SHORT                             IS: n=23278 ngày=411 TB/lệnh=-0.35% TB/ngày=+0.07% CI[-0.45,+0.56] thắng=47% | OOS: n=22151 ngày=458 TB/lệnh=-0.08% TB/ngày=+0.48% CI[-0.13,+1.06] thắng=51%
+Phiếu ≥ +3 → LONG                              IS: n=18375 ngày=349 TB/lệnh=-0.02% TB/ngày=-0.08% CI[-0.60,+0.49] thắng=44% | OOS: n=12031 ngày=319 TB/lệnh=-0.15% TB/ngày=+1.27% CI[-0.14,+3.32] thắng=42%
+Phiếu ≤ -3 → SHORT                             IS: n=15919 ngày=310 TB/lệnh=-0.58% TB/ngày=-0.04% CI[-0.58,+0.50] thắng=46% | OOS: n=15502 ngày=362 TB/lệnh=-0.18% TB/ngày=-0.31% CI[-1.11,+0.41] thắng=51%
+Phiếu ≥ +4 → LONG                              IS: n=8912 ngày=308 TB/lệnh=+0.05% TB/ngày=+0.04% CI[-0.56,+0.69] thắng=43% | OOS: n=5447 ngày=248 TB/lệnh=+0.02% TB/ngày=+0.60% CI[-0.57,+2.13] thắng=42%
+Phiếu ≤ -4 → SHORT                             IS: n=7445 ngày=233 TB/lệnh=-0.83% TB/ngày=-0.41% CI[-1.14,+0.34] thắng=45% | OOS: n=7276 ngày=294 TB/lệnh=-0.08% TB/ngày=+0.37% CI[-0.27,+1.01] thắng=50%
+Phiếu ≥ +5 → LONG                              IS: n=2799 ngày=249 TB/lệnh=-0.03% TB/ngày=-0.20% CI[-0.86,+0.47] thắng=41% | OOS: n=1514 ngày=187 TB/lệnh=+0.82% TB/ngày=+2.01% CI[+0.34,+4.16] thắng=42%
+Phiếu ≤ -5 → SHORT                             IS: n=1899 ngày=192 TB/lệnh=-0.97% TB/ngày=-0.60% CI[-1.40,+0.22] thắng=44% | OOS: n=1890 ngày=231 TB/lệnh=+0.35% TB/ngày=+1.24% CI[+0.43,+2.01] thắng=53%

@@ -24,6 +24,10 @@ MAC_DINH = {
         "coin_giam_sau": True,      # coin giảm sâu khi cả thị trường sập (long hồi – thử nghiệm)
         "tin_hieu_short": True,     # coin nóng gãy cấu trúc đủ điều kiện short (thử nghiệm)
     },
+    "du_lieu": {
+        "san_khac": True,           # funding / OI / giá của OKX, Bybit, Bitget, Gate, Hyperliquid (+ Sợ hãi & Tham lam, CoinGecko)
+        "oi_tat_ca": True,          # OI + tỷ lệ long/short Binance cho MỌI coin (tải dần, mỗi lượt vài chục coin)
+    },
 }
 GIOI_HAN = {"von_usdt": (10, 1e9), "rui_ro_pct": (0.1, 5), "cap_nhat_phut": (1, 30)}
 BI_MAT = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GCAL_URL", "GCAL_TOKEN")
@@ -109,6 +113,10 @@ def chuan_hoa(c):
         c["port"] = MAC_DINH["port"]
     for k in MAC_DINH["thong_bao"]:
         c["thong_bao"][k] = bool(c["thong_bao"].get(k))
+    if not isinstance(c.get("du_lieu"), dict):
+        c["du_lieu"] = copy.deepcopy(MAC_DINH["du_lieu"])
+    for k in MAC_DINH["du_lieu"]:
+        c["du_lieu"][k] = bool(c["du_lieu"].get(k, MAC_DINH["du_lieu"][k]))
     return c
 
 

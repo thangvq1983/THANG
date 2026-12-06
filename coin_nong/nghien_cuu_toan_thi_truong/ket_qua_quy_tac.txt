@@ -1,0 +1,25 @@
+Số quan sát 133906 ngày 1034
+Mốc: LONG mọi coin                             IS: n=73004 ngày=516 TB/lệnh=-0.12% TB/ngày=-0.13% CI[-0.52,+0.23] thắng=46% | OOS: n=60902 ngày=518 TB/lệnh=-0.23% TB/ngày=-0.20% CI[-0.49,+0.07] thắng=44%
+Mốc: SHORT mọi coin                            IS: n=73004 ngày=516 TB/lệnh=-0.12% TB/ngày=-0.11% CI[-0.47,+0.28] thắng=52% | OOS: n=60902 ngày=518 TB/lệnh=-0.01% TB/ngày=-0.04% CI[-0.31,+0.25] thắng=54%
+A Xu hướng: giá>EMA20d & r7>0 → LONG           IS: n=29399 ngày=516 TB/lệnh=-0.01% TB/ngày=+0.04% CI[-0.40,+0.47] thắng=45% | OOS: n=25221 ngày=518 TB/lệnh=-0.18% TB/ngày=-0.06% CI[-0.39,+0.32] thắng=42%
+A Xu hướng: giá<EMA20d & r7<0 → SHORT          IS: n=30708 ngày=513 TB/lệnh=-0.09% TB/ngày=-0.02% CI[-0.46,+0.39] thắng=50% | OOS: n=25339 ngày=518 TB/lệnh=+0.02% TB/ngày=+0.13% CI[-0.22,+0.47] thắng=52%
+B Đà 7d: top 10% → LONG                        IS: n=7538 ngày=516 TB/lệnh=+0.10% TB/ngày=+0.12% CI[-0.33,+0.63] thắng=42% | OOS: n=6320 ngày=518 TB/lệnh=-0.01% TB/ngày=+0.04% CI[-0.53,+0.66] thắng=41%
+B Đà 7d: đáy 10% → SHORT                       IS: n=7538 ngày=516 TB/lệnh=-0.12% TB/ngày=-0.11% CI[-0.55,+0.32] thắng=52% | OOS: n=6320 ngày=518 TB/lệnh=+0.16% TB/ngày=+0.15% CI[-0.37,+0.61] thắng=54%
+B' Đảo 7d: đáy 10% → LONG                      IS: n=7538 ngày=516 TB/lệnh=-0.12% TB/ngày=-0.13% CI[-0.56,+0.31] thắng=46% | OOS: n=6320 ngày=518 TB/lệnh=-0.40% TB/ngày=-0.39% CI[-0.85,+0.13] thắng=44%
+B' Đảo 7d: top 10% → SHORT                     IS: n=7538 ngày=516 TB/lệnh=-0.34% TB/ngày=-0.36% CI[-0.87,+0.09] thắng=56% | OOS: n=6320 ngày=518 TB/lệnh=-0.23% TB/ngày=-0.28% CI[-0.90,+0.29] thắng=58%
+C Đảo 1d: đáy 10% → LONG                       IS: n=7538 ngày=516 TB/lệnh=-0.08% TB/ngày=-0.06% CI[-0.50,+0.41] thắng=45% | OOS: n=6320 ngày=518 TB/lệnh=-0.17% TB/ngày=-0.17% CI[-0.67,+0.39] thắng=44%
+C Đảo 1d: top 10% → SHORT                      IS: n=7538 ngày=516 TB/lệnh=-0.08% TB/ngày=-0.08% CI[-0.53,+0.36] thắng=55% | OOS: n=6320 ngày=518 TB/lệnh=-0.38% TB/ngày=-0.52% CI[-1.17,+0.13] thắng=60%
+D Funding ≤ -0,05% → LONG                      IS: n=1855 ngày=446 TB/lệnh=+0.43% TB/ngày=-0.08% CI[-0.84,+0.58] thắng=44% | OOS: n=4612 ngày=518 TB/lệnh=-0.16% TB/ngày=-0.21% CI[-0.73,+0.33] thắng=41%
+D Funding ≥ +0,05% → SHORT                     IS: n=3014 ngày=159 TB/lệnh=-0.58% TB/ngày=-3.94% CI[-11.55,+0.51] thắng=55% | OOS: n=1239 ngày=437 TB/lệnh=+0.35% TB/ngày=+0.33% CI[-1.33,+2.02] thắng=57%
+D' Funding thấp 10% → LONG                     IS: n=7538 ngày=516 TB/lệnh=-0.11% TB/ngày=-0.09% CI[-0.48,+0.32] thắng=45% | OOS: n=6320 ngày=518 TB/lệnh=-0.18% TB/ngày=-0.14% CI[-0.63,+0.35] thắng=41%
+D' Funding cao 10% → SHORT                     IS: n=7538 ngày=516 TB/lệnh=-0.18% TB/ngày=-0.19% CI[-0.60,+0.22] thắng=52% | OOS: n=6320 ngày=518 TB/lệnh=+0.15% TB/ngày=+0.10% CI[-0.40,+0.57] thắng=55%
+E Taker mua cao 10% → LONG                     IS: n=7538 ngày=516 TB/lệnh=-0.07% TB/ngày=-0.06% CI[-0.43,+0.33] thắng=45% | OOS: n=6320 ngày=518 TB/lệnh=-0.34% TB/ngày=-0.24% CI[-0.64,+0.16] thắng=45%
+E Taker mua thấp 10% → SHORT                   IS: n=7538 ngày=516 TB/lệnh=-0.08% TB/ngày=-0.07% CI[-0.45,+0.32] thắng=51% | OOS: n=6320 ngày=518 TB/lệnh=+0.26% TB/ngày=+0.24% CI[-0.10,+0.59] thắng=52%
+F Vol x3 & r1>0 → LONG                         IS: n=3185 ngày=504 TB/lệnh=-0.04% TB/ngày=-0.01% CI[-0.60,+0.67] thắng=43% | OOS: n=5451 ngày=518 TB/lệnh=-0.15% TB/ngày=+0.18% CI[-0.52,+0.93] thắng=38%
+F Vol x3 & r1<0 → SHORT                        IS: n=1057 ngày=350 TB/lệnh=-0.63% TB/ngày=-0.45% CI[-1.47,+0.47] thắng=46% | OOS: n=1876 ngày=484 TB/lệnh=-0.65% TB/ngày=-0.07% CI[-1.06,+0.87] thắng=52%
+G Đỉnh 30d (pos30≥0,98) → LONG                 IS: n=665 ngày=153 TB/lệnh=-0.01% TB/ngày=-0.50% CI[-1.48,+0.43] thắng=44% | OOS: n=292 ngày=162 TB/lệnh=-2.46% TB/ngày=-2.35% CI[-3.96,-0.54] thắng=36%
+G Đáy 30d (pos30≤0,02) → SHORT                 IS: n=872 ngày=210 TB/lệnh=+0.48% TB/ngày=+0.25% CI[-0.93,+1.37] thắng=54% | OOS: n=1379 ngày=421 TB/lệnh=-0.40% TB/ngày=+0.60% CI[-1.02,+1.94] thắng=50%
+H Thị trường: độ rộng>60% & BTC>EMA → LONG     IS: n=29384 ngày=190 TB/lệnh=+0.17% TB/ngày=+0.13% CI[-0.44,+0.78] thắng=46% | OOS: n=18827 ngày=152 TB/lệnh=-0.18% TB/ngày=-0.15% CI[-0.64,+0.37] thắng=44%
+H Thị trường: độ rộng<40% & BTC<EMA → SHORT    IS: n=26546 ngày=199 TB/lệnh=-0.50% TB/ngày=-0.34% CI[-0.99,+0.27] thắng=48% | OOS: n=25758 ngày=219 TB/lệnh=-0.36% TB/ngày=-0.36% CI[-0.82,+0.12] thắng=51%
+H BTC thôi: BTC>EMA → LONG BTC                 IS: n=309 ngày=309 TB/lệnh=+0.04% TB/ngày=+0.04% CI[-0.23,+0.35] thắng=49% | OOS: n=224 ngày=224 TB/lệnh=-0.13% TB/ngày=-0.13% CI[-0.38,+0.14] thắng=44%
+H BTC<EMA → SHORT BTC                          IS: n=207 ngày=207 TB/lệnh=-0.33% TB/ngày=-0.33% CI[-0.75,+0.04] thắng=44% | OOS: n=294 ngày=294 TB/lệnh=+0.06% TB/ngày=+0.06% CI[-0.23,+0.30] thắng=47%

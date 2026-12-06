@@ -1,4 +1,4 @@
-# Coin Nóng 2.3 – theo dõi coin tăng nóng trên Binance Futures
+# Coin Nóng 2.4 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
@@ -7,7 +7,7 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.3.2.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.4.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -15,11 +15,11 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.3.2.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.4.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-### Điện thoại Android (`CoinNong_2.3.2.apk`)
+### Điện thoại Android (`CoinNong_2.4.0.apk`)
 
-Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Tất cả), cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
+Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Toàn thị trường), cùng dữ liệu 5 sàn khác, cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
 
 Cài trên Redmi / Xiaomi (Android 7 trở lên):
 
@@ -106,6 +106,35 @@ Trung bình khoảng 12 tín hiệu mỗi tháng.
 
 Luật né hiện tại (funding ≥ 0,05% hoặc volume < 20 triệu **lúc này**) vẫn ưu tiên hơn tín hiệu. Phần mềm kiểm tra trên đúng các lần tăng nóng lịch sử: logic trong app cho đúng 349/349 tín hiệu như mô phỏng.
 
+### Toàn thị trường – quyết định cuối cho MỌI coin (tab **Toàn thị trường**)
+
+Từ bản 2.4, phần mềm tổng hợp liên tục cho **mọi** cặp USDT vĩnh cửu của Binance (khoảng 520 coin):
+
+- **Chỉ số Binance** (tính từ nến 1h): thay đổi 4h / 24h / 7 ngày, giá so với EMA 20 ngày, vị trí trong biên độ 30 ngày, khối lượng so với trung bình 7 ngày, tỷ lệ mua chủ động, biên độ 1h, funding.
+- **OI Binance cho mọi coin**: OI thay đổi 4h / 24h và tỷ lệ tài khoản long/short. Phần mềm tải dần 40 coin mỗi lượt và làm mới mỗi coin sau 30 phút.
+- **5 sàn khác**: giá, funding, OI và khối lượng 24h của **OKX, Bybit, Bitget, Gate, Hyperliquid**.
+  - Funding Hyperliquid được đổi ra kỳ 8 giờ.
+  - Funding trung bình được tính theo trọng số OI, kèm số sàn có funding dương / âm.
+  - OI các sàn khác thay đổi 4h / 24h chỉ có sau khi phần mềm đã chạy đủ lâu.
+- **Toàn thị trường**: giá BTC, tỷ lệ coin trên EMA 20 ngày, tỷ lệ coin tăng trong 24h, funding trung vị, chỉ số **Sợ hãi & Tham lam** (alternative.me), vốn hóa toàn thị trường và tỷ trọng BTC (CoinGecko), tổng OI từng sàn.
+- **Phiếu tổng hợp 6 chỉ số**: mỗi chỉ số cho +1 (nghiêng LONG), −1 (nghiêng SHORT) hoặc 0. Sáu chỉ số là xu hướng coin, đà 7 ngày so với thị trường, funding, mua/bán chủ động, thị trường chung và BTC 7 ngày.
+- **🏁 Quyết định cuối cùng** cho từng coin: **LONG**, **SHORT**, **CHỜ** hoặc **KHÔNG VÀO**.
+
+**Quyết định cuối không dựa vào phiếu.** Trước khi làm, tôi đã kiểm chứng trên 758 coin, 2024-01 → 2026-11 (133.906 lần quyết định, giữ lệnh 24 giờ, đã trừ phí và funding thật):
+
+- **22 quy tắc phổ biến**: đi theo xu hướng, theo đà, đảo chiều, funding ngược đám đông, mua/bán chủ động, khối lượng đột biến, phá đỉnh/đáy 30 ngày, theo thị trường chung. Kết quả: **0/22** quy tắc có lãi chắc chắn ở cả hai giai đoạn.
+- **Gộp phiếu** (8 ngưỡng): lỗ ở giai đoạn 2024-01 → 2025-06, chỉ lãi ở giai đoạn 2025-07 → 2026-11. Vì vậy **không ổn định**.
+- **Chênh lệch funding Binance / Hyperliquid** (03 → 11/2026): không có lãi chắc chắn. Các sàn khác không cho tải đủ lịch sử để kiểm chứng.
+
+Vì vậy:
+
+- **LONG / SHORT** chỉ xuất hiện khi coin có tín hiệu đã kiểm chứng riêng: SHORT coin nóng gãy đà, SHORT sau tin hủy niêm yết spot, LONG hồi khi cả thị trường sập.
+- **KHÔNG VÀO** khi coin rơi vào luật né, ví dụ dễ bị ép giá hoặc hợp đồng sắp bị đóng.
+- Mọi trường hợp còn lại là **CHỜ**.
+- Phiếu và số liệu các sàn chỉ để bạn **hiểu thị trường**. Toàn bộ bảng kết quả có trong trang **Kiểm chứng** và `coin_nong/nghien_cuu_toan_thi_truong/README.md`.
+
+Bật / tắt dữ liệu các sàn khác và OI cho mọi coin trong **Cài đặt → 🌐 Dữ liệu toàn thị trường**. Mỗi lần tải dữ liệu các sàn khác tốn khoảng 3 MB, tối đa 10 phút một lần. Bybit chặn một số khu vực. Khi một sàn không truy cập được, phần mềm ghi rõ và vẫn dùng các sàn còn lại.
+
 ### Coin giảm sâu – có hồi mạnh không? (tab **Giảm sâu**)
 
 Tab này liệt kê các coin đã giảm ≥20% so với 24 giờ trước (tính theo nến 1h đã đóng) trong 72 giờ qua. Số liệu được kiểm chứng trên 5.981 lần giảm sâu của 704 coin, từ 2024 đến 2026, kể cả coin đã bị hủy niêm yết.
@@ -132,7 +161,7 @@ Khi thị trường sập, phần mềm gửi **một** thông báo gộp liệt
   | **Đã nóng** | Coin đã nóng, nay đang nguội hoặc giảm. |
   | **Tin sàn** | Tin niêm yết / hủy niêm yết mới nhất của Binance. |
   | **Giảm sâu** | Coin giảm ≥20% trong 24h. Chỉ có cơ hội long hồi (thử nghiệm) khi cả thị trường sập và trong 2 giờ đầu. |
-  | **Tất cả** | Mọi coin, có ô tìm kiếm. |
+  | **Toàn thị trường** | Mọi coin, có ô tìm kiếm, kèm quyết định cuối và phiếu tổng hợp. Xem mục *Toàn thị trường* bên dưới. |
 
 - **Giữa:** biểu đồ nến, kèm EMA20, EMA50, khối lượng và đường OI (vị thế mở). Nếu có kế hoạch thì biểu đồ vẽ thêm các đường SL và TP.
 - **Cột phải:**
@@ -194,7 +223,7 @@ Mã chỉ được gửi tới địa chỉ `script.google.com/macros/s/`.
   - `cau_hinh.json`
   - `.env` (bí mật)
   - `du_lieu\`
-- Phần mềm chỉ kết nối tới Binance (dữ liệu công khai), và tới Telegram hoặc Google nếu bạn bật.
+- Phần mềm chỉ đọc dữ liệu công khai, không gửi thông tin của bạn. Các nguồn: Binance; OKX, Bybit, Bitget, Gate, Hyperliquid, alternative.me, CoinGecko (tắt được trong Cài đặt); Telegram hoặc Google nếu bạn bật.
 - Giao diện chạy tại `http://127.0.0.1:8687`, chỉ trên máy của bạn.
 - Khi gỡ cài đặt, phần mềm hỏi bạn có muốn xóa luôn cài đặt và dữ liệu không.
 

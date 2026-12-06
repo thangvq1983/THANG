@@ -24,6 +24,12 @@ public final class ThiTruong {
     final Map<String, Object[]> kc = new HashMap<>();
     public final LucMuaBan lmb;
     final Map<String, Double[]> lucNong = new ConcurrentHashMap<>();   // sym|t_nong -> {funding, glob} tại lúc nóng
+    public final SanKhac sk = new SanKhac();
+    final Map<String, Object[]> oiNhe = new ConcurrentHashMap<>();     // sym -> {thời điểm ms, OI 4h/24h + long/short}
+    public volatile boolean sanKhacBat = true, oiTatCaBat = true;
+    public volatile int oiMoiLuot = 40;
+    volatile Map<String, List<Double>> mau = new HashMap<>();
+    volatile Map<String, Object> tongQuan = new LinkedHashMap<>();
 
     public ThiTruong(Binance cli, double von, double rr) { this.cli = cli; this.von = von; this.rr = rr; this.lmb = new LucMuaBan(cli); }
 
@@ -128,6 +134,7 @@ public final class ThiTruong {
         }
         ganOi(o2);
         ganTinHieu(o2);
+        ganTongHop(o2, nowMs);
         out = o2;
         msg = "Cập nhật " + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + " · " + k.size() + " coin";
         return o2;
@@ -141,6 +148,91 @@ public final class ThiTruong {
             r.put("oi", ct);
             if (ct != null && lst.equals("dang_nong")) r.put("oi_nhom", LucMuaBan.xepNhom(ct, lmb.K));
         }
+    }
+
+    void layOiNhe(List<Object> rows, final long nowMs) {
+        List<String> can = new ArrayList<>();
+        for (Object x : rows) {
+            String sy = s(m(x), "sym");
+            Object[] h = oiNhe.get(sy);
+            if (nowMs - (h == null ? 0L : (Long) h[0]) > 1_800_000L) can.add(sy);
+            if (can.size() >= oiMoiLuot) break;
+        }
+        if (can.isEmpty()) return;
+        ExecutorService ex = Executors.newFixedThreadPool(4);
+        try {
+            Map<String, Future<Map<String, Object>>> fut = new LinkedHashMap<>();
+            for (final String sy : can) fut.put(sy, ex.submit(new Callable<Map<String, Object>>() { public Map<String, Object> call() { return lmb.layNhe(sy); } }));
+            for (Map.Entry<String, Future<Map<String, Object>>> e : fut.entrySet()) {
+                try { oiNhe.put(e.getKey(), new Object[]{nowMs, e.getValue().get(120, TimeUnit.SECONDS)}); }
+                catch (Exception x) { oiNhe.put(e.getKey(), new Object[]{nowMs - 1_500_000L, null}); }
+            }
+        } finally { ex.shutdownNow(); }
+    }
+
+    void ganTongHop(Map<String, Object> o, long nowMs) {
+        List<Object> rows = ll(o, "tat_ca");
+        if (rows == null) rows = new ArrayList<>();
+        if (oiTatCaBat) { try { layOiNhe(rows, nowMs); } catch (Exception ignored) { } }
+        Map<String, Map<String, Map<String, Object>>> san = new LinkedHashMap<>();
+        if (sanKhacBat) { try { san = sk.lay(nowMs); } catch (Exception e) { san = sk.data; } }
+        Map<String, Map<String, Object>> nong = new HashMap<>();
+        for (String lst : new String[]{"dang_nong", "da_nong"}) for (Object x : ll(o, lst)) {
+            Map<String, Object> r = m(x);
+            if (m(r.get("oi")) != null) nong.put(s(r, "sym"), m(r.get("oi")));
+        }
+        List<Map<String, Object>> moi = new ArrayList<>();
+        int coOi = 0;
+        for (Object x : rows) {
+            Map<String, Object> r = new LinkedHashMap<>(m(x));
+            String sy = s(r, "sym");
+            Map<String, Object> oo = nong.get(sy);
+            if (oo == null) { Object[] h = oiNhe.get(sy); oo = h == null ? null : m(h[1]); }
+            if (oo != null) {
+                r.put("oi", map("oi4", oo.get("oi4"), "oi24", oo.get("oi24"), "glob", oo.get("glob"), "oi_usdt", oo.get("oi_usdt")));
+                coOi++;
+            }
+            if (!san.isEmpty()) {
+                String kh = SanKhac.khoaBinance(sy);
+                Map<String, Object> t = SanKhac.tongHopCoin(kh, san, null);
+                if (d0(t, "so_san") > 0)
+                    r.put("sk", map("so_san", t.get("so_san"), "funding_tb", t.get("funding_tb"), "duong", t.get("funding_duong"), "am", t.get("funding_am"),
+                            "oi_tong", t.get("oi_tong"), "oi4", sk.oiDoi(kh, 4, nowMs), "oi24", sk.oiDoi(kh, 24, nowMs)));
+            }
+            moi.add(r);
+        }
+        Map<String, Object> tq = SanKhac.thiTruongChung(moi, san, sk.fng, sk.cg);
+        Map<String, Object> st = new LinkedHashMap<>();
+        if (sanKhacBat) st.putAll(sk.trangThai); else for (String ten : SanKhac.SAN) st.put(ten, "tắt");
+        tq.put("trang_thai_san", st);
+        tq.put("oi_da_co", (double) coOi);
+        Map<String, List<Double>> mu = TongHop.mauXepHang(moi);
+        for (Map<String, Object> r : moi) {
+            Map<String, Object> p = TongHop.phieu(r, mu, tq);
+            r.put("ph", map("diem", p.get("diem"), "nghieng", p.get("nghieng")));
+        }
+        o.put("tat_ca", new ArrayList<Object>(moi));
+        o.put("tong_quan", tq);
+        mau = mu; tongQuan = tq;
+    }
+
+    /** Mọi chỉ số của một coin: Binance (nến, funding, OI), các sàn khác, thị trường chung, phiếu. */
+    public Map<String, Object> tongHopCoin(String s, Map<String, Object> lmbr) {
+        Map<String, Object> o = out;
+        Map<String, Object> r = null;
+        if (o != null && ll(o, "tat_ca") != null) for (Object x : ll(o, "tat_ca")) if (s.equals(s(m(x), "sym"))) { r = new LinkedHashMap<>(m(x)); break; }
+        if (r == null) return null;
+        Map<String, Object> ct = lmbr == null ? null : mm(lmbr, "chi_so");
+        if (ct != null) r.put("oi", map("oi4", ct.get("oi4"), "oi24", ct.get("oi24"), "glob", ct.get("glob"), "oi_usdt", ct.get("oi_usdt")));
+        Map<String, Object> bn = map("gia", r.get("gia"), "pct24", r.get("pct24"), "vol24", r.get("vol24"), "funding", r.get("funding"),
+                "oi", mm(r, "oi") == null ? null : mm(r, "oi").get("oi_usdt"));
+        String kh = SanKhac.khoaBinance(s);
+        Double tOut = o == null ? null : d(o, "time");
+        long now = tOut == null || tOut == 0 ? System.currentTimeMillis() : tOut.longValue();
+        Map<String, Object> san = SanKhac.tongHopCoin(kh, sanKhacBat ? sk.data : new LinkedHashMap<String, Map<String, Map<String, Object>>>(), bn);
+        san.put("oi4_san_khac", sk.oiDoi(kh, 4, now));
+        san.put("oi24_san_khac", sk.oiDoi(kh, 24, now));
+        return map("coin", r, "san", san, "phieu", TongHop.phieu(r, mau, tongQuan), "tong_quan", tongQuan);
     }
 
     Double[] soLieuLucNong(String s, long tNong) {
@@ -208,7 +300,10 @@ public final class ThiTruong {
             List<K> kk = k.get(s);
             if (kk == null || kk.size() < 30) continue;
             Map<String, Object> row = row(s);
-            all.add(row);
+            Map<String, Object> full = new LinkedHashMap<>(row);
+            Map<String, Object> cs = TongHop.chiSo(kk);
+            if (cs != null) for (String key : new String[]{"r4", "r7", "xe20", "taker", "vsurge", "pos30", "atrp"}) full.put(key, cs.get(key));
+            all.add(full);
             Double price = d(row, "gia");
             Map<String, Object> f = PhanTich.features(kk, d0(row, "funding"), onboard.get(s), nowMs, price);
             if (f == null) continue;
@@ -317,7 +412,8 @@ public final class ThiTruong {
         double[] cl = new double[kk.size()];
         for (int j = 0; j < cl.length; j++) cl[j] = kk.get(j).c;
         double[] e20 = PhanTich.ema(cl, 20);
-        return map("sym", s, "info", info, "gia", price, "atr1h", at, "ema20_1h", e20[e20.length - 1], "luc_mua_ban", lmbr, "dinh24", hi24, "day24", lo24,
+        Map<String, Object> th = tongHopCoin(s, lmbr);
+        return map("tong_hop", th, "sym", s, "info", info, "gia", price, "atr1h", at, "ema20_1h", e20[e20.length - 1], "luc_mua_ban", lmbr, "dinh24", hi24, "day24", lo24,
                 "funding", funding(s), "ke_hoach", plans, "kiem_chung", kiem, "von", von, "rui_ro_pct", rr);
     }
 

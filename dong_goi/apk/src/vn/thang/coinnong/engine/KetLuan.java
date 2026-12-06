@@ -221,7 +221,13 @@ public final class KetLuan {
             return kq(base, "ĐỨNG NGOÀI", "cho", "THEO DÕI – chưa có điểm vào", "Phần mềm đoán được giá sắp biến động mạnh, không đoán được lên hay xuống",
                     list("Long trước khi coin nóng: lỗ −0,04 đến −0,13R mỗi lệnh ở cả hai giai đoạn."),
                     "Chưa vào lệnh. Khi coin tăng ≥30%/24h phần mềm sẽ báo.", null);
-        return kq(base, "ĐỨNG NGOÀI", "dung", "ĐỨNG NGOÀI – không phải coin nóng", "", list("Phần mềm chỉ đánh giá coin sắp / đang / đã tăng nóng và coin giảm sâu."), "", null);
+        return kq(base, "ĐỨNG NGOÀI", "dung", "CHỜ – chưa có tín hiệu đã kiểm chứng",
+                "Long hay short coin này lúc này: kiểm chứng trên mọi coin cho thấy không có lợi thế sau phí",
+                list("Tín hiệu đã kiểm chứng chỉ có ở coin đang / đã tăng nóng, coin giảm sâu khi cả thị trường sập "
+                                + "và tin hủy niêm yết. Coin này hiện không thuộc nhóm nào.",
+                        "Đã thử 22 quy tắc phổ biến (xu hướng, đà, funding, mua/bán chủ động, phá đỉnh/đáy, thị trường chung) và "
+                                + "cách gộp phiếu trên 758 coin 2024–2026: không quy tắc nào có lãi ổn định ở cả hai giai đoạn."),
+                "Chưa vào lệnh. Phần mềm sẽ báo khi coin này có tín hiệu.", null);
     }
 
     public static Map<String, Object> nhanNgan(Map<String, Object> info, List<Object> tin) {
