@@ -1,13 +1,27 @@
-# Coin Nóng 2.3.2 – tín hiệu SHORT coin nóng, coin giảm sâu (Windows + Android)
+# Coin Nóng 2.4.0 – toàn thị trường, 5 sàn khác, quyết định cuối cho mọi coin (Windows + Android)
 
-- **CoinNong_Setup_2.3.2.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.3.2.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_2.3.2.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_2.3.2.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.3.2.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_2.4.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.4.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.4.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_2.4.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.4.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 2.3.2: hiện thêm OI 4h.**
+**Mới trong 2.4.0: 🌐 Toàn thị trường – quyết định cuối cho MỌI coin.**
+- Tab **Toàn thị trường** (trước là Tất cả coin): mỗi coin có nhãn quyết định **LONG / SHORT / CHỜ / KHÔNG VÀO**, kèm biến động 4h và 7 ngày, vị trí so với EMA 20 ngày, funding, OI 4h/24h, tỷ lệ tài khoản long/short và funding trung bình các sàn khác. Có nút lọc: tất cả / có lệnh / nghiêng LONG / nghiêng SHORT.
+- Khung **tổng quan thị trường**: BTC, % coin trên EMA 20 ngày, funding trung vị, chỉ số Sợ hãi & Tham lam, tổng vốn hóa (CoinGecko), OI từng sàn và trạng thái từng nguồn dữ liệu.
+- Dữ liệu **5 sàn khác**: OKX, Bybit, Bitget, Gate, Hyperliquid (giá, funding, OI), cập nhật liên tục mỗi khoảng 10 phút. Sàn nào lỗi thì giữ số cũ và ghi rõ "lỗi".
+- Trang mỗi coin có thẻ **🏁 Quyết định cuối cùng**, bảng so sánh các sàn, và **phiếu 6 chỉ số** (xu hướng, đà 7 ngày, funding, mua/bán chủ động, thị trường chung, BTC).
+- **Cài đặt → 🌐 Dữ liệu toàn thị trường**: bật/tắt dữ liệu các sàn khác và OI cho mọi coin (tắt bớt để tiết kiệm dữ liệu trên điện thoại).
+
+**Kiểm chứng trung thực trước khi đưa vào** (758 coin, 2024-01 → 2026-11, 133.906 lần quyết định, giữ 24h, đã trừ phí và funding thật):
+- **0/22 quy tắc phổ biến** (theo xu hướng, đà, đảo chiều, funding, mua/bán chủ động, khối lượng đột biến, đỉnh/đáy 30 ngày, thị trường chung, BTC) có lãi chắc chắn ở cả hai giai đoạn.
+- **0/8 cách gộp phiếu** đạt yêu cầu: vài ngưỡng có lãi giai đoạn sau nhưng lỗ giai đoạn trước, nên không ổn định.
+- So funding Binance với Hyperliquid (35 coin, 03–11/2026): cũng không có lợi thế.
+- Vì vậy: **LONG / SHORT chỉ đến từ các tín hiệu đã kiểm chứng riêng** (SHORT coin nóng gãy đà, tin hủy niêm yết spot, long hồi khi cả thị trường sập). **Phần lớn coin sẽ là CHỜ** – đó là kết quả đúng, không phải lỗi. Phiếu 6 chỉ số chỉ để tham khảo.
+- Bybit có thể chặn một số quốc gia; khi đó phần mềm ghi "lỗi" cho Bybit và vẫn dùng 4 sàn còn lại.
+
+**Từ 2.3.2: hiện thêm OI 4h.**
 - Danh sách Đang nóng / Đã nóng ghi cả **OI 4h** và **OI 24h** (ví dụ `OI 4h +4% · 24h +48%`). Thông báo coin nóng và tín hiệu SHORT cũng kèm hai số này.
 
 **Từ 2.3.1: chữ dễ hiểu hơn, ghi rõ điểm vào lệnh.**
@@ -48,9 +62,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_2.3.2.exe`: `3939500e7bc2b11f67de4253682338a878b93c9b10f630cb6d43db31dc763ef7`
-- `CoinNong_Portable_2.3.2.zip`: `a0f1df4a25e047af7c54404d35cdc763d8dc9090f3c6721a4fa710974f083320`
-- `CoinNong_2.3.2.apk`: `a4df0ee680cb893418234f01e60c17d3b0b48d5284fccbbfb397d56c35905893`
+- `CoinNong_Setup_2.4.0.exe`: `cb501a4134a6b30949bc91cbbe9713ab32256ecebe6617ebfac60ba6cc0c7350`
+- `CoinNong_Portable_2.4.0.zip`: `7dab088b43212449ab6b7de7c59b6ee60fffd9b3432c5d9ae996683b55671f77`
+- `CoinNong_2.4.0.apk`: `60fa6638d03d12eee6208b0f3ffcedd457025306838facc8d0594e4e559be0fa`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
