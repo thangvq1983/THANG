@@ -99,6 +99,8 @@ table.sc .ev{display:block;color:var(--mu);font-size:11px;font-weight:400}
 .qd span{font-size:12px;color:var(--mu)}.qd b{font-size:20px}.qd small{font-size:12px;color:var(--mu)}
 .qd.short{border-color:var(--dn)}.qd.short b{color:var(--dn)}.qd.long{border-color:var(--up)}.qd.long b{color:var(--up)}
 .qd.cam b{color:var(--dn)}.qd.cho b{color:var(--y)}
+.lv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:5px;font-size:12px;color:var(--fg)}.lv>span:nth-child(odd){color:var(--mu)}
+.row.lr{border:1px solid var(--p3);margin-bottom:6px}.row.lr.vao{border-color:color-mix(in srgb,var(--y) 55%,transparent)}
 .klb{display:inline-block;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:800;margin-right:4px}
 .klb.short{background:var(--dn);color:#fff}.klb.long{background:var(--up);color:#fff}.klb.cam{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}.klb.cho{background:color-mix(in srgb,var(--y) 18%,transparent);color:var(--y)}.klb.dung{background:var(--p3);color:var(--mu)}
 .plan{border-left:3px solid var(--up)}.plan.s{border-left-color:var(--dn)}
@@ -160,6 +162,7 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
 <div class="view on" id="v-trade"><div class="trade">
  <section class="card">
   <div class="tabs" id="tabs">
+   <button data-t="lenh" class="lenh">🎯 Bảng lệnh<small id="n_lenh">–</small></button>
    <button data-t="sap_nong">Sắp nóng<small id="n_sap_nong">–</small></button>
    <button data-t="dang_nong" class="hot">Đang nóng<small id="n_dang_nong">–</small></button>
    <button data-t="da_nong">Đã nóng<small id="n_da_nong">–</small></button>
@@ -227,7 +230,8 @@ const big=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const U=new URLSearchParams(location.search);
 let D=null,TAB=ls.get('tab')||'dang_nong',SYM=U.get('s')||ls.get('sym')||'',TF=ls.get('tf')||'1h',CT=null,lines=[],SHOW={LONG:false,SHORT:null},S=null,VIEW='trade';
-const DESC={sap_nong:'Coin chưa tăng nhiều nhưng có dấu hiệu SẮP CHẠY MẠNH. Chỉ biết sắp chạy mạnh, KHÔNG biết lên hay xuống → không dùng để vào lệnh.',
+const DESC={lenh:'Mọi coin đang có tín hiệu ĐÃ KIỂM CHỨNG, ghi rõ điểm vào, cắt lỗ, chốt lời và giờ đóng lệnh. “VÀO NGAY” = vào lệnh được bây giờ; “CHỜ” = chưa vào, chờ đúng điều kiện ghi bên dưới. Bấm vào coin để xem cách đặt lệnh từng bước.',
+ sap_nong:'Coin chưa tăng nhiều nhưng có dấu hiệu SẮP CHẠY MẠNH. Chỉ biết sắp chạy mạnh, KHÔNG biết lên hay xuống → không dùng để vào lệnh.',
  dang_nong:'Coin đã tăng từ 30% trở lên trong 24 giờ. Chỉ vào lệnh ở dòng có nhãn đỏ “SHORT NGAY · vào trước giờ …”. Dòng “⏳ chờ” là chưa tới lúc.',
  da_nong:'Coin đã tăng mạnh trong 3 ngày qua và giá đã rời đỉnh. Chỉ vào lệnh ở dòng có nhãn đỏ “SHORT NGAY · vào trước giờ …”.',
  tin:'Tin Binance thêm / bỏ coin (3 ngày qua). Tin “hủy niêm yết spot” là lúc có thể SHORT: vào trong khoảng 30–120 phút sau tin, giữ 8 giờ, cắt lỗ +15%.',
@@ -293,11 +297,30 @@ const SXS=[['mac','Mặc định'],['tang','% 24h tăng dần ↑'],['giam','% 2
 function sxBar(){return TAB==='tin'?'':`<span class="mu">Sắp xếp:</span>${SXS.filter(([k])=>k!=='t7'||TAB==='tat_ca').map(([k,n])=>`<button data-x="${k}" class="${SX===k?'on':''}">${n}</button>`).join('')}`;}
 $('#sx').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;SX=b.dataset.x;ls.set('sx',SX);renderList();};
 $('#tq').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LOC=b.dataset.l;ls.set('loc',LOC);renderList();};
+function lenhRow(r){const v=r.trang_thai==='VAO',S_=r.lenh==='SHORT',p=x=>x==null?'–':fx(x);
+ const vao=v?`<b>~${p(r.vao)}</b> (giá hiện tại)${r.vao_truoc_ms?` · <b class="dn">trước ${hm(r.vao_truoc_ms)}</b>`:''}`
+  :r.loai==='tin'?`từ <b>${hm(r.vao_tu_ms)}</b> đến <b>${hm(r.vao_truoc_ms)}</b> (30–120 phút sau tin)`
+  :`khi nến 1h <b>ĐÓNG CỬA dưới ${p(r.vao)}</b>${r.vao_truoc_ms?` · chờ tối đa đến ${hmd(r.vao_truoc_ms)}`:''}`;
+ const sl=r.sl!=null&&v?`<b class="dn">${p(r.sl)}</b> (${S_?'+':'−'}${(+r.sl_pct).toFixed(1)}%)`:r.loai==='nong'?`trên đỉnh ${p(r.sl)} một chút (phần mềm tính chính xác khi báo VÀO)`:`${S_?'+':'−'}${r.sl_pct}% so với giá vào`;
+ const tp=r.tp1!=null?`<b class="up">${p(r.tp1)}</b> <span class="mu">(hoặc ${p(r.tp2)})</span>`:r.loai==='nong'?'1,5 lần khoảng cắt lỗ (tính khi báo VÀO)':`không đặt – giữ đủ ${r.giu_gio} giờ rồi đóng`;
+ const dong=r.dong_luc_ms?`chưa chạm thì đóng lúc <b>${hmd(r.dong_luc_ms)}</b>`:`sau tối đa ${r.giu_gio} giờ`;
+ return `<div class="row lr ${v?'vao':''} ${r.sym===SYM?'on':''}" data-s="${r.sym}"><span class="s">${esc(r.sym.replace(/USDT$/,''))}<small>/USDT</small> <span class="klb ${S_?'short':'long'}">${S_?'▼ SHORT':'▲ LONG'}</span><span class="klb ${v?'':'cho'}" style="${v?'background:var(--y);color:#000':''}">${v?'VÀO NGAY':'⏳ CHỜ'}</span></span>
+  <span class="r num">${fx(r.gia)}</span><span></span>
+  <span class="m">${esc(r.nguon)} · <i>${esc(r.tin_cay)}</i><div class="lv">
+  <span>① Điểm vào</span><span>${vao}</span><span>② Cắt lỗ</span><span>${sl}</span><span>③ Chốt lời</span><span>${tp}</span><span>④ Đóng lệnh</span><span>${dong}</span>
+  ${v&&r.gia_tri_lenh?`<span>Khối lượng</span><span>~${Math.round(r.gia_tri_lenh).toLocaleString('en-US')} USDT · chạm cắt lỗ mất ${(+r.rui_ro_usdt).toFixed(2)} USDT · đòn bẩy tối đa x${r.don_bay}</span>`:''}</div></span></div>`;}
+function lenhHead(){const B=D.bang_lenh||[],n=B.filter(r=>r.trang_thai==='VAO').length;
+ return `<div class="box" style="margin:0 0 8px"><div class="bh"><b>🎯 Bảng lệnh</b><span class="mu">${n} vào ngay · ${B.length-n} chờ</span></div>
+ <div class="note">Chỉ gồm 3 loại tín hiệu đã kiểm chứng có lãi sau phí: <b>SHORT sau tin hủy niêm yết spot</b>, <b>LONG hồi khi cả thị trường sập</b>, <b>SHORT coin nóng gãy đà tăng</b>. Lãi mỏng và có thể thua nhiều lệnh liên tiếp → vốn nhỏ, <b>đặt cắt lỗ ngay khi mở lệnh</b>, quá giờ vào thì bỏ, không đuổi theo. Khối lượng tính theo vốn ${(D.von||0).toLocaleString('en-US')} USDT trong Cài đặt.</div></div>`;}
 function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
  DHM={};BDM={};for(const r of D.tat_ca||[]){if(r.dh)DHM[r.sym]=r.dh;if(r.bd)BDM[r.sym]=r.bd;}
  for(const t of ['sap_nong','dang_nong','da_nong','tat_ca'])$('#n_'+t).textContent=(D[t]||[]).length;
  const GS=D.giam_sau||[],ngs=GS.filter(r=>r.trong_cua_so).length;$('#n_giam_sau').textContent=ngs?ngs+' cơ hội':GS.length;
  const TR=tinRows(),nsh=TR.filter(e=>e.trang_thai==='CÓ THỂ SHORT'||e.trang_thai==='CHỜ').length;$('#n_tin').textContent=nsh?nsh+' cơ hội':TR.length;
+ const BL=D.bang_lenh||[],nv=BL.filter(r=>r.trang_thai==='VAO').length;$('#n_lenh').textContent=nv?nv+' vào ngay':BL.length;
+ if(TAB==='lenh'){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));$('#desc').textContent=DESC[TAB];$('#tq').innerHTML=lenhHead();$('#sx').innerHTML='';
+  const rl=BL.filter(r=>!q||r.sym.includes(q));
+  $('#list').innerHTML=rl.length?rl.map(lenhRow).join(''):`<div class="empty">${D.chua_co?'⏳ Đang tải dữ liệu lần đầu (khoảng 2–3 phút)…':'Hiện chưa có coin nào có tín hiệu đã kiểm chứng.<br><small>Bình thường: tín hiệu tốt hiếm, thường vài lần mỗi tuần. Phần mềm sẽ báo (chuông 🔔, Telegram, điện thoại) khi có – không cần ngồi canh.</small>'}</div>`;return;}
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));$('#desc').textContent=DESC[TAB];
  let rs=(TAB==='tin'?TR:(D[TAB]||[])).filter(r=>!q||r.sym.includes(q));let ngoai=false;if(q&&!rs.length&&TAB!=='tat_ca'){rs=(D.tat_ca||[]).filter(r=>r.sym.includes(q));ngoai=true;}
  $('#tq').innerHTML=TAB==='tat_ca'?tqBox(D.tong_quan):'';

@@ -1,11 +1,19 @@
-# Coin Nóng 2.7 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 2.8 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
-## Mới trong 2.7 – ⏱️ Báo sớm khi coin BẮT ĐẦU tăng/giảm mạnh
+## Mới trong 2.8 – 🎯 Bảng lệnh: chọn coin có tín hiệu tốt, ghi rõ điểm vào
+
+- Tab mới **🎯 Bảng lệnh** (đầu tiên trong danh sách) gom **mọi coin đang có tín hiệu đã kiểm chứng**, mỗi coin một thẻ:
+  **① Điểm vào** (giá và hạn giờ vào) · **② Cắt lỗ** · **③ Chốt lời** · **④ Giờ đóng lệnh** · khối lượng, số tiền mất nếu chạm cắt lỗ, đòn bẩy tối đa.
+- **VÀO NGAY** = vào lệnh được bây giờ. **⏳ CHỜ** = chưa vào; thẻ ghi rõ điều kiện (ví dụ “khi nến 1h đóng cửa dưới 2,31” hoặc “từ 14:30 đến 16:00”).
+- Chỉ gồm 3 loại tín hiệu có lãi sau phí trong kiểm chứng: SHORT sau tin hủy niêm yết spot, LONG hồi khi cả thị trường sập, SHORT coin nóng gãy đà tăng. Báo sớm, dấu hiệu sắp giảm và phiếu tổng hợp **không** vào bảng vì không có lãi ổn định.
+- Tín hiệu tốt hiếm (thường vài lần mỗi tuần) nên bảng hay trống – đó là bình thường; phần mềm sẽ báo khi có.
+
+## Từ 2.7 – ⏱️ Báo sớm khi coin BẮT ĐẦU tăng/giảm mạnh
 
 - Báo ngay khi **nến 1h vừa đóng** cho thấy coin đã chạy **≥10% trong 4 giờ** (lần đầu trong 24h, coin chưa tăng ≥30%/chưa giảm ≥20% trong 24h, volume 24h ≥ 20 triệu USDT). Trung bình khoảng **6,5 lần/ngày**. Các coin cùng lúc được **gộp vào một thông báo**.
 - Nhãn **🚀 BẮT ĐẦU TĂNG / 🔻 BẮT ĐẦU GIẢM** trong danh sách, bộ lọc "Bắt đầu tăng / Bắt đầu giảm" ở tab Toàn thị trường, thẻ **"⏱️ Báo sớm"** trong trang chi tiết coin (giá lúc báo, đã chạy thêm bao nhiêu từ lúc báo).
@@ -38,7 +46,7 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.7.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.8.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -46,9 +54,9 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.7.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.8.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-### Điện thoại Android (`CoinNong_2.7.0.apk`)
+### Điện thoại Android (`CoinNong_2.8.0.apk`)
 
 Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Toàn thị trường), cùng dữ liệu 5 sàn khác, cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
 

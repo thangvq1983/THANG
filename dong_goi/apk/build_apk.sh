@@ -6,8 +6,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/../.." && pwd)"
-VERSION="${VERSION:-2.7.0}"
-CODE="${VERSION_CODE:-270}"
+VERSION="${VERSION:-2.8.0}"
+CODE="${VERSION_CODE:-280}"
 OUT="${OUT:-$HERE/../dist}"
 ANDROID_JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
 KEYSTORE="${KEYSTORE:-$HOME/.quet6/quet6.jks}"

@@ -34,8 +34,9 @@ from binance_client import BinanceFutures  # noqa: E402
 from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
 from coin_nong import tong_hop as TH  # noqa: E402
+from coin_nong import bang_lenh as BL  # noqa: E402
 
-PHIEN_BAN = "2.7.0"
+PHIEN_BAN = "2.8.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -392,6 +393,7 @@ def du_lieu_san():
     for lst in ("sap_nong", "dang_nong", "da_nong", "giam_sau"):  # nhãn kết luận gọn cho từng dòng (bản sao, không sửa dữ liệu gốc)
         d[lst] = [dict(r, kl=KL.nhan_ngan(dict(r, danh_sach=lst), tin.get(r["sym"]))) for r in d.get(lst) or []]
     d["tat_ca"] = quyet_dinh_tat_ca(d, tin)
+    d["bang_lenh"] = BL.tao(d, tin, CFG.c["von_usdt"], CFG.c["rui_ro_pct"])
     d.update(busy=S["busy"], message=(tt.msg if tt and S["busy"] else S["msg"]), loi=S["loi"], tin=S["tin_out"],
              canh_bao=S["canh_bao"][-20:], phien_ban=PHIEN_BAN, von=CFG.c["von_usdt"], rui_ro_pct=CFG.c["rui_ro_pct"])
     return d

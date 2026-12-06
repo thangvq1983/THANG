@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.7.0";
+    public static final String PHIEN_BAN = "2.8.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -426,6 +426,7 @@ public final class Core {
             d.put(lst, L);
         }
         d.put("tat_ca", quyetDinhTatCa(d, tin));
+        d.put("bang_lenh", BangLenh.tao(d, tin, CFG.von(), CFG.rr()));
         List<Object> cb;
         synchronized (canhBao) { cb = new ArrayList<>(canhBao.subList(Math.max(0, canhBao.size() - 20), canhBao.size())); }
         d.put("busy", busy);
