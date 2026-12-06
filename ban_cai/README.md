@@ -1,13 +1,24 @@
-# Coin Nóng 2.4.1 – toàn thị trường, 5 sàn khác, quyết định cuối cho mọi coin (Windows + Android)
+# Coin Nóng 2.5.0 – dấu hiệu sắp giảm, toàn thị trường, quyết định cuối cho mọi coin (Windows + Android)
 
-- **CoinNong_Setup_2.4.1.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.4.1.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_2.4.1.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_2.4.1.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.4.1.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_2.5.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.5.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.5.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_2.5.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.5.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 2.4.1: nút sắp xếp và lọc nhanh.**
+**Mới trong 2.5.0: 📡 dấu hiệu SẮP GIẢM (4 giờ tới) – có kiểm chứng và thông báo.**
+- Đã thử **40 chỉ số/điều kiện** trên 761 coin (2024-01 → 2026-11, 267.510 lần quan sát): giá, đà, EMA, RSI, mua/bán chủ động, volume, đỉnh/đáy, biến động, funding. Chỉ **3 dấu hiệu** báo trước giá **giảm** trong 4 giờ, ổn định ở cả giai đoạn thị trường tăng và giảm:
+  1. **Tăng mạnh nhất 24h** (top 10% thị trường);
+  2. **Volume đột biến** (volume 24h so với trung bình 7 ngày, top 10%);
+  3. **Funding âm nhất** (10% thấp nhất – đám đông short nặng).
+- **Có 2/3**: khoảng 57–59% số lần giá thấp hơn sau 4h (mọi coin: 53%) → nhãn **⚠️ sắp giảm 2/3**. **Đủ 3/3**: 61–67%, trung bình −0,5% đến −1% sau 4h → nhãn **⚠️ SẮP GIẢM 3/3** và **gửi thông báo** (Windows, Telegram, điện thoại; mỗi coin tối đa 1 lần / 72 giờ; tắt ở Cài đặt → Thông báo).
+- Xem ở: nút lọc **⚠️ Dấu hiệu sắp giảm** (tab Toàn thị trường), nhãn trong mọi danh sách, thẻ **📡 Dấu hiệu sắp giảm** trên trang mỗi coin, bảng đầy đủ ở trang **Kiểm chứng**.
+- **Trung thực:** đây là **cảnh báo**, không phải lệnh short. Mức giảm nhỏ; khi funding âm thì người short phải trả funding. Short 4h theo dấu hiệu, sau phí + funding thật, **chưa có lãi chắc chắn**. Dùng để: đừng long đuổi, đang long thì cân nhắc chốt lời. Ba dấu hiệu được chọn sau khi xem kết quả 40 điều kiện, nên số liệu có thể bị thổi phồng.
+- **Sắp tăng:** không chỉ số nào báo trước giá tăng ổn định, nên phần mềm **không báo "sắp tăng"** (trừ long hồi khi cả thị trường sập, có từ 2.2).
+- Sửa lỗi bản Android 2.4.x thiếu phần kiểm chứng toàn thị trường trên trang Kiểm chứng.
+
+**Từ 2.4.1: nút sắp xếp và lọc nhanh.**
 - Thanh **Sắp xếp** ở các danh sách (trừ Tin sàn): **Mặc định**, **% 24h tăng dần ↑** (coin giảm mạnh nhất lên đầu), **% 24h giảm dần ↓** (coin tăng mạnh nhất lên đầu), và ở tab Toàn thị trường thêm **7 ngày giảm dần ↓**. Lựa chọn được nhớ cho lần mở sau.
 - Tab **Toàn thị trường** thêm nút lọc **🔥 Tăng cực nóng** (tăng ≥ +30% trong 24h, tự xếp coin tăng mạnh nhất lên đầu) và **📉 Giảm cực sâu** (giảm ≤ −20% trong 24h, tự xếp coin giảm mạnh nhất lên đầu). Mỗi nút lọc ghi số coin đang khớp.
 - Đây chỉ là công cụ xem nhanh: coin tăng cực nóng hay giảm cực sâu **không** tự thành tín hiệu LONG/SHORT. Quyết định cuối vẫn theo các tín hiệu đã kiểm chứng.
@@ -67,9 +78,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_2.4.1.exe`: `2ec9c79626a098c58982e07bcb5c827454c3b0717eb0d3ea38b965975e1561e7`
-- `CoinNong_Portable_2.4.1.zip`: `20056d1be813d3bdd58c6b0f6e984006fcd5a9eb171dfee4cb2e03e381b574b3`
-- `CoinNong_2.4.1.apk`: `8e0ff7a068a017c50017e0165fc48d4137430757d7ef887c1f73e6002ed99740`
+- `CoinNong_Setup_2.5.0.exe`: `abbcb7ea484d7a11caa68c507f57c8b16014d9678578284e6efc643e6392c053`
+- `CoinNong_Portable_2.5.0.zip`: `d4cda8e93b780bad4c0b19709e77dc2eb22b4e2afa9e353b0617a0c17b538559`
+- `CoinNong_2.5.0.apk`: `6f98c2ad3c8d7561fed8fae897b4c4edfd7bb999ac518748a1372c16c88b17a1`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
