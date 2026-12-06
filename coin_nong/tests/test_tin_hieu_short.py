@@ -26,6 +26,8 @@ class TestTinHieuShort(unittest.TestCase):
         k, _ = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35)])    # đóng 1.35 < 1.38 → gãy
         r = T.danh_gia(k, i0, 0.0001, 2.5)
         self.assertEqual((r["trang_thai"], r["tre_gio"]), ("VAO", 0))
+        self.assertEqual(r["t_gay"], 33 * H)                                     # nến gãy (32) đóng lúc 33h
+        self.assertEqual((r["vao_truoc_ms"], r["dong_truoc_ms"]), (35 * H, 105 * H))
         self.assertGreater(r["sl"], 1.6)
         kh = T.ke_hoach(r, 1.35, 1000, 0.5)
         self.assertAlmostEqual(kh["tp1"], 1.35 - 1.5 * (r["sl"] - 1.35))

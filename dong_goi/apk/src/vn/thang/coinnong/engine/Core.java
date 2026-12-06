@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.3.0";
+    public static final String PHIEN_BAN = "2.3.1";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -129,11 +129,12 @@ public final class Core {
             if (th == null || !"VAO".equals(s(th, "trang_thai")) || !"short".equals(KetLuan.nhanNgan(with(r, "danh_sach", lst), null).get("muc"))) continue;
             Map<String, Object> kh = TinHieuShort.keHoach(th, d(r, "gia"), CFG.von(), Math.min(CFG.rr(), 0.5));
             if (kh == null) continue;
-            List<Object> dong = list("Vào ~" + Fmt.g6(d0(kh, "vao")) + " · cắt lỗ " + Fmt.g6(d0(kh, "sl")) + " (+" + Fmt.fix(d0(kh, "sl_pct"), 1) + "%) · chốt "
-                            + Fmt.g6(d0(kh, "tp1")) + " (1,5R) / " + Fmt.g6(d0(kh, "tp2")) + " (2R) · giữ ≤72h",
-                    "Rủi ro " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2) + " USDT (" + Fmt.g6(d0(kh, "rui_ro_pct")) + "% vốn) → giá trị lệnh ~" + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT",
-                    "Lợi thế YẾU (thử nghiệm): ~+0,1R/lệnh khi kiểm chứng, thắng ~60%. Chỉ vào trong 1 giờ.");
-            items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT " + base(s(r, "sym")) + " – gãy cấu trúc sau tăng nóng", dong, s(r, "sym")});
+            List<Object> dong = list("Vào lệnh: SHORT ở giá ~" + Fmt.g6(d0(kh, "vao")) + " · Cắt lỗ: " + Fmt.g6(d0(kh, "sl")) + " · Chốt lời: "
+                            + Fmt.g6(d0(kh, "tp1")) + " (hoặc " + Fmt.g6(d0(kh, "tp2")) + ")",
+                    "Đóng lệnh lúc " + new SimpleDateFormat("HH:mm dd/MM", Locale.US).format(new Date((long) d0(kh, "dong_truoc_ms"))) + " nếu chưa chạm · Khối lượng ~"
+                            + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT (chạm cắt lỗ mất " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2) + " USDT)",
+                    "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo.");
+            items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT NGAY " + base(s(r, "sym")) + " – vào trước " + hm(d0(kh, "vao_truoc_ms")), dong, s(r, "sym")});
         }
         return guiThongBao(items, now, "short");
     }
@@ -150,14 +151,14 @@ public final class Core {
             if (moi.isEmpty()) return moi;
             Collections.sort(moi, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(a, "giam_luc_phat_hien"), d0(b, "giam_luc_phat_hien")); } });
             Map<String, Object> top = moi.get(0);
-            String tieu = Fmt.f("📉 Thị trường sập (BTC %+.1f%%/24h) – %d coin giảm sâu, có thể LONG HỒI (thử nghiệm)", d0(top, "btc24_luc_do") * 100, moi.size());
+            String tieu = Fmt.f("📉 Thị trường sập (BTC %+.1f%%/24h) – LONG HỒI NGAY %d coin (thử nghiệm)", d0(top, "btc24_luc_do") * 100, moi.size());
             StringBuilder b = new StringBuilder();
             for (int i = 0; i < Math.min(8, moi.size()); i++) {
                 if (i > 0) b.append(", ");
                 b.append(base(s(moi.get(i), "sym"))).append(' ').append(Fmt.f("%.0f%%", d0(moi.get(i), "giam_luc_phat_hien") * 100));
             }
             if (moi.size() > 8) b.append(" … +").append(moi.size() - 8);
-            List<Object> dong = list(b.toString(), "Lợi thế yếu: rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ 72h; chỉ vào trong 2 giờ đầu");
+            List<Object> dong = list(b.toString(), "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh sau 72 giờ · rủi ro ≤0,5% vốn (lợi thế yếu)");
             themCanhBao("giam", tieu, dong, s(top, "sym"), now);
             try { gui(tieu, dong, s(top, "sym"), CFG.tb()); } catch (Exception ignored) {}
             List<String> ks = new ArrayList<>();
@@ -185,12 +186,12 @@ public final class Core {
             if (!"HUY_SPOT".equals(s(r, "loai")) || !("CHỜ".equals(tt) || "CÓ THỂ SHORT".equals(tt))) continue;
             Map<String, Object> p = mm(r, "ke_hoach");
             String b = base(s(r, "sym"));
-            String tieu = "CHỜ".equals(tt) ? "📰 Tin hủy niêm yết " + b + " – chờ " + hm(d0(r, "vao_tu_ms")) + " rồi mới xét SHORT"
-                    : "🔻 SHORT " + b + " – trong cửa sổ sau tin hủy niêm yết (đến " + hm(d0(r, "vao_den_ms")) + ")";
+            String tieu = "CHỜ".equals(tt) ? "📰 Tin hủy niêm yết " + b + " – CHƯA VÀO, chờ tới " + hm(d0(r, "vao_tu_ms")) + " mới short"
+                    : "🔻 SHORT NGAY " + b + " – tin hủy niêm yết, vào trước " + hm(d0(r, "vao_den_ms"));
             List<Object> dong = list(s(r, "tieu_de"), s(r, "huong_dan"));
             if (p != null && !p.isEmpty())
-                dong.add("Giá ~" + Fmt.g6(d0(p, "vao")) + " · cắt lỗ " + Fmt.g6(d0(p, "sl")) + " (+" + TinTuc.num(p.get("sl_pct")) + "%) · giữ "
-                        + TinTuc.num(p.get("giu_gio")) + " giờ · " + Fmt.f("giá trị lệnh ~%.0f USDT", d0(p, "gia_tri_lenh")));
+                dong.add("Vào lệnh: SHORT ở giá ~" + Fmt.g6(d0(p, "vao")) + " · Cắt lỗ: " + Fmt.g6(d0(p, "sl")) + " (+" + TinTuc.num(p.get("sl_pct")) + "%) · đóng lệnh sau "
+                        + TinTuc.num(p.get("giu_gio")) + " giờ · " + Fmt.f("khối lượng ~%.0f USDT", d0(p, "gia_tri_lenh")));
             dong.add("Mẫu kiểm chứng nhỏ (24 tin) – rủi ro nhỏ, luôn đặt cắt lỗ");
             items.add(new Object[]{"tin|" + s(r, "sym") + "|" + (long) d0(r, "t") + "|" + tt, tieu, dong, s(r, "sym")});
         }

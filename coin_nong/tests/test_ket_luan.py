@@ -22,7 +22,7 @@ class TestKetLuan(unittest.TestCase):
         for info in (nong(funding=0.0006), nong(vol24=5e6)):
             k = KL.ket_luan(info)
             self.assertEqual(k["muc"], "cam")
-            self.assertIn("KHÔNG SHORT", k["nhan"])
+            self.assertIn("KHÔNG VÀO LỆNH", k["nhan"])
             self.assertGreaterEqual(k["diem"]["CAM"], 1)
 
     def test_tin_huy_niem_yet(self):
@@ -36,11 +36,20 @@ class TestKetLuan(unittest.TestCase):
         k = KL.ket_luan(None, None, [{"loai": "HUY_FUTURES", "trang_thai": "CHỈ ĐỂ BIẾT", "t": 1, "phut": 30}])
         self.assertEqual(k["muc"], "cam")
 
-    def test_ema_dieu_kien_short(self):
-        tren = KL.ket_luan(nong(), None, None, ema20=1.0, gia=1.2)
-        duoi = KL.ket_luan(nong(), None, None, ema20=1.0, gia=0.9)
-        self.assertIn("chờ giá đóng nến 1h dưới EMA20", tren["neu_bat_buoc"])
-        self.assertIn("đã dưới EMA20", duoi["neu_bat_buoc"])
+    def test_khong_tin_hieu_thi_chua_co_diem_vao(self):
+        for gia in (1.2, 0.9):                      # trên hay dưới EMA20 đều chưa vào khi chưa có tín hiệu short
+            k = KL.ket_luan(nong(), None, None, ema20=1.0, gia=gia)
+            self.assertEqual(k["muc"], "dung")
+            self.assertIn("Chỉ short khi phần mềm báo tín hiệu SHORT", k["neu_bat_buoc"])
+
+    def test_diem_vao_ro_rang(self):
+        info = nong(tin_hieu_short={"trang_thai": "VAO", "sl": 1.1, "ly_do": []})
+        k = KL.ket_luan(info, None, None, gia=1.0)
+        self.assertIn("Điểm vào: SHORT ngay ở giá hiện tại (~1)", k["neu_bat_buoc"])
+        self.assertIn("Cắt lỗ: 1.1", k["neu_bat_buoc"])
+        self.assertIn("Chốt lời: 0.85 (hoặc 0.8)", k["neu_bat_buoc"])
+        k = KL.ket_luan(nong(tin_hieu_short={"trang_thai": "CHO", "muc_gay": 1.38, "ly_do": []}))
+        self.assertIn("ĐÓNG CỬA dưới 1.38", k["neu_bat_buoc"])
 
     def test_bang_oi(self):
         lmb = {"chi_so": {"oi24": 0.8, "glob": 2.5, "taker1": 1.3, "oi4": None},

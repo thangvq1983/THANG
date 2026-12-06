@@ -2,6 +2,7 @@
 import json, os, random, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 from coin_nong import tin_hieu_short as T
+from coin_nong import ket_luan as KL
 D = sys.argv[1]
 os.makedirs(D, exist_ok=True)
 rnd = random.Random(7)
@@ -19,10 +20,13 @@ for n in range(400):
     if r0.get("t_gay") and rnd.random() < 0.7:                      # cắt ngay sau nến gãy để có ca VÀO
         k = k[:r0["t_gay"] // 3_600_000 + rnd.randint(0, 1)]
     gia = k[-1]["c"] * rnd.choice([1, 1.05, 0.9, 3])
-    c = {"k": k, "i0": 30, "f": f, "g": g, "gia": gia}
+    tin = rnd.choice([None, None, [{"loai": "HUY_SPOT", "trang_thai": "CÓ THỂ SHORT", "t": 5, "huong_dan": "h"}],
+                      [{"loai": "HUY_SPOT", "trang_thai": "CHỜ", "t": 5, "huong_dan": "h"}]])
+    c = {"k": k, "i0": 30, "f": f, "g": g, "gia": gia, "tin": tin}
     cases.append(c)
     r = T.danh_gia(k, 30, f, g)
-    py.append({"th": r, "kh": T.ke_hoach(r, gia, 1000, 0.5)})
+    info = {"danh_sach": "da_nong", "funding": 0.0001, "vol24": 8e7, "tin_hieu_short": r}
+    py.append({"th": r, "kh": T.ke_hoach(r, gia, 1000, 0.5), "kl": KL.ket_luan(info, None, tin, None, gia)})
 json.dump(cases, open(os.path.join(D, "cases.json"), "w"))
 json.dump(py, open(os.path.join(D, "py.json"), "w"), ensure_ascii=False)
 print("python:", {s: sum(x["th"]["trang_thai"] == s for x in py) for s in ("NE", "CHO", "VAO", "QUA", "HET")})

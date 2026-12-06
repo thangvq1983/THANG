@@ -32,7 +32,7 @@ from binance_client import BinanceFutures  # noqa: E402
 from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
 
-PHIEN_BAN = "2.3.0"
+PHIEN_BAN = "2.3.1"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -134,10 +134,12 @@ def bao_tin_hieu_short(out, now):
             if not kh:
                 continue
             base = r["sym"].replace("USDT", "")
-            dong = [f"Vào ~{kh['vao']:.6g} · cắt lỗ {kh['sl']:.6g} (+{kh['sl_pct']:.1f}%) · chốt {kh['tp1']:.6g} (1,5R) / {kh['tp2']:.6g} (2R) · giữ ≤72h",
-                    f"Rủi ro {kh['rui_ro_usdt']:.2f} USDT ({kh['rui_ro_pct']:g}% vốn) → giá trị lệnh ~{kh['gia_tri_lenh']:,.0f} USDT",
-                    "Lợi thế YẾU (thử nghiệm): ~+0,1R/lệnh khi kiểm chứng, thắng ~60%. Chỉ vào trong 1 giờ."]
-            items.append((f"short|{r['sym']}|{th.get('t_gay')}", f"🔻 SHORT {base} – gãy cấu trúc sau tăng nóng", dong, r["sym"]))
+            gio = lambda ms, f="%H:%M": time.strftime(f, time.localtime(ms / 1000)) if ms else "–"
+            dong = [f"Vào lệnh: SHORT ở giá ~{kh['vao']:.6g} · Cắt lỗ: {kh['sl']:.6g} · Chốt lời: {kh['tp1']:.6g} (hoặc {kh['tp2']:.6g})",
+                    f"Đóng lệnh lúc {gio(kh.get('dong_truoc_ms'), '%H:%M %d/%m')} nếu chưa chạm · Khối lượng ~{kh['gia_tri_lenh']:,.0f} USDT "
+                    f"(chạm cắt lỗ mất {kh['rui_ro_usdt']:.2f} USDT)",
+                    "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo."]
+            items.append((f"short|{r['sym']}|{th.get('t_gay')}", f"🔻 SHORT NGAY {base} – vào trước {gio(kh.get('vao_truoc_ms'))}", dong, r["sym"]))
     return gui_thong_bao(items, now, "short")
 
 
@@ -156,10 +158,10 @@ def bao_giam_sau(out, now):
             return []
         moi.sort(key=lambda r: r["giam_luc_phat_hien"])
         top = moi[0]
-        tieu = (f"📉 Thị trường sập (BTC {top['btc24_luc_do'] * 100:+.1f}%/24h) – {len(moi)} coin giảm sâu, có thể LONG HỒI (thử nghiệm)")
+        tieu = (f"📉 Thị trường sập (BTC {top['btc24_luc_do'] * 100:+.1f}%/24h) – LONG HỒI NGAY {len(moi)} coin (thử nghiệm)")
         dong = [", ".join(f"{r['sym'].replace('USDT', '')} {r['giam_luc_phat_hien'] * 100:.0f}%" for r in moi[:8])
                 + (f" … +{len(moi) - 8}" if len(moi) > 8 else ""),
-                "Lợi thế yếu: rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ 72h; chỉ vào trong 2 giờ đầu"]
+                "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh sau 72 giờ · rủi ro ≤0,5% vốn (lợi thế yếu)"]
         them_canh_bao("giam", tieu, dong, top["sym"], now)
         try:
             TB.gui(tieu, dong, f"http://127.0.0.1:{c['port']}/?s={top['sym']}", c["thong_bao"], CFG.env())
@@ -180,13 +182,13 @@ def bao_tin(ev, now):
         p = r.get("ke_hoach") or {}
         base = r["sym"].replace("USDT", "")
         if r["trang_thai"] == "CHỜ":
-            tieu = f"📰 Tin hủy niêm yết {base} – chờ {datetime.fromtimestamp(r['vao_tu_ms'] / 1000):%H:%M} rồi mới xét SHORT"
+            tieu = f"📰 Tin hủy niêm yết {base} – CHƯA VÀO, chờ tới {datetime.fromtimestamp(r['vao_tu_ms'] / 1000):%H:%M} mới short"
         else:
-            tieu = f"🔻 SHORT {base} – trong cửa sổ sau tin hủy niêm yết (đến {datetime.fromtimestamp(r['vao_den_ms'] / 1000):%H:%M})"
+            tieu = f"🔻 SHORT NGAY {base} – tin hủy niêm yết, vào trước {datetime.fromtimestamp(r['vao_den_ms'] / 1000):%H:%M}"
         dong = [r["tieu_de"], r["huong_dan"]]
         if p:
-            dong.append(f"Giá ~{p['vao']:.6g} · cắt lỗ {p['sl']:.6g} (+{p['sl_pct']}%) · giữ {p['giu_gio']} giờ · "
-                        f"giá trị lệnh ~{p['gia_tri_lenh']:.0f} USDT")
+            dong.append(f"Vào lệnh: SHORT ở giá ~{p['vao']:.6g} · Cắt lỗ: {p['sl']:.6g} (+{p['sl_pct']}%) · đóng lệnh sau {p['giu_gio']} giờ · "
+                        f"khối lượng ~{p['gia_tri_lenh']:.0f} USDT")
         dong.append("Mẫu kiểm chứng nhỏ (24 tin) – rủi ro nhỏ, luôn đặt cắt lỗ")
         items.append((f"tin|{r['sym']}|{r['t']}|{r['trang_thai']}", tieu, dong, r["sym"]))
     return gui_thong_bao(items, now, "tin")

@@ -114,6 +114,7 @@ public final class KetLuan {
     public static Map<String, Object> ketLuan(Map<String, Object> info, Map<String, Object> lmb, List<Object> tin, Double ema20, Double gia) {
         if (info == null) info = new HashMap<>();
         String ds = s(info, "danh_sach");
+        boolean coGia = gia != null && gia != 0;
         boolean nong = "dang_nong".equals(ds) || "da_nong".equals(ds);
         List<Object> bang = nong ? bangChiSo(info, lmb, ema20, gia) : new ArrayList<>();
         Map<String, Object> dm = diem(bang, false);
@@ -125,15 +126,17 @@ public final class KetLuan {
             Map<String, Object> e = m(o);
             String loai = s(e, "loai"), tt = s(e, "trang_thai"), hd = s(e, "huong_dan") == null ? "" : s(e, "huong_dan");
             if ("HUY_SPOT".equals(loai) && "CÓ THỂ SHORT".equals(tt))
-                return kq(base, "SHORT", "short", "SHORT – theo tin hủy niêm yết spot", "Có kiểm chứng: +6,2%/lệnh ngoài mẫu (sau phí), mẫu nhỏ 24 tin",
-                        list(hd, "Đây là kịch bản duy nhất dương ở cả hai giai đoạn kiểm chứng."),
-                        "Rủi ro nhỏ (≤1% vốn), luôn đặt cắt lỗ +15%, đóng lệnh sau 8 giờ.", e);
+                return kq(base, "SHORT", "short", "SHORT NGAY – tin hủy niêm yết spot", "Đã kiểm chứng: +6,2% mỗi lệnh (sau phí) · mẫu còn nhỏ: 24 tin",
+                        list(hd, "Cách vào này có lãi ở cả hai giai đoạn kiểm chứng."),
+                        "Điểm vào: SHORT ngay ở giá hiện tại" + (coGia ? " (~" + Fmt.g6(gia) + ")" : "")
+                                + ". Cắt lỗ: cao hơn giá vào 15%" + (coGia ? " (" + Fmt.g6(gia * 1.15) + ")" : "")
+                                + ". Sau 8 giờ thì đóng lệnh, dù lãi hay lỗ. Rủi ro tối đa 1% vốn.", e);
             if ("HUY_SPOT".equals(loai) && "CHỜ".equals(tt))
-                return kq(base, "ĐỨNG NGOÀI", "cho", "CHỜ SHORT – tin hủy niêm yết", "Có kiểm chứng (mẫu nhỏ)", list(hd),
-                        "Không vào sớm: những phút đầu giá hay hồi kỹ thuật.", e);
+                return kq(base, "ĐỨNG NGOÀI", "cho", "CHỜ SHORT – tin hủy niêm yết, chưa vào", "Đã kiểm chứng (mẫu nhỏ)", list(hd),
+                        "Chưa vào lệnh. Điểm vào: từ 30 đến 120 phút sau tin – phần mềm sẽ báo. Những phút đầu giá hay hồi lên.", e);
             if ("HUY_FUTURES".equals(loai) && d0(e, "phut") < 7 * 1440)
-                return kq(base, "ĐỨNG NGOÀI", "cam", "ĐỨNG NGOÀI – hợp đồng sắp bị đóng", "Theo thông báo của Binance", list(hd),
-                        "Đóng vị thế đang có, không mở lệnh mới.", e);
+                return kq(base, "ĐỨNG NGOÀI", "cam", "KHÔNG VÀO LỆNH – hợp đồng sắp bị đóng", "Theo thông báo của Binance", list(hd),
+                        "Đóng vị thế đang có. Không mở lệnh mới.", e);
         }
 
         if ("giam_sau".equals(ds)) {
@@ -143,33 +146,35 @@ public final class KetLuan {
             base = map("bang", bang, "diem", diem(bang, true));
             String so = Fmt.f("%,d lần tương tự: %.0f%% giá cao hơn sau 72h, %.0f%% hồi ≥20%%, nhưng %.0f%% giảm thêm ≥20%%.",
                     (long) d0(ls, "n"), d0(ls, "cao_hon_72h") * 100, d0(ls, "hoi20_72h") * 100, d0(ls, "giam_them20_72h") * 100);
-            String ks = "Short tiếp sau khi giảm sâu: lỗ ở cả hai giai đoạn kiểm chứng (−0,31R / −0,16R mỗi lệnh).";
+            String ks = "Không short tiếp: lỗ ở cả hai giai đoạn kiểm chứng (−0,31R / −0,16R mỗi lệnh).";
             if (b(info, "trong_cua_so"))
-                return kq(base, "LONG", "long", "LONG HỒI – thử nghiệm (cả thị trường sập)", "Lợi thế YẾU: dương ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
-                        list(so, "Long ngay, giữ 72h: +6,3% (trong mẫu) / +11,4% (ngoài mẫu) mỗi lệnh; tính theo ngày chỉ +2,1%, khoảng 55% số ngày sập có lãi.",
-                                "Vào trễ quá 2 giờ thì lợi thế gần như mất.", ks),
-                        "Rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ tối đa 72 giờ rồi đóng. Nên chia nhỏ cho nhiều coin cùng lúc thay vì dồn một coin.", null);
+                return kq(base, "LONG", "long", "LONG HỒI NGAY – thử nghiệm (cả thị trường sập)", "Lợi thế YẾU: có lãi ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
+                        list(so, "Long ngay, giữ 72 giờ: +6,3% (giai đoạn dò) / +11,4% (giai đoạn kiểm tra lại) mỗi lệnh. Tính theo ngày chỉ +2,1%, khoảng 55% số ngày sập có lãi.",
+                                "Vào trễ quá 2 giờ thì gần như hết lợi thế.", ks),
+                        "Điểm vào: LONG ngay ở giá hiện tại" + (coGia ? " (~" + Fmt.g6(gia) + ")" : "")
+                                + ". Cắt lỗ: thấp hơn giá vào 20%" + (coGia ? " (" + Fmt.g6(gia * 0.8) + ")" : "")
+                                + ". Không chốt lời sớm: đóng lệnh sau 72 giờ. Rủi ro tối đa 0,5% vốn; nên chia nhỏ cho nhiều coin thay vì dồn một coin.", null);
             if ("thi_truong_sap".equals(s(info, "nhom_giam")))
-                return kq(base, "ĐỨNG NGOÀI", "dung", "ĐỨNG NGOÀI – đã quá 2 giờ sau cú sập", "Vào trễ: lợi thế kiểm chứng gần như mất", list(so, ks),
-                        "Không đuổi theo. Chờ lần sập kế tiếp – phần mềm sẽ báo.", null);
-            return kq(base, "ĐỨNG NGOÀI", "cam", "ĐỨNG NGOÀI – KHÔNG LONG, KHÔNG SHORT", "Coin giảm riêng lẻ: không có lợi thế hồi",
+                return kq(base, "ĐỨNG NGOÀI", "dung", "ĐỨNG NGOÀI – đã quá 2 giờ sau cú sập", "Vào trễ thì gần như hết lợi thế", list(so, ks),
+                        "Không còn điểm vào. Không đuổi theo – chờ lần sập sau, phần mềm sẽ báo.", null);
+            return kq(base, "ĐỨNG NGOÀI", "cam", "KHÔNG VÀO LỆNH – coin giảm riêng lẻ", "Coin giảm riêng lẻ: không có lợi thế hồi",
                     list(so, "Coin giảm riêng (BTC không sập) thường có lý do riêng: tin xấu, xả hàng, hủy niêm yết…", ks),
-                    "Không bắt đáy coin giảm riêng lẻ.", null);
+                    "Không bắt đáy, không short tiếp.", null);
         }
 
         if (nong) {
             Map<String, Object> ls = mm(info, "lich_su");
             Double g72 = d(ls, "giam_72h"), sq = d(ls, "tang_them_20");
             List<Object> lyDo = new ArrayList<>();
-            if (g72 != null) lyDo.add(Fmt.f("Nhóm lịch sử giống nhất: %.0f%% số lần giá thấp hơn sau 72h", g72 * 100)
-                    + (sq != null ? Fmt.f(", nhưng %.0f%% số lần còn tăng thêm ≥20%% trước đó.", sq * 100) : "."));
+            if (g72 != null) lyDo.add(Fmt.f("Các lần tương tự: %.0f%% giá thấp hơn sau 72h", g72 * 100)
+                    + (sq != null ? Fmt.f(", nhưng %.0f%% còn tăng thêm ≥20%% trước đó.", sq * 100) : "."));
             if (d0(dm, "CAM") > 0) {
                 List<Object> cam = new ArrayList<>();
                 for (Object o : bang) if ("CAM".equals(s(m(o), "nghieng"))) cam.add(s(m(o), "chi_so") + ": " + s(m(o), "bang_chung"));
                 cam.addAll(lyDo);
-                cam.add("Long coin nóng: âm ở mọi cách vào đã kiểm chứng.");
-                return kq(base, "ĐỨNG NGOÀI", "cam", "ĐỨNG NGOÀI – KHÔNG SHORT, KHÔNG LONG", "Luật né đã kiểm chứng ở cả 2 giai đoạn", cam,
-                        "Không có chiều nào đáng vào. Bỏ qua coin này.", null);
+                cam.add("Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng.");
+                return kq(base, "ĐỨNG NGOÀI", "cam", "KHÔNG VÀO LỆNH – dễ bị ép giá", "Luật né đã kiểm chứng ở cả 2 giai đoạn", cam,
+                        "Không short, không long coin này. Bỏ qua.", null);
             }
             Map<String, Object> th = mm(info, "tin_hieu_short");
             if (th == null) th = new HashMap<>();
@@ -181,38 +186,42 @@ public final class KetLuan {
                 List<Object> ly = new ArrayList<>(thLy);
                 if (tk != null && ll(tk, "canh_bao") != null) ly.addAll(ll(tk, "canh_bao"));
                 ly.addAll(lyDo);
-                Map<String, Object> r = kq(base, "SHORT", "short", "SHORT – tín hiệu gãy cấu trúc (thử nghiệm)", soTh, ly,
-                        "Vào short ngay (chậm nhất 1 giờ sau tín hiệu). Cắt lỗ " + Fmt.g6(d0(th, "sl")) + " (đỉnh + 0,5 ATR), "
-                                + "chốt lời 1,5R (hoặc 2R), đóng lệnh sau tối đa 72 giờ. Rủi ro ≤0,5% vốn mỗi lệnh.", null);
-                r.put("tin_hieu", th);
-                return r;
+                double sl = d0(th, "sl"), r = coGia ? sl - gia : 0;
+                String vao = coGia && r > 0
+                        ? "Điểm vào: SHORT ngay ở giá hiện tại (~" + Fmt.g6(gia) + "), chậm nhất 1 giờ sau tín hiệu. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: "
+                          + Fmt.g6(gia - 1.5 * r) + " (hoặc " + Fmt.g6(gia - 2 * r) + "). "
+                        : "Điểm vào: SHORT ngay, chậm nhất 1 giờ sau tín hiệu. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: 1,5 lần khoảng cắt lỗ. ";
+                Map<String, Object> rr = kq(base, "SHORT", "short", "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)", soTh, ly,
+                        vao + "Quá 72 giờ chưa chạm thì đóng lệnh. Rủi ro tối đa 0,5% vốn.", null);
+                rr.put("tin_hieu", th);
+                return rr;
             }
             if ("CHO".equals(tt)) {
                 List<Object> ly = new ArrayList<>(thLy);
                 ly.addAll(lyDo);
-                Map<String, Object> r = kq(base, "ĐỨNG NGOÀI", "cho", s(th, "nhan") != null ? s(th, "nhan") : "CHỜ SHORT", soTh, ly,
-                        "Chưa vào. Phần mềm sẽ báo khi nến 1h đóng dưới mức gãy (cần bấm 🔄 nếu đang ở chế độ thủ công).", null);
-                r.put("tin_hieu", th);
-                return r;
+                Map<String, Object> rr = kq(base, "ĐỨNG NGOÀI", "cho", "CHỜ SHORT – chưa vào lệnh", soTh, ly,
+                        "Điểm vào: khi một nến 1h ĐÓNG CỬA dưới " + Fmt.g6(d0(th, "muc_gay")) + ". "
+                                + "Phần mềm sẽ báo ngay lúc đó (nếu dùng chế độ thủ công trên điện thoại thì bấm 🔄 để kiểm tra). "
+                                + "Chưa đóng dưới mức này thì chưa vào.", null);
+                rr.put("tin_hieu", th);
+                return rr;
             }
             if ("NE".equals(tt) || "QUA".equals(tt) || "HET".equals(tt)) {
                 List<String> parts = new ArrayList<>();
                 for (Object o : thLy) parts.add(String.valueOf(o));
-                lyDo.add("Tín hiệu short: " + s(th, "nhan") + " – " + Json.join("; ", parts));
+                lyDo.add(s(th, "nhan") + ": " + Json.join("; ", parts));
             }
-            boolean duoi = ema20 != null && ema20 != 0 && gia != null && gia != 0 && gia < ema20;
-            lyDo.add("Long coin nóng: âm ở mọi cách vào đã kiểm chứng (long hồi EMA20: −0,10R/lệnh ngoài mẫu).");
-            lyDo.add("Short coin nóng: trung bình sau phí ≈ 0 đến âm – chưa có lợi thế; gộp 20 chỉ số cũng không cải thiện ngoài mẫu.");
-            return kq(base, "ĐỨNG NGOÀI", "dung", "ĐỨNG NGOÀI – nghiêng SHORT", "Hướng giảm có thật nhưng lãi sau phí ≈ 0", lyDo,
-                    duoi ? "Nếu vẫn muốn vào: CHỈ SHORT (giá đã dưới EMA20 1h – đà đã gãy), cắt lỗ trên đỉnh 24h + 2 ATR, rủi ro ≤0,5% vốn. Kỳ vọng lịch sử ≈ 0R/lệnh."
-                            : "Nếu vẫn muốn vào: CHỈ SHORT và chờ giá đóng nến 1h dưới EMA20 (hiện còn trên – short lúc này hay bị ép), cắt lỗ trên đỉnh 24h + 2 ATR, rủi ro ≤0,5% vốn.", null);
+            lyDo.add("Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng.");
+            lyDo.add("Short khi chưa có tín hiệu: lịch sử chỉ hòa vốn hoặc lỗ sau phí.");
+            return kq(base, "ĐỨNG NGOÀI", "dung", "ĐỨNG NGOÀI – chưa có điểm vào", "Giá hay giảm sau khi nóng, nhưng short lúc này chỉ hòa vốn sau phí", lyDo,
+                    "Chưa vào lệnh. Không long. Chỉ short khi phần mềm báo tín hiệu SHORT.", null);
         }
 
         if ("sap_nong".equals(ds))
-            return kq(base, "ĐỨNG NGOÀI", "cho", "ĐỨNG NGOÀI – chờ coin nóng thật", "Mô hình đoán được ĐỘ MẠNH biến động, không đoán được chiều",
-                    list("Long trước trong nhóm 'sắp nóng': −0,04 đến −0,13R/lệnh ở cả hai giai đoạn."),
-                    "Đưa vào danh sách theo dõi; khi coin tăng ≥30%/24h phần mềm sẽ báo.", null);
-        return kq(base, "ĐỨNG NGOÀI", "dung", "ĐỨNG NGOÀI – không phải coin nóng", "", list("Phần mềm chỉ đánh giá coin sắp / đang / đã tăng nóng."), "", null);
+            return kq(base, "ĐỨNG NGOÀI", "cho", "THEO DÕI – chưa có điểm vào", "Phần mềm đoán được giá sắp biến động mạnh, không đoán được lên hay xuống",
+                    list("Long trước khi coin nóng: lỗ −0,04 đến −0,13R mỗi lệnh ở cả hai giai đoạn."),
+                    "Chưa vào lệnh. Khi coin tăng ≥30%/24h phần mềm sẽ báo.", null);
+        return kq(base, "ĐỨNG NGOÀI", "dung", "ĐỨNG NGOÀI – không phải coin nóng", "", list("Phần mềm chỉ đánh giá coin sắp / đang / đã tăng nóng và coin giảm sâu."), "", null);
     }
 
     public static Map<String, Object> nhanNgan(Map<String, Object> info, List<Object> tin) {

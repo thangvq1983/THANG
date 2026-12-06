@@ -7,7 +7,7 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.3.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.3.1.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -15,9 +15,9 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.3.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.3.1.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-### Điện thoại Android (`CoinNong_2.3.0.apk`)
+### Điện thoại Android (`CoinNong_2.3.1.apk`)
 
 Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Tất cả), cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
 
@@ -51,14 +51,16 @@ Phần mềm mở trong cửa sổ riêng (dùng Edge hoặc Chrome có sẵn tr
 
 | Kết luận | Khi nào | Vì sao |
 |---|---|---|
-| **SHORT** | Coin có tin **hủy niêm yết spot** và đang trong cửa sổ 30–120 phút sau tin | Kịch bản duy nhất dương ở cả hai giai đoạn kiểm chứng: +6,2%/lệnh ngoài mẫu, sau phí. Mẫu còn nhỏ: 24 tin. |
-| **CHỜ SHORT** | Có tin hủy niêm yết nhưng chưa đủ 30 phút | Những phút đầu sau tin, giá hay hồi kỹ thuật. |
-| **SHORT – tín hiệu gãy cấu trúc (thử nghiệm)** | Coin nóng đủ 3 điều kiện **tại lúc nóng** (funding < 0,05%, volume 24h ≥ 20 triệu, tỷ lệ tài khoản long/short ≥ 2) và vừa có nến 1h đóng dưới đáy nến đỉnh | Lợi thế **yếu**: +0,10R/lệnh trong mẫu (140 lệnh, chưa chắc chắn thống kê) và +0,11R/lệnh ngoài mẫu (208 lệnh), thắng ~56–62%. Xem mục bên dưới. |
-| **CHỜ SHORT – chờ gãy cấu trúc** | Coin nóng đủ 3 điều kiện nhưng chưa gãy | Phần mềm ghi mức giá cần đóng dưới và báo khi gãy. |
-| **ĐỨNG NGOÀI – KHÔNG SHORT, KHÔNG LONG** | Coin nóng có funding ≥ 0,05% hoặc volume 24h < 20 triệu USDT | Đây là các luật né đã đứng vững ở cả hai giai đoạn. |
-| **ĐỨNG NGOÀI – nghiêng SHORT** | Mọi coin nóng còn lại | Giá thấp hơn sau 72h khoảng 61–70% số lần, nhưng 37–44% số lần giá còn tăng thêm ≥20% trước đó. Vì vậy short trung bình chỉ hòa hoặc lỗ sau phí. |
-| **ĐỨNG NGOÀI – chờ** | Coin sắp nóng | Mô hình đoán được biến động sẽ mạnh, nhưng không đoán được chiều. |
+| **SHORT NGAY – tin hủy niêm yết spot** | Coin có tin **hủy niêm yết spot** và đang trong cửa sổ 30–120 phút sau tin | Kịch bản duy nhất dương ở cả hai giai đoạn kiểm chứng: +6,2%/lệnh ngoài mẫu, sau phí. Mẫu còn nhỏ: 24 tin. |
+| **CHỜ SHORT – tin hủy niêm yết, chưa vào** | Có tin hủy niêm yết nhưng chưa đủ 30 phút | Những phút đầu sau tin, giá hay hồi kỹ thuật. |
+| **SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)** | Coin nóng đủ 3 điều kiện **tại lúc nóng** (funding < 0,05%, volume 24h ≥ 20 triệu, tỷ lệ tài khoản long/short ≥ 2) và vừa có nến 1h đóng dưới đáy nến đỉnh | Lợi thế **yếu**: +0,10R/lệnh trong mẫu (140 lệnh, chưa chắc chắn thống kê) và +0,11R/lệnh ngoài mẫu (208 lệnh), thắng ~56–62%. Xem mục bên dưới. |
+| **CHỜ SHORT – chưa vào lệnh** | Coin nóng đủ 3 điều kiện nhưng đà tăng chưa gãy | Phần mềm ghi rõ điểm vào: khi một nến 1h đóng cửa dưới mức giá X. Phần mềm báo khi điều đó xảy ra. |
+| **KHÔNG VÀO LỆNH – dễ bị ép giá** | Coin nóng có funding ≥ 0,05% hoặc volume 24h < 20 triệu USDT | Đây là các luật né đã đứng vững ở cả hai giai đoạn. |
+| **ĐỨNG NGOÀI – chưa có điểm vào** | Mọi coin nóng còn lại | Giá thấp hơn sau 72h khoảng 61–70% số lần, nhưng 37–44% số lần giá còn tăng thêm ≥20% trước đó. Vì vậy short trung bình chỉ hòa hoặc lỗ sau phí. |
+| **THEO DÕI – chưa có điểm vào** | Coin sắp nóng | Mô hình đoán được biến động sẽ mạnh, nhưng không đoán được chiều. |
 
+- Khi có điểm vào, thẻ Kết luận có dòng **👉 Làm gì bây giờ** và khung **Cách vào lệnh** theo từng bước: ① mở lệnh ở giá nào, trước mấy giờ; ② đặt cắt lỗ ở đâu; ③ đặt chốt lời ở đâu; ④ mấy giờ thì đóng lệnh nếu chưa chạm; kèm khối lượng lệnh.
+- Trong danh sách, dòng có **🔻 vào trước HH:MM** là đang có điểm vào SHORT; dòng có **⏳ vào khi nến 1h đóng < X** là đang chờ.
 - **Phần mềm không bao giờ kết luận LONG một coin nóng.** Lý do: mọi cách long đã kiểm chứng đều âm ngoài mẫu. Ví dụ, long khi giá hồi về EMA20 được −0,10R/lệnh.
 - Trong thẻ có **bảng chấm từng chỉ số**. Mỗi chỉ số cho biết nó nghiêng về SHORT hay LONG, kèm bằng chứng lịch sử:
   - mức tăng, funding, volume, tuổi coin;

@@ -58,15 +58,15 @@ def danh_gia(k, i0, funding0, glob0):
     dk = {"funding": funding0, "vol24": vol0, "glob": glob0, "t_nong": k[i0]["t"]}
     ne = []
     if funding0 is None:
-        ne.append("Thiếu funding lúc nóng")
+        ne.append("Binance không có funding lúc coin bắt đầu nóng")
     elif funding0 >= FUNDING_MAX:
-        ne.append(f"Funding lúc nóng {funding0 * 100:.3f}% ≥ 0,05%")
+        ne.append(f"Funding lúc bắt đầu nóng {funding0 * 100:.3f}% (cần dưới 0,05%)")
     if vol0 < VOL_MIN:
-        ne.append(f"Volume 24h lúc nóng {vol0 / 1e6:,.0f} triệu < 20 triệu USDT")
+        ne.append(f"Volume 24h lúc bắt đầu nóng {vol0 / 1e6:,.0f} triệu USDT (cần từ 20 triệu)")
     if glob0 is None:
-        ne.append("Binance không có tỷ lệ long/short tài khoản lúc nóng")
+        ne.append("Binance không có tỷ lệ long/short lúc coin bắt đầu nóng")
     elif glob0 < GLOB_MIN:
-        ne.append(f"Tỷ lệ tài khoản long/short lúc nóng {glob0:.2f} < 2 (đám đông chưa nghiêng long)")
+        ne.append(f"Tỷ lệ long/short lúc bắt đầu nóng {glob0:.2f} (cần từ 2 – đám đông phải nghiêng long)")
     # tìm gãy cấu trúc trong cửa sổ 72 giờ (giống hệt mô phỏng kiểm chứng)
     end = min(n, i0 + CUA_SO)
     pk = i0
@@ -79,25 +79,27 @@ def danh_gia(k, i0, funding0, glob0):
             break
     base = dict(dieu_kien=dk, dinh=k[pk]["h"], muc_gay=k[pk]["l"], gio_tu_nong=n - 1 - i0)
     if ne:
-        return dict(base, trang_thai="NE", nhan="Không có tín hiệu short", ly_do=ne)
+        return dict(base, trang_thai="NE", nhan="Chưa đủ điều kiện short", ly_do=ne)
     if j0 is None:
         if n - 1 < i0 + CUA_SO - 1:
             return dict(base, trang_thai="CHO", nhan=f"CHỜ SHORT – chờ nến 1h đóng dưới {k[pk]['l']:.6g}",
-                        ly_do=["Đủ 3 điều kiện lúc nóng (funding thấp, đủ thanh khoản, đám đông nghiêng long).",
-                               f"Chưa gãy cấu trúc: chờ nến 1h ĐÓNG dưới đáy nến đỉnh {k[pk]['l']:.6g} "
-                               f"(còn {i0 + CUA_SO - 1 - (n - 1)} giờ)."])
-        return dict(base, trang_thai="HET", nhan="Hết cửa sổ 72 giờ – không có tín hiệu", ly_do=["Không gãy cấu trúc trong 72 giờ sau lúc nóng."])
+                        ly_do=["Đã đủ 3 điều kiện lúc coin bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long.",
+                               f"Chưa gãy đà tăng: cần một nến 1h ĐÓNG CỬA dưới {k[pk]['l']:.6g} (đáy của nến đỉnh). "
+                               f"Còn {i0 + CUA_SO - 1 - (n - 1)} giờ để chờ."])
+        return dict(base, trang_thai="HET", nhan="Hết thời gian chờ short (72 giờ)",
+                    ly_do=["Giá không gãy đà tăng trong 72 giờ sau khi nóng – bỏ qua."])
     tre = n - 1 - j0
     base.update(t_gay=k[j0]["t"] + H, tre_gio=tre)
     if tre > TRE_MAX:
         return dict(base, trang_thai="QUA", nhan="Đã qua điểm vào short",
-                    ly_do=[f"Gãy cấu trúc cách đây {tre} giờ – vào trễ hơn {TRE_MAX + 1} giờ chưa được kiểm chứng, không đuổi."])
+                    ly_do=[f"Tín hiệu xuất hiện {tre} giờ trước. Chỉ vào trong 1 giờ đầu – không đuổi theo."])
     at = _atr(k[:j0 + 1])[-1]
     sl = k[pk]["h"] + 0.5 * at
-    return dict(base, trang_thai="VAO", nhan="SHORT – gãy cấu trúc sau tăng nóng (thử nghiệm)", sl=sl, atr=at,
-                ly_do=["Lúc nóng: funding < 0,05%, volume ≥ 20 triệu, tỷ lệ tài khoản long/short ≥ 2.",
-                       f"Nến 1h đã đóng dưới đáy nến đỉnh ({k[pk]['l']:.6g}) – đà tăng đã gãy."
-                       + (" Tín hiệu từ 1 giờ trước, vẫn trong thời gian vào." if tre else "")])
+    return dict(base, trang_thai="VAO", nhan="SHORT NGAY – coin đã gãy đà tăng", sl=sl, atr=at,
+                vao_truoc_ms=k[j0]["t"] + (TRE_MAX + 2) * H, dong_truoc_ms=k[j0]["t"] + H + 72 * H,
+                ly_do=["Lúc bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long (tỷ lệ long/short từ 2).",
+                       f"Nến 1h vừa đóng cửa dưới {k[pk]['l']:.6g} (đáy của nến đỉnh) – đà tăng đã gãy."
+                       + (" Tín hiệu từ 1 giờ trước – vẫn kịp vào, nhưng đây là giờ cuối." if tre else "")])
 
 
 def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
@@ -110,5 +112,6 @@ def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
         return None
     pct = risk / gia
     return {"vao": gia, "sl": sl, "sl_pct": pct * 100, "tp1": gia - TP_CHINH * risk, "tp2": gia - TP_PHU * risk,
-            "giu_toi_da_gio": 72, "rui_ro_pct": rui_ro_pct, "rui_ro_usdt": von * rui_ro_pct / 100,
+            "giu_toi_da_gio": 72, "vao_truoc_ms": tin_hieu.get("vao_truoc_ms"), "dong_truoc_ms": tin_hieu.get("dong_truoc_ms"),
+            "rui_ro_pct": rui_ro_pct, "rui_ro_usdt": von * rui_ro_pct / 100,
             "gia_tri_lenh": von * rui_ro_pct / 100 / (pct + 0.003), "don_bay_toi_da": max(1, min(20, int(0.5 / (pct + 0.003))))}

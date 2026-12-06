@@ -35,6 +35,11 @@ def _kiem_chung_short():
     return _TH
 
 
+def _g(x):
+    """Giá gọn 6 chữ số có nghĩa."""
+    return f"{x:.6g}"
+
+
 def _pct(x, d=0):
     return "–" if x is None else f"{x * 100:+.{d}f}%"
 
@@ -151,18 +156,21 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
     # 1) Tin sàn – kịch bản duy nhất có lợi thế đã kiểm chứng
     for e in sorted(tin or [], key=lambda x: -x.get("t", 0)):
         if e.get("loai") == "HUY_SPOT" and e.get("trang_thai") == "CÓ THỂ SHORT":
-            return dict(base, huong="SHORT", muc="short", nhan="SHORT – theo tin hủy niêm yết spot",
-                        do_tin_cay="Có kiểm chứng: +6,2%/lệnh ngoài mẫu (sau phí), mẫu nhỏ 24 tin",
-                        ly_do=[e.get("huong_dan") or "", "Đây là kịch bản duy nhất dương ở cả hai giai đoạn kiểm chứng."],
-                        neu_bat_buoc="Rủi ro nhỏ (≤1% vốn), luôn đặt cắt lỗ +15%, đóng lệnh sau 8 giờ.", tin=e)
+            return dict(base, huong="SHORT", muc="short", nhan="SHORT NGAY – tin hủy niêm yết spot",
+                        do_tin_cay="Đã kiểm chứng: +6,2% mỗi lệnh (sau phí) · mẫu còn nhỏ: 24 tin",
+                        ly_do=[e.get("huong_dan") or "", "Cách vào này có lãi ở cả hai giai đoạn kiểm chứng."],
+                        neu_bat_buoc="Điểm vào: SHORT ngay ở giá hiện tại" + (f" (~{_g(gia)})" if gia else "")
+                                     + ". Cắt lỗ: cao hơn giá vào 15%" + (f" ({_g(gia * 1.15)})" if gia else "")
+                                     + ". Sau 8 giờ thì đóng lệnh, dù lãi hay lỗ. Rủi ro tối đa 1% vốn.", tin=e)
         if e.get("loai") == "HUY_SPOT" and e.get("trang_thai") == "CHỜ":
-            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="CHỜ SHORT – tin hủy niêm yết",
-                        do_tin_cay="Có kiểm chứng (mẫu nhỏ)", ly_do=[e.get("huong_dan") or ""],
-                        neu_bat_buoc="Không vào sớm: những phút đầu giá hay hồi kỹ thuật.", tin=e)
+            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="CHỜ SHORT – tin hủy niêm yết, chưa vào",
+                        do_tin_cay="Đã kiểm chứng (mẫu nhỏ)", ly_do=[e.get("huong_dan") or ""],
+                        neu_bat_buoc="Chưa vào lệnh. Điểm vào: từ 30 đến 120 phút sau tin – phần mềm sẽ báo. "
+                                     "Những phút đầu giá hay hồi lên.", tin=e)
         if e.get("loai") == "HUY_FUTURES" and e.get("phut", 0) < 7 * 1440:
-            return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="ĐỨNG NGOÀI – hợp đồng sắp bị đóng",
+            return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="KHÔNG VÀO LỆNH – hợp đồng sắp bị đóng",
                         do_tin_cay="Theo thông báo của Binance", ly_do=[e.get("huong_dan") or ""],
-                        neu_bat_buoc="Đóng vị thế đang có, không mở lệnh mới.", tin=e)
+                        neu_bat_buoc="Đóng vị thế đang có. Không mở lệnh mới.", tin=e)
 
     # 2) Coin giảm sâu
     if ds == "giam_sau":
@@ -172,69 +180,77 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
                                        "LONG": sum(r["nghieng"] == "LONG" for r in bang), "CAM": 0}}
         so = (f"{ls.get('n', 0):,} lần tương tự: {ls.get('cao_hon_72h', 0) * 100:.0f}% giá cao hơn sau 72h, "
               f"{ls.get('hoi20_72h', 0) * 100:.0f}% hồi ≥20%, nhưng {ls.get('giam_them20_72h', 0) * 100:.0f}% giảm thêm ≥20%.")
-        khong_short = "Short tiếp sau khi giảm sâu: lỗ ở cả hai giai đoạn kiểm chứng (−0,31R / −0,16R mỗi lệnh)."
+        khong_short = "Không short tiếp: lỗ ở cả hai giai đoạn kiểm chứng (−0,31R / −0,16R mỗi lệnh)."
         if info.get("trong_cua_so"):
-            return dict(base, huong="LONG", muc="long", nhan="LONG HỒI – thử nghiệm (cả thị trường sập)",
-                        do_tin_cay="Lợi thế YẾU: dương ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
-                        ly_do=[so, "Long ngay, giữ 72h: +6,3% (trong mẫu) / +11,4% (ngoài mẫu) mỗi lệnh; tính theo ngày chỉ +2,1%, "
-                                   "khoảng 55% số ngày sập có lãi.", "Vào trễ quá 2 giờ thì lợi thế gần như mất.", khong_short],
-                        neu_bat_buoc="Rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ tối đa 72 giờ rồi đóng. Nên chia nhỏ cho nhiều coin cùng lúc thay vì dồn một coin.")
+            return dict(base, huong="LONG", muc="long", nhan="LONG HỒI NGAY – thử nghiệm (cả thị trường sập)",
+                        do_tin_cay="Lợi thế YẾU: có lãi ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
+                        ly_do=[so, "Long ngay, giữ 72 giờ: +6,3% (giai đoạn dò) / +11,4% (giai đoạn kiểm tra lại) mỗi lệnh. "
+                                   "Tính theo ngày chỉ +2,1%, khoảng 55% số ngày sập có lãi.", "Vào trễ quá 2 giờ thì gần như hết lợi thế.",
+                               khong_short],
+                        neu_bat_buoc="Điểm vào: LONG ngay ở giá hiện tại" + (f" (~{_g(gia)})" if gia else "")
+                                     + ". Cắt lỗ: thấp hơn giá vào 20%" + (f" ({_g(gia * 0.8)})" if gia else "")
+                                     + ". Không chốt lời sớm: đóng lệnh sau 72 giờ. Rủi ro tối đa 0,5% vốn; "
+                                       "nên chia nhỏ cho nhiều coin thay vì dồn một coin.")
         if info.get("nhom_giam") == "thi_truong_sap":
             return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="ĐỨNG NGOÀI – đã quá 2 giờ sau cú sập",
-                        do_tin_cay="Vào trễ: lợi thế kiểm chứng gần như mất", ly_do=[so, khong_short],
-                        neu_bat_buoc="Không đuổi theo. Chờ lần sập kế tiếp – phần mềm sẽ báo.")
-        return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="ĐỨNG NGOÀI – KHÔNG LONG, KHÔNG SHORT",
+                        do_tin_cay="Vào trễ thì gần như hết lợi thế", ly_do=[so, khong_short],
+                        neu_bat_buoc="Không còn điểm vào. Không đuổi theo – chờ lần sập sau, phần mềm sẽ báo.")
+        return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="KHÔNG VÀO LỆNH – coin giảm riêng lẻ",
                     do_tin_cay="Coin giảm riêng lẻ: không có lợi thế hồi",
                     ly_do=[so, "Coin giảm riêng (BTC không sập) thường có lý do riêng: tin xấu, xả hàng, hủy niêm yết…", khong_short],
-                    neu_bat_buoc="Không bắt đáy coin giảm riêng lẻ.")
+                    neu_bat_buoc="Không bắt đáy, không short tiếp.")
 
     # 3) Coin đang / đã nóng
     if ds in ("dang_nong", "da_nong"):
         ls = info.get("lich_su") or {}
         g72, sq = ls.get("giam_72h"), ls.get("tang_them_20")
-        so = (f"Nhóm lịch sử giống nhất: {g72 * 100:.0f}% số lần giá thấp hơn sau 72h"
-              + (f", nhưng {sq * 100:.0f}% số lần còn tăng thêm ≥20% trước đó." if sq is not None else ".")) if g72 is not None else None
+        so = (f"Các lần tương tự: {g72 * 100:.0f}% giá thấp hơn sau 72h"
+              + (f", nhưng {sq * 100:.0f}% còn tăng thêm ≥20% trước đó." if sq is not None else ".")) if g72 is not None else None
         ly_do = [x for x in (so,) if x]
         if diem["CAM"]:
             cam = [r["chi_so"] + ": " + r["bang_chung"] for r in bang if r["nghieng"] == "CAM"]
-            return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="ĐỨNG NGOÀI – KHÔNG SHORT, KHÔNG LONG",
+            return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="KHÔNG VÀO LỆNH – dễ bị ép giá",
                         do_tin_cay="Luật né đã kiểm chứng ở cả 2 giai đoạn",
-                        ly_do=cam + ly_do + ["Long coin nóng: âm ở mọi cách vào đã kiểm chứng."],
-                        neu_bat_buoc="Không có chiều nào đáng vào. Bỏ qua coin này.")
+                        ly_do=cam + ly_do + ["Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng."],
+                        neu_bat_buoc="Không short, không long coin này. Bỏ qua.")
         th = info.get("tin_hieu_short") or {}
         tk = _kiem_chung_short()
         so_th = tk.get("tom_tat") or "Lợi thế YẾU, chưa chắc chắn"
         if th.get("trang_thai") == "VAO":
-            return dict(base, huong="SHORT", muc="short", nhan="SHORT – tín hiệu gãy cấu trúc (thử nghiệm)",
+            sl = th.get("sl") or 0
+            r = sl - gia if gia else 0
+            if gia and r > 0:
+                vao = (f"Điểm vào: SHORT ngay ở giá hiện tại (~{_g(gia)}), chậm nhất 1 giờ sau tín hiệu. Cắt lỗ: {_g(sl)}. "
+                       f"Chốt lời: {_g(gia - 1.5 * r)} (hoặc {_g(gia - 2 * r)}). ")
+            else:
+                vao = f"Điểm vào: SHORT ngay, chậm nhất 1 giờ sau tín hiệu. Cắt lỗ: {_g(sl)}. Chốt lời: 1,5 lần khoảng cắt lỗ. "
+            return dict(base, huong="SHORT", muc="short", nhan="SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)",
                         do_tin_cay=so_th, tin_hieu=th,
                         ly_do=th.get("ly_do", []) + (tk.get("canh_bao") or []) + ly_do,
-                        neu_bat_buoc=f"Vào short ngay (chậm nhất 1 giờ sau tín hiệu). Cắt lỗ {th.get('sl', 0):.6g} (đỉnh + 0,5 ATR), "
-                                     "chốt lời 1,5R (hoặc 2R), đóng lệnh sau tối đa 72 giờ. Rủi ro ≤0,5% vốn mỗi lệnh.")
+                        neu_bat_buoc=vao + "Quá 72 giờ chưa chạm thì đóng lệnh. Rủi ro tối đa 0,5% vốn.")
         if th.get("trang_thai") == "CHO":
-            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan=th.get("nhan") or "CHỜ SHORT",
+            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="CHỜ SHORT – chưa vào lệnh",
                         do_tin_cay=so_th, tin_hieu=th, ly_do=th.get("ly_do", []) + ly_do,
-                        neu_bat_buoc="Chưa vào. Phần mềm sẽ báo khi nến 1h đóng dưới mức gãy (cần bấm 🔄 nếu đang ở chế độ thủ công).")
+                        neu_bat_buoc=f"Điểm vào: khi một nến 1h ĐÓNG CỬA dưới {_g(th.get('muc_gay') or 0)}. "
+                                     "Phần mềm sẽ báo ngay lúc đó (nếu dùng chế độ thủ công trên điện thoại thì bấm 🔄 để kiểm tra). "
+                                     "Chưa đóng dưới mức này thì chưa vào.")
         if th.get("trang_thai") in ("NE", "QUA", "HET"):
-            ly_do = ly_do + [f"Tín hiệu short: {th.get('nhan')} – " + "; ".join(th.get("ly_do") or [])]
-        duoi = bool(ema20 and gia and gia < ema20)
-        ly_do += ["Long coin nóng: âm ở mọi cách vào đã kiểm chứng (long hồi EMA20: −0,10R/lệnh ngoài mẫu).",
-                  "Short coin nóng: trung bình sau phí ≈ 0 đến âm – chưa có lợi thế; gộp 20 chỉ số cũng không cải thiện ngoài mẫu."]
-        return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="ĐỨNG NGOÀI – nghiêng SHORT",
-                    do_tin_cay="Hướng giảm có thật nhưng lãi sau phí ≈ 0",
+            ly_do = ly_do + [f"{th.get('nhan')}: " + "; ".join(th.get("ly_do") or [])]
+        ly_do += ["Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng.",
+                  "Short khi chưa có tín hiệu: lịch sử chỉ hòa vốn hoặc lỗ sau phí."]
+        return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="ĐỨNG NGOÀI – chưa có điểm vào",
+                    do_tin_cay="Giá hay giảm sau khi nóng, nhưng short lúc này chỉ hòa vốn sau phí",
                     ly_do=ly_do,
-                    neu_bat_buoc=("Nếu vẫn muốn vào: CHỈ SHORT (giá đã dưới EMA20 1h – đà đã gãy), cắt lỗ trên đỉnh 24h + 2 ATR, "
-                                  "rủi ro ≤0,5% vốn. Kỳ vọng lịch sử ≈ 0R/lệnh." if duoi else
-                                  "Nếu vẫn muốn vào: CHỈ SHORT và chờ giá đóng nến 1h dưới EMA20 (hiện còn trên – short lúc này "
-                                  "hay bị ép), cắt lỗ trên đỉnh 24h + 2 ATR, rủi ro ≤0,5% vốn."))
+                    neu_bat_buoc="Chưa vào lệnh. Không long. Chỉ short khi phần mềm báo tín hiệu SHORT.")
 
     # 4) Sắp nóng / còn lại
     if ds == "sap_nong":
-        return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="ĐỨNG NGOÀI – chờ coin nóng thật",
-                    do_tin_cay="Mô hình đoán được ĐỘ MẠNH biến động, không đoán được chiều",
-                    ly_do=["Long trước trong nhóm 'sắp nóng': −0,04 đến −0,13R/lệnh ở cả hai giai đoạn."],
-                    neu_bat_buoc="Đưa vào danh sách theo dõi; khi coin tăng ≥30%/24h phần mềm sẽ báo.")
+        return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="THEO DÕI – chưa có điểm vào",
+                    do_tin_cay="Phần mềm đoán được giá sắp biến động mạnh, không đoán được lên hay xuống",
+                    ly_do=["Long trước khi coin nóng: lỗ −0,04 đến −0,13R mỗi lệnh ở cả hai giai đoạn."],
+                    neu_bat_buoc="Chưa vào lệnh. Khi coin tăng ≥30%/24h phần mềm sẽ báo.")
     return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="ĐỨNG NGOÀI – không phải coin nóng",
-                do_tin_cay="", ly_do=["Phần mềm chỉ đánh giá coin sắp / đang / đã tăng nóng."], neu_bat_buoc="")
+                do_tin_cay="", ly_do=["Phần mềm chỉ đánh giá coin sắp / đang / đã tăng nóng và coin giảm sâu."], neu_bat_buoc="")
 
 
 def nhan_ngan(info, tin=None):

@@ -39,11 +39,11 @@ public final class TinHieuShort {
         for (int i = Math.max(0, i0 - 23); i <= i0; i++) vol0 += k.get(i).qv;
         Map<String, Object> dk = map("funding", funding0, "vol24", vol0, "glob", glob0, "t_nong", k.get(i0).t);
         List<Object> ne = new ArrayList<>();
-        if (funding0 == null) ne.add("Thiếu funding lúc nóng");
-        else if (funding0 >= FUNDING_MAX) ne.add("Funding lúc nóng " + Fmt.fix(funding0 * 100, 3) + "% ≥ 0,05%");
-        if (vol0 < VOL_MIN) ne.add(Fmt.f("Volume 24h lúc nóng %,.0f triệu < 20 triệu USDT", vol0 / 1e6));
-        if (glob0 == null) ne.add("Binance không có tỷ lệ long/short tài khoản lúc nóng");
-        else if (glob0 < GLOB_MIN) ne.add("Tỷ lệ tài khoản long/short lúc nóng " + Fmt.fix(glob0, 2) + " < 2 (đám đông chưa nghiêng long)");
+        if (funding0 == null) ne.add("Binance không có funding lúc coin bắt đầu nóng");
+        else if (funding0 >= FUNDING_MAX) ne.add("Funding lúc bắt đầu nóng " + Fmt.fix(funding0 * 100, 3) + "% (cần dưới 0,05%)");
+        if (vol0 < VOL_MIN) ne.add(Fmt.f("Volume 24h lúc bắt đầu nóng %,.0f triệu USDT (cần từ 20 triệu)", vol0 / 1e6));
+        if (glob0 == null) ne.add("Binance không có tỷ lệ long/short lúc coin bắt đầu nóng");
+        else if (glob0 < GLOB_MIN) ne.add("Tỷ lệ long/short lúc bắt đầu nóng " + Fmt.fix(glob0, 2) + " (cần từ 2 – đám đông phải nghiêng long)");
         int end = Math.min(n, i0 + CUA_SO), pk = i0;
         Integer j0 = null;
         for (int j = i0 + 1; j < end; j++) {
@@ -52,26 +52,28 @@ public final class TinHieuShort {
         }
         double dinh = k.get(pk).h, mucGay = k.get(pk).l;
         Map<String, Object> base = map("dieu_kien", dk, "dinh", dinh, "muc_gay", mucGay, "gio_tu_nong", n - 1 - i0);
-        if (!ne.isEmpty()) return with(base, "trang_thai", "NE", "nhan", "Không có tín hiệu short", "ly_do", ne);
+        if (!ne.isEmpty()) return with(base, "trang_thai", "NE", "nhan", "Chưa đủ điều kiện short", "ly_do", ne);
         if (j0 == null) {
             if (n - 1 < i0 + CUA_SO - 1)
                 return with(base, "trang_thai", "CHO", "nhan", "CHỜ SHORT – chờ nến 1h đóng dưới " + Fmt.g6(mucGay),
-                        "ly_do", list("Đủ 3 điều kiện lúc nóng (funding thấp, đủ thanh khoản, đám đông nghiêng long).",
-                                "Chưa gãy cấu trúc: chờ nến 1h ĐÓNG dưới đáy nến đỉnh " + Fmt.g6(mucGay)
-                                        + " (còn " + (i0 + CUA_SO - 1 - (n - 1)) + " giờ)."));
-            return with(base, "trang_thai", "HET", "nhan", "Hết cửa sổ 72 giờ – không có tín hiệu", "ly_do", list("Không gãy cấu trúc trong 72 giờ sau lúc nóng."));
+                        "ly_do", list("Đã đủ 3 điều kiện lúc coin bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long.",
+                                "Chưa gãy đà tăng: cần một nến 1h ĐÓNG CỬA dưới " + Fmt.g6(mucGay) + " (đáy của nến đỉnh). Còn "
+                                        + (i0 + CUA_SO - 1 - (n - 1)) + " giờ để chờ."));
+            return with(base, "trang_thai", "HET", "nhan", "Hết thời gian chờ short (72 giờ)",
+                    "ly_do", list("Giá không gãy đà tăng trong 72 giờ sau khi nóng – bỏ qua."));
         }
         int tre = n - 1 - j0;
         base.put("t_gay", k.get(j0).t + H);
         base.put("tre_gio", tre);
         if (tre > TRE_MAX)
             return with(base, "trang_thai", "QUA", "nhan", "Đã qua điểm vào short",
-                    "ly_do", list("Gãy cấu trúc cách đây " + tre + " giờ – vào trễ hơn " + (TRE_MAX + 1) + " giờ chưa được kiểm chứng, không đuổi."));
+                    "ly_do", list("Tín hiệu xuất hiện " + tre + " giờ trước. Chỉ vào trong 1 giờ đầu – không đuổi theo."));
         double at = atr(k.subList(0, j0 + 1), 14), sl = dinh + 0.5 * at;
-        return with(base, "trang_thai", "VAO", "nhan", "SHORT – gãy cấu trúc sau tăng nóng (thử nghiệm)", "sl", sl, "atr", at,
-                "ly_do", list("Lúc nóng: funding < 0,05%, volume ≥ 20 triệu, tỷ lệ tài khoản long/short ≥ 2.",
-                        "Nến 1h đã đóng dưới đáy nến đỉnh (" + Fmt.g6(mucGay) + ") – đà tăng đã gãy."
-                                + (tre > 0 ? " Tín hiệu từ 1 giờ trước, vẫn trong thời gian vào." : "")));
+        return with(base, "trang_thai", "VAO", "nhan", "SHORT NGAY – coin đã gãy đà tăng", "sl", sl, "atr", at,
+                "vao_truoc_ms", k.get(j0).t + (TRE_MAX + 2) * H, "dong_truoc_ms", k.get(j0).t + H + 72 * H,
+                "ly_do", list("Lúc bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long (tỷ lệ long/short từ 2).",
+                        "Nến 1h vừa đóng cửa dưới " + Fmt.g6(mucGay) + " (đáy của nến đỉnh) – đà tăng đã gãy."
+                                + (tre > 0 ? " Tín hiệu từ 1 giờ trước – vẫn kịp vào, nhưng đây là giờ cuối." : "")));
     }
 
     public static Map<String, Object> keHoach(Map<String, Object> th, Double gia, double von, double ruiRoPct) {
@@ -80,7 +82,7 @@ public final class TinHieuShort {
         if (risk <= 0) return null;
         double pct = risk / gia;
         return map("vao", gia, "sl", sl, "sl_pct", pct * 100, "tp1", gia - TP_CHINH * risk, "tp2", gia - TP_PHU * risk,
-                "giu_toi_da_gio", 72, "rui_ro_pct", ruiRoPct, "rui_ro_usdt", von * ruiRoPct / 100,
+                "giu_toi_da_gio", 72, "vao_truoc_ms", th.get("vao_truoc_ms"), "dong_truoc_ms", th.get("dong_truoc_ms"), "rui_ro_pct", ruiRoPct, "rui_ro_usdt", von * ruiRoPct / 100,
                 "gia_tri_lenh", von * ruiRoPct / 100 / (pct + 0.003), "don_bay_toi_da", Math.max(1, Math.min(20, (int) (0.5 / (pct + 0.003)))));
     }
 }
