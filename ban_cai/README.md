@@ -1,20 +1,33 @@
-# Coin Nóng 2.2.0 – coin tăng nóng & coin giảm sâu (Windows + Android)
+# Coin Nóng 2.3.0 – tín hiệu SHORT coin nóng, coin giảm sâu (Windows + Android)
 
-- **CoinNong_Setup_2.2.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.2.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_2.2.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_2.2.1.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.2.1.apk để tải, rồi mở file vừa tải để cài (cài đè bản 2.2.0 được).
+- **CoinNong_Setup_2.3.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.3.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.3.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_2.3.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.3.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản 2.2.x được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
-  - Muốn báo tin liên tục: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
+  - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 2.2.0:** tab **📉 Giảm sâu**, liệt kê coin giảm ≥20% trong 24h. Số liệu được kiểm chứng trên 5.981 lần giảm sâu từ 2024 đến 2026.
-- **Cả thị trường sập** (BTC 24h < −3%), trong **2 giờ đầu**: phần mềm kết luận **LONG HỒI – thử nghiệm**.
-  - Long ngay rồi giữ 72h: +6,3% (giai đoạn dò) và +11,4% (giai đoạn kiểm tra lại) mỗi lệnh.
-  - Đây là **lợi thế yếu**: lãi dồn vào vài cú sập lớn. Tính theo từng ngày sập chỉ khoảng +2%.
-  - Rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ 72 giờ.
-- **Coin giảm riêng lẻ**: đứng ngoài. Chỉ khoảng 42% số lần giá cao hơn sau 72h.
-- **Không bao giờ short tiếp** coin vừa giảm sâu: short tiếp lỗ hoặc hòa ở cả hai giai đoạn kiểm chứng.
-- Khi thị trường sập, phần mềm gửi **một** thông báo gộp liệt kê các coin đủ điều kiện.
+**Mới trong 2.3.0: 🔻 tín hiệu SHORT coin nóng (thử nghiệm).** Phần mềm báo khi một coin tăng nóng đủ các điều kiện sau:
+1. **Tại lúc coin bắt đầu nóng:** funding < 0,05%, volume 24h ≥ 20 triệu USDT, **tỷ lệ tài khoản long/short ≥ 2** (đám đông nghiêng long).
+2. **Trong 72 giờ sau đó:** một nến 1h **đóng dưới đáy của nến tạo đỉnh** (gãy cấu trúc).
+3. Vào short ngay, **chậm nhất 1 giờ** sau nến gãy. Cắt lỗ = đỉnh + 0,5 ATR(1h). Chốt lời 1,5R (hoặc 2R). Đóng lệnh sau tối đa 72 giờ.
+
+Thông báo (Windows, Telegram, điện thoại) kèm giá vào, cắt lỗ, chốt lời và giá trị lệnh theo rủi ro **≤0,5% vốn**. Trong phần mềm có thẻ **SHORT** / **CHỜ SHORT** (kèm mức giá cần đóng dưới), phiếu lệnh, và đường cắt lỗ/chốt lời trên biểu đồ.
+
+**Kiểm chứng** trên 4.321 lần tăng nóng 2024–2026, sau phí, trượt giá và funding thật:
+- giai đoạn dò (trước 07/2025): **+0,10R/lệnh**, thắng 56%, 140 lệnh – khoảng tin cậy vẫn chứa 0;
+- giai đoạn kiểm tra lại (từ 07/2025): **+0,11R/lệnh**, thắng 62%, 208 lệnh;
+- khoảng 12 tín hiệu mỗi tháng.
+
+Đây là **lợi thế yếu**:
+- rủi ro 10 USDT/lệnh thì lãi kỳ vọng chỉ khoảng 1 USDT/lệnh;
+- bỏ 3 ngày tốt nhất thì giai đoạn dò thành âm;
+- tôi đã thử nhiều bộ lọc trước khi chọn bộ này, nên kết quả có thể bị thổi phồng;
+- thua liền 5–8 lệnh là bình thường.
+
+Bản 2.2.0 đã có tab **📉 Giảm sâu**:
+- cả thị trường sập, trong 2 giờ đầu: **LONG HỒI – thử nghiệm** (rủi ro ≤0,5% vốn, cắt lỗ −20%, giữ 72 giờ);
+- coin giảm riêng lẻ: đứng ngoài; không bao giờ short tiếp coin vừa giảm sâu.
 
 Bản 2.1.0 đã có:
 - thẻ **🧭 Kết luận cuối cùng** cho từng coin;
@@ -25,9 +38,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_2.2.0.exe`: `4fda091b56d40779c7f5be6e6757635e0aea2a42534522a06c83da61a14b31ef`
-- `CoinNong_Portable_2.2.0.zip`: `d09d6fca24a328afb61ff8cebb7d4476a90d7e8e89e1da6d76e18967fdb40a15`
-- `CoinNong_2.2.1.apk`: `aa2150be214c5a98d7f24aea140b482be9b2247d3d8086c9b6bb3f3ef942c845`
+- `CoinNong_Setup_2.3.0.exe`: `c747a4e1a563101e4054fa56a129673516c3a067e5c1a32c389a5045345319c4`
+- `CoinNong_Portable_2.3.0.zip`: `0db12a375a986d9aebc81604d31b254426f27754f65ca6583b770cfbfa451835`
+- `CoinNong_2.3.0.apk`: `b74869143e83738835a10baf2e4062a9e94e08794f2a8e5dd7d36a0943da8594`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
