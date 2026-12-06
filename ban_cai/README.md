@@ -1,13 +1,18 @@
-# Coin Nóng 2.7.0 – báo sớm khi coin bắt đầu tăng/giảm mạnh (Windows + Android)
+# Coin Nóng 2.8.0 – Bảng lệnh: coin có tín hiệu tốt, ghi rõ điểm vào (Windows + Android)
 
-- **CoinNong_Setup_2.7.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.7.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_2.7.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_2.7.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.7.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_2.8.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.8.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.8.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_2.8.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.8.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 2.7.0: ⏱️ báo sớm khi coin BẮT ĐẦU tăng/giảm mạnh.**
+**Mới trong 2.8.0: 🎯 Bảng lệnh – chọn coin có tín hiệu tốt, ghi rõ điểm vào.**
+- Tab **🎯 Bảng lệnh** (đầu danh sách) gom mọi coin đang có tín hiệu đã kiểm chứng: **① điểm vào** (giá + hạn giờ) · **② cắt lỗ** · **③ chốt lời** · **④ giờ đóng lệnh** · khối lượng, số tiền mất nếu chạm cắt lỗ, đòn bẩy tối đa.
+- **VÀO NGAY** = vào được bây giờ; **⏳ CHỜ** = ghi rõ điều kiện vào (ví dụ “khi nến 1h đóng cửa dưới …”).
+- Chỉ gồm 3 loại tín hiệu có lãi sau phí trong kiểm chứng. Tín hiệu tốt hiếm nên bảng hay trống – phần mềm sẽ báo khi có.
+
+**Từ 2.7.0: ⏱️ báo sớm khi coin BẮT ĐẦU tăng/giảm mạnh.**
 - Báo ngay khi nến 1h vừa đóng cho thấy coin đã chạy **≥10% trong 4 giờ** (lần đầu trong 24h, volume 24h ≥ 20 triệu USDT), khoảng 6,5 lần/ngày, gộp vào một thông báo. Bật/tắt trong **Cài đặt → Thông báo**.
 - Nhãn **🚀 BẮT ĐẦU TĂNG / 🔻 BẮT ĐẦU GIẢM**, bộ lọc ở tab Toàn thị trường, thẻ **⏱️ Báo sớm** trong trang coin.
 - **Thành thật:** kiểm chứng 935 coin 2024–2026 cho thấy lúc coin mới bắt đầu chạy, khả năng chạy tiếp và quay đầu gần ngang nhau; vào LONG hay SHORT đều không có lãi ổn định sau phí. Vì vậy báo sớm **chỉ để theo dõi**, không phải lệnh.
@@ -90,9 +95,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_2.7.0.exe`: `0ad25debe4227710769eb55bcdae3fe8e5cafa90174351c02e4cba471306da53`
-- `CoinNong_Portable_2.7.0.zip`: `8e809665289c95fc820d0e36a1d2eabb6cfe475dfb79dbc910a08ae71724678e`
-- `CoinNong_2.7.0.apk`: `ca1e3c249e7f0a1cc2863fe4742dd83d80e99fd43edd54c7ce6f45c79f273584`
+- `CoinNong_Setup_2.8.0.exe`: `1ee0d63cfaa4c53cd651aa898ba91f21eee5b494695b91a7b7e92c3f697b59ef`
+- `CoinNong_Portable_2.8.0.zip`: `667dda9432f884e14542831bb97b422cbbeff1fd57a378534f5dab5866cdcbb1`
+- `CoinNong_2.8.0.apk`: `8e8afbddedd3455002d01aedb0a072165f8f272d00eaf3b926cabd035476c05a`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
