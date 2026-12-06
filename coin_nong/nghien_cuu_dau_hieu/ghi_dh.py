@@ -3,7 +3,7 @@ import pickle, json, numpy as np, pandas as pd
 cols, rows = pickle.load(open("obs2.pkl","rb")); d = pd.DataFrame(rows, columns=cols)
 F4, _ = pickle.load(open("fund4.pkl","rb"))
 d["ngay"] = d.t // 86_400_000; CUT = pd.Timestamp("2025-07-01").value // 1_000_000; d["gd"] = np.where(d.t < CUT, "A", "B")
-d["ret4"] = d.c4/d.ent-1; d["short4"] = -d.ret4 - 0.0012 + F4
+d["ret4"] = d.c4/d.ent-1; d["short4"] = -d.ret4 - 0.0030 + F4   # phí 2 chiều + trượt giá thực tế 0,30%
 for k in ["r24","vsurge","f"]: d["p_"+k] = d.groupby("t")[k].rank(pct=True)
 rng = np.random.default_rng(3)
 def ci(x, g, B=1000):
@@ -33,7 +33,7 @@ J = {
  "dinh_nghia": "Lúc 00:00 và 12:00 UTC mỗi ngày, mọi coin USDT vĩnh cửu Binance có volume 24h ≥ 20 triệu USDT (2024-01 → 2026-11, gồm coin đã hủy niêm yết). Xếp hạng so với các coin khác cùng thời điểm. Đo giá sau 4h, 24h, 72h.",
  "so_quan_sat": int(len(d)), "so_coin": int(d.sym.nunique()),
  "giai_doan": "trước = 2024-01 → 2025-06 (phần lớn thị trường tăng) · sau = 2025-07 → 2026-11 (phần lớn thị trường giảm)",
- "chi_phi": "Lệnh short thử: vào ngay, đóng sau 4 giờ, trừ phí + trượt giá 0,12% và funding THẬT trong 4 giờ đó.",
+ "chi_phi": "Lệnh short thử: vào ngay, đóng sau 4 giờ, trừ phí + trượt giá 0,30% (2 chiều) và funding THẬT trong 4 giờ đó.",
  "moc": {"ten": "Mọi coin (mốc so sánh)", **tk(d.ent > 0)},
  "dau_hieu": [
    {"ma": "tang24", "ten": "Tăng mạnh nhất 24h", "dk": "thay đổi 24h thuộc 10% coin tăng mạnh nhất", **tk(s1)},

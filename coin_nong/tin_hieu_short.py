@@ -6,18 +6,22 @@ Tín hiệu SHORT coin tăng nóng (thử nghiệm) – đúng định nghĩa đ
     • funding gần nhất < 0,05%      • volume 24h ≥ 20 triệu USDT
     • tỷ lệ TÀI KHOẢN long/short (toàn sàn) ≥ 2  – đám đông nghiêng long
   Điểm vào: trong 72 giờ sau lúc nóng, nến 1h ĐÓNG dưới đáy của nến tạo đỉnh cao nhất (gãy cấu trúc);
-            vào ở giá mở nến kế tiếp (chậm 1 giờ vẫn giữ được lợi thế, chậm hơn: không báo).
+            vào ở giá mở nến kế tiếp; chỉ báo VÀO trong đúng 1 giờ sau khi nến gãy đóng (trễ hơn: lợi thế mất, không báo).
   Cắt lỗ: đỉnh cao nhất sau lúc nóng + 0,5 × ATR(1h).  Chốt lời: 1,5R (chính) hoặc 2R.  Giữ tối đa 72 giờ.
 
 Đo các chỉ số này ở lúc gãy cấu trúc (thay vì lúc nóng) thì lợi thế MẤT – nên phần mềm lấy lại số liệu lịch sử
-đúng thời điểm nóng (funding lịch sử + tỷ lệ long/short 1h của Binance).
+đúng thời điểm nóng (funding lịch sử + tỷ lệ tài khoản long/short khung 5 phút của Binance).
+
+LƯU Ý TRUNG THỰC: quy tắc được chọn và đo trên cùng một bộ dữ liệu (không có giai đoạn kiểm tra độc lập thật sự),
+số lần ít → lợi thế thật có thể nhỏ hơn hoặc bằng 0. Chỉ dùng vốn nhỏ.
 """
 H = 3_600_000
 FUNDING_MAX = 0.0005
 VOL_MIN = 20e6
 GLOB_MIN = 2.0
 CUA_SO = 72          # giờ sau lúc nóng để chờ gãy cấu trúc
-TRE_MAX = 1          # số nến 1h trễ tối đa sau nến gãy mà vẫn báo VÀO
+TRE_MAX = 0          # chỉ báo VÀO khi nến gãy là nến vừa đóng (vào trong giờ kế tiếp)
+MMR = 0.01           # ký quỹ duy trì ước tính (Binance 0,4–2,5% tùy coin) – dùng để tính đòn bẩy an toàn
 TP_CHINH, TP_PHU = 1.5, 2.0
 
 
@@ -92,14 +96,14 @@ def danh_gia(k, i0, funding0, glob0):
     base.update(t_gay=k[j0]["t"] + H, tre_gio=tre)
     if tre > TRE_MAX:
         return dict(base, trang_thai="QUA", nhan="Đã qua điểm vào short",
-                    ly_do=[f"Tín hiệu xuất hiện {tre} giờ trước. Chỉ vào trong 1 giờ đầu – không đuổi theo."])
+                    ly_do=[f"Giá đã gãy từ {tre} giờ trước. Chỉ được vào trong 1 giờ ngay sau khi gãy – giờ đã trễ, không đuổi theo."])
     at = _atr(k[:j0 + 1])[-1]
     sl = k[pk]["h"] + 0.5 * at
     return dict(base, trang_thai="VAO", nhan="SHORT NGAY – coin đã gãy đà tăng", sl=sl, atr=at,
+                # vao_truoc_ms = lúc mở nến j0+2: hết 1 giờ được phép vào
                 vao_truoc_ms=k[j0]["t"] + (TRE_MAX + 2) * H, dong_truoc_ms=k[j0]["t"] + H + 72 * H,
                 ly_do=["Lúc bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long (tỷ lệ long/short từ 2).",
-                       f"Nến 1h vừa đóng cửa dưới {k[pk]['l']:.6g} (đáy của nến đỉnh) – đà tăng đã gãy."
-                       + (" Tín hiệu từ 1 giờ trước – vẫn kịp vào, nhưng đây là giờ cuối." if tre else "")])
+                       f"Nến 1h vừa đóng cửa dưới {k[pk]['l']:.6g} (đáy của nến đỉnh) – đà tăng đã gãy."])
 
 
 def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
@@ -111,7 +115,13 @@ def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
     if risk <= 0:
         return None
     pct = risk / gia
+    rui_ro_pct = min(rui_ro_pct, 0.5)                 # lợi thế yếu: tối đa 0,5% vốn mỗi lệnh
     return {"vao": gia, "sl": sl, "sl_pct": pct * 100, "tp1": gia - TP_CHINH * risk, "tp2": gia - TP_PHU * risk,
             "giu_toi_da_gio": 72, "vao_truoc_ms": tin_hieu.get("vao_truoc_ms"), "dong_truoc_ms": tin_hieu.get("dong_truoc_ms"),
             "rui_ro_pct": rui_ro_pct, "rui_ro_usdt": von * rui_ro_pct / 100,
-            "gia_tri_lenh": von * rui_ro_pct / 100 / (pct + 0.003), "don_bay_toi_da": max(1, min(20, int(0.5 / (pct + 0.003))))}
+            "gia_tri_lenh": von * rui_ro_pct / 100 / (pct + 0.003), "don_bay_toi_da": don_bay_an_toan(pct)}
+
+
+def don_bay_an_toan(sl_pct):
+    """Đòn bẩy tối đa để giá chạm CẮT LỖ trước khi bị thanh lý rất xa (khoảng cách thanh lý ≥ 2 lần khoảng cắt lỗ)."""
+    return max(1, min(20, int(1 / (2 * (sl_pct + 0.003) + MMR))))

@@ -6,10 +6,11 @@ Một lần giảm sâu: nến 1h đóng cửa thấp hơn ≥20% so với 24 gi
 (2024-01 → 2026-11, mọi cặp USDT-M kể cả coin đã hủy niêm yết, có phí + trượt giá + funding) – coin_nong/giam_sau_kiem_chung.json:
 
 - Coin giảm RIÊNG LẺ (BTC 24h ≥ −3%): chỉ ~42% số lần giá cao hơn sau 72h, trung vị −3% → không có lợi thế long hồi.
-- Coin giảm vì CẢ THỊ TRƯỜNG SẬP (BTC 24h < −3%): ~71% số lần cao hơn sau 72h, trung vị +9%; long ngay, giữ 72h:
-  +6,3% (trong mẫu) và +11,4% (ngoài mẫu) mỗi lệnh. Nhưng lãi dồn vào vài cú sập lớn (tính theo ngày chỉ +2,1%, ~55% số ngày
-  có lãi) và mất dần khi vào trễ → chỉ là lợi thế YẾU, dùng vốn rất nhỏ và chỉ trong 2 giờ đầu.
-- SHORT tiếp diễn sau khi giảm sâu: lỗ ở cả hai giai đoạn (−0,31R / −0,16R) → không short coin vừa giảm sâu.
+- Coin giảm vì CẢ THỊ TRƯỜNG SẬP (BTC 24h < −3%): ~71% số lần cao hơn sau 72h, trung vị +9%. Đúng quy tắc phần mềm dùng
+  (long ngay, cắt lỗ −20%, giữ 72h): +0,21R (trong mẫu, khoảng tin cậy còn chạm âm) / +0,40R (ngoài mẫu) mỗi lệnh. Nhưng lãi
+  dồn vào vài cú sập lớn (tính theo ngày chỉ +0,05R / +0,13R, ~50% số ngày có lãi), nhiều coin sập CÙNG LÚC nên rủi ro
+  thật là một khoản chung → phần mềm chia 1% vốn cho mọi coin cùng đợt (mỗi coin tối đa 0,5%), chỉ trong 2 giờ đầu.
+- SHORT tiếp diễn sau khi giảm sâu: lỗ ở cả hai giai đoạn (thị trường sập: −0,39R / −0,47R) → không short coin vừa giảm sâu.
 """
 import json
 import os
@@ -36,6 +37,19 @@ def su_kien_giam(k, gio=72):
     return last if last is not None and last >= n - gio else None
 
 
+def chia_rui_ro(rows, tong_pct=1.0):
+    """Nhiều coin sập CÙNG ĐỢT là cùng một rủi ro: chia tổng tối đa `tong_pct`% vốn cho mọi coin đang trong cửa sổ vào."""
+    ds = [r for r in rows if r.get("trong_cua_so") and r.get("ke_hoach_long")]
+    if not ds:
+        return
+    tran = tong_pct / len(ds)
+    for r in ds:
+        kh = r["ke_hoach_long"]
+        if kh["rui_ro_pct"] > tran:
+            f = tran / kh["rui_ro_pct"]
+            kh.update(rui_ro_pct=tran, rui_ro_usdt=kh["rui_ro_usdt"] * f, gia_tri_lenh=kh["gia_tri_lenh"] * f, so_coin_cung_dot=len(ds))
+
+
 def danh_gia(k, i0, row, btc24_luc_do, K, von=1000.0, rui_ro_pct=1.0, now_ms=None):
     """Thông tin một coin giảm sâu cho danh sách và thẻ kết luận."""
     Q = K["quy_tac"]
@@ -58,7 +72,7 @@ def danh_gia(k, i0, row, btc24_luc_do, K, von=1000.0, rui_ro_pct=1.0, now_ms=Non
         ke_hoach = {"vao": gia, "sl": gia * (1 - sl_pct), "sl_pct": Q["sl_pct"], "giu_gio": Q["giu_gio"],
                     "thoat_luc_ms": (now_ms or k[-1]["t"] + H) + Q["giu_gio"] * H, "rui_ro_pct": rr,
                     "rui_ro_usdt": von * rr / 100, "gia_tri_lenh": von * rr / 100 / (sl_pct + 0.003),
-                    "don_bay_toi_da": max(1, min(3, int(0.5 / (sl_pct + 0.003))))}
+                    "don_bay_toi_da": max(1, min(3, int(1 / (2 * (sl_pct + 0.003) + 0.01))))}
     return dict(row, gio_tu_su_kien=gio_tu, giam_luc_phat_hien=giam, gia_luc_phat_hien=e, btc24_luc_do=btc24_luc_do,
                 nhom_giam=nhom, ten_nhom="Cả thị trường sập" if nhom == "thi_truong_sap" else "Giảm riêng lẻ",
                 day_sau_giam=day, cach_day=gia / day - 1 if day else None, so_voi_luc_phat_hien=gia / e - 1,

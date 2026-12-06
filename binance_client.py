@@ -229,6 +229,17 @@ class BinanceFutures:
         return self.get("/fapi/v1/fundingRate", {"symbol": symbol, "limit": limit},
                         weight=0, limiter=self.funding_limiter)
 
+    def funding_rate_all(self, start_ms, end_ms):
+        """Các kỳ funding ĐÃ CHỐT của mọi coin trong [start_ms, end_ms] (tối đa 1000 bản ghi)."""
+        return self.get("/fapi/v1/fundingRate", {"startTime": int(start_ms), "endTime": int(end_ms), "limit": 1000},
+                        weight=0, limiter=self.funding_limiter)
+
+    def global_long_short_luc(self, symbol, ts_ms):
+        """Tỷ lệ tài khoản long/short (khung 5 phút) quanh thời điểm ts_ms – giống dữ liệu đã kiểm chứng."""
+        return self.get("/futures/data/globalLongShortAccountRatio",
+                        {"symbol": symbol, "period": "5m", "startTime": int(ts_ms) - 30 * 60_000, "endTime": int(ts_ms), "limit": 10},
+                        weight=0, limiter=self.data_limiter)
+
     def open_interest(self, symbol):
         return self.get("/fapi/v1/openInterest", {"symbol": symbol}, weight=1)
 

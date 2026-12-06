@@ -157,7 +157,7 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
     for e in sorted(tin or [], key=lambda x: -x.get("t", 0)):
         if e.get("loai") == "HUY_SPOT" and e.get("trang_thai") == "CÓ THỂ SHORT":
             return dict(base, huong="SHORT", muc="short", nhan="SHORT NGAY – tin hủy niêm yết spot",
-                        do_tin_cay="Đã kiểm chứng: +6,2% mỗi lệnh (sau phí) · mẫu còn nhỏ: 24 tin",
+                        do_tin_cay="Đã kiểm chứng: trung bình +3,8% đến +6,5% mỗi lệnh sau phí (vào càng sớm càng tốt) · mẫu nhỏ: 24 tin – kết quả thật có thể kém hơn",
                         ly_do=[e.get("huong_dan") or "", "Cách vào này có lãi ở cả hai giai đoạn kiểm chứng."],
                         neu_bat_buoc="Điểm vào: SHORT ngay ở giá hiện tại" + (f" (~{_g(gia)})" if gia else "")
                                      + ". Cắt lỗ: cao hơn giá vào 15%" + (f" ({_g(gia * 1.15)})" if gia else "")
@@ -180,12 +180,12 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
                                        "LONG": sum(r["nghieng"] == "LONG" for r in bang), "CAM": 0}}
         so = (f"{ls.get('n', 0):,} lần tương tự: {ls.get('cao_hon_72h', 0) * 100:.0f}% giá cao hơn sau 72h, "
               f"{ls.get('hoi20_72h', 0) * 100:.0f}% hồi ≥20%, nhưng {ls.get('giam_them20_72h', 0) * 100:.0f}% giảm thêm ≥20%.")
-        khong_short = "Không short tiếp: lỗ ở cả hai giai đoạn kiểm chứng (−0,31R / −0,16R mỗi lệnh)."
+        khong_short = "Không short tiếp: lỗ ở cả hai giai đoạn kiểm chứng (khi cả thị trường sập: −0,39R / −0,47R mỗi lệnh)."
         if info.get("trong_cua_so"):
             return dict(base, huong="LONG", muc="long", nhan="LONG HỒI NGAY – thử nghiệm (cả thị trường sập)",
                         do_tin_cay="Lợi thế YẾU: có lãi ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
-                        ly_do=[so, "Long ngay, giữ 72 giờ: +6,3% (giai đoạn dò) / +11,4% (giai đoạn kiểm tra lại) mỗi lệnh. "
-                                   "Tính theo ngày chỉ +2,1%, khoảng 55% số ngày sập có lãi.", "Vào trễ quá 2 giờ thì gần như hết lợi thế.",
+                        ly_do=[so, "Đúng cách vào này (long ngay, cắt lỗ −20%, giữ 72 giờ): +0,21R (giai đoạn dò, chưa chắc chắn) / +0,40R (giai đoạn kiểm tra lại) mỗi lệnh. "
+                                   "Nhưng lãi dồn vào vài cú sập lớn: tính theo ngày chỉ +0,05R / +0,13R, khoảng một nửa số ngày sập bị lỗ.", "Vào trễ quá 2 giờ thì gần như hết lợi thế.",
                                khong_short],
                         neu_bat_buoc="Điểm vào: LONG ngay ở giá hiện tại" + (f" (~{_g(gia)})" if gia else "")
                                      + ". Cắt lỗ: thấp hơn giá vào 20%" + (f" ({_g(gia * 0.8)})" if gia else "")
@@ -207,23 +207,24 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
         so = (f"Các lần tương tự: {g72 * 100:.0f}% giá thấp hơn sau 72h"
               + (f", nhưng {sq * 100:.0f}% còn tăng thêm ≥20% trước đó." if sq is not None else ".")) if g72 is not None else None
         ly_do = [x for x in (so,) if x]
+        th = info.get("tin_hieu_short") or {}
+        tk = _kiem_chung_short()
+        so_th = tk.get("tom_tat") or "Lợi thế YẾU, chưa chắc chắn"
         if diem["CAM"]:
             cam = [r["chi_so"] + ": " + r["bang_chung"] for r in bang if r["nghieng"] == "CAM"]
             return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="KHÔNG VÀO LỆNH – dễ bị ép giá",
                         do_tin_cay="Luật né đã kiểm chứng ở cả 2 giai đoạn",
-                        ly_do=cam + ly_do + ["Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng."],
+                        ly_do=cam + ly_do + ["Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng."]
+                        + (["Có tín hiệu short gãy đà tăng nhưng bị bỏ qua cho an toàn: chỉ số hiện tại nằm trong nhóm dễ bị ép giá."] if th.get("trang_thai") == "VAO" else []),
                         neu_bat_buoc="Không short, không long coin này. Bỏ qua.")
-        th = info.get("tin_hieu_short") or {}
-        tk = _kiem_chung_short()
-        so_th = tk.get("tom_tat") or "Lợi thế YẾU, chưa chắc chắn"
         if th.get("trang_thai") == "VAO":
             sl = th.get("sl") or 0
             r = sl - gia if gia else 0
             if gia and r > 0:
-                vao = (f"Điểm vào: SHORT ngay ở giá hiện tại (~{_g(gia)}), chậm nhất 1 giờ sau tín hiệu. Cắt lỗ: {_g(sl)}. "
+                vao = (f"Điểm vào: SHORT ngay ở giá hiện tại (~{_g(gia)}), chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: {_g(sl)}. "
                        f"Chốt lời: {_g(gia - 1.5 * r)} (hoặc {_g(gia - 2 * r)}). ")
             else:
-                vao = f"Điểm vào: SHORT ngay, chậm nhất 1 giờ sau tín hiệu. Cắt lỗ: {_g(sl)}. Chốt lời: 1,5 lần khoảng cắt lỗ. "
+                vao = f"Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: {_g(sl)}. Chốt lời: 1,5 lần khoảng cắt lỗ. "
             return dict(base, huong="SHORT", muc="short", nhan="SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)",
                         do_tin_cay=so_th, tin_hieu=th,
                         ly_do=th.get("ly_do", []) + (tk.get("canh_bao") or []) + ly_do,

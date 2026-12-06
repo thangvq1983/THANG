@@ -166,6 +166,14 @@ public class Binance {
     public List<Object> fundingRate(String s, int limit) {
         return Json.l(get("/fapi/v1/fundingRate", Json.map("symbol", s, "limit", limit), 0, fundingLimiter));
     }
+    /** Các kỳ funding ĐÃ CHỐT của mọi coin trong [a, b] (tối đa 1000 bản ghi). */
+    public List<Object> fundingRateAll(long a, long b) {
+        return Json.l(get("/fapi/v1/fundingRate", Json.map("startTime", a, "endTime", b, "limit", 1000), 0, fundingLimiter));
+    }
+    /** Tỷ lệ tài khoản long/short khung 5 phút quanh thời điểm ts (giống dữ liệu kiểm chứng). */
+    public List<Object> globalLongShortLuc(String s, long ts) {
+        return Json.l(get("/futures/data/globalLongShortAccountRatio", Json.map("symbol", s, "period", "5m", "startTime", ts - 30 * 60_000L, "endTime", ts, "limit", 10), 0, dataLimiter));
+    }
     public List<Object> premiumIndexAll() { return Json.l(get("/fapi/v1/premiumIndex", null, 10, null)); }
     List<Object> data(String path, String sym, String period, int limit) {
         return Json.l(get(path, Json.map("symbol", sym, "period", period, "limit", limit), 0, dataLimiter));

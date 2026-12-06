@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 public final class TinHieuShort {
     static final long H = 3_600_000L;
     static final double FUNDING_MAX = 0.0005, VOL_MIN = 20e6, GLOB_MIN = 2.0, TP_CHINH = 1.5, TP_PHU = 2.0;
-    static final int CUA_SO = 72, TRE_MAX = 1;
+    static final int CUA_SO = 72, TRE_MAX = 0;
 
     static double atr(List<K> k, int n) {
         double a = 2.0 / (2 * n - 1 + 1), e = 0;
@@ -67,13 +67,12 @@ public final class TinHieuShort {
         base.put("tre_gio", tre);
         if (tre > TRE_MAX)
             return with(base, "trang_thai", "QUA", "nhan", "Đã qua điểm vào short",
-                    "ly_do", list("Tín hiệu xuất hiện " + tre + " giờ trước. Chỉ vào trong 1 giờ đầu – không đuổi theo."));
+                    "ly_do", list("Giá đã gãy từ " + tre + " giờ trước. Chỉ được vào trong 1 giờ ngay sau khi gãy – giờ đã trễ, không đuổi theo."));
         double at = atr(k.subList(0, j0 + 1), 14), sl = dinh + 0.5 * at;
         return with(base, "trang_thai", "VAO", "nhan", "SHORT NGAY – coin đã gãy đà tăng", "sl", sl, "atr", at,
                 "vao_truoc_ms", k.get(j0).t + (TRE_MAX + 2) * H, "dong_truoc_ms", k.get(j0).t + H + 72 * H,
                 "ly_do", list("Lúc bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long (tỷ lệ long/short từ 2).",
-                        "Nến 1h vừa đóng cửa dưới " + Fmt.g6(mucGay) + " (đáy của nến đỉnh) – đà tăng đã gãy."
-                                + (tre > 0 ? " Tín hiệu từ 1 giờ trước – vẫn kịp vào, nhưng đây là giờ cuối." : "")));
+                        "Nến 1h vừa đóng cửa dưới " + Fmt.g6(mucGay) + " (đáy của nến đỉnh) – đà tăng đã gãy."));
     }
 
     public static Map<String, Object> keHoach(Map<String, Object> th, Double gia, double von, double ruiRoPct) {
@@ -81,8 +80,9 @@ public final class TinHieuShort {
         double sl = d0(th, "sl"), risk = sl - gia;
         if (risk <= 0) return null;
         double pct = risk / gia;
+        ruiRoPct = Math.min(ruiRoPct, 0.5);              // lợi thế yếu: tối đa 0,5% vốn mỗi lệnh
         return map("vao", gia, "sl", sl, "sl_pct", pct * 100, "tp1", gia - TP_CHINH * risk, "tp2", gia - TP_PHU * risk,
                 "giu_toi_da_gio", 72, "vao_truoc_ms", th.get("vao_truoc_ms"), "dong_truoc_ms", th.get("dong_truoc_ms"), "rui_ro_pct", ruiRoPct, "rui_ro_usdt", von * ruiRoPct / 100,
-                "gia_tri_lenh", von * ruiRoPct / 100 / (pct + 0.003), "don_bay_toi_da", Math.max(1, Math.min(20, (int) (0.5 / (pct + 0.003)))));
+                "gia_tri_lenh", von * ruiRoPct / 100 / (pct + 0.003), "don_bay_toi_da", Math.max(1, Math.min(20, (int) (1 / (2 * (pct + 0.003) + 0.01)))));
     }
 }

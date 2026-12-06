@@ -31,7 +31,9 @@ public final class CauHinh {
         if (b == null) return a;
         for (Map.Entry<String, Object> e : b.entrySet()) {
             Object v = e.getValue();
-            if (v instanceof Map && a.get(e.getKey()) instanceof Map) gop(m(a.get(e.getKey())), m(v));
+            Object cu = a.get(e.getKey());
+            if (v instanceof Map && cu instanceof Map) gop(m(cu), m(v));
+            else if (cu instanceof Map) continue;                    // sai kiểu (vd. "thong_bao": null) – giữ nguyên, không tắt hết thông báo
             else if (a.containsKey(e.getKey())) a.put(e.getKey(), v);
         }
         return a;

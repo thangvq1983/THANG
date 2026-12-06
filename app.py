@@ -19,13 +19,15 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE_DIR)
 
 import cau_hinh as CH  # noqa: E402
+
+GIO_VN = timezone(timedelta(hours=7))   # mọi giờ hiển thị / thông báo theo giờ Việt Nam, không theo múi giờ của máy
 import cua_so  # noqa: E402
 import thong_bao as TB  # noqa: E402
 from binance_client import BinanceFutures  # noqa: E402
@@ -33,7 +35,7 @@ from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
 from coin_nong import tong_hop as TH  # noqa: E402
 
-PHIEN_BAN = "2.5.0"
+PHIEN_BAN = "2.6.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -43,6 +45,30 @@ S = {"tt": None, "tin": None, "cli": None, "busy": False, "msg": "Đang khởi �
      "kick": threading.Event(), "lan_dau": True, "canh_bao": [], "tin_out": {"su_kien": [], "msg": "Chưa chạy"},
      "bat_dau": time.time()}
 NOTIFY_LOCK = threading.Lock()
+_GUI_Q = []
+_GUI_CV = threading.Condition()
+
+
+def _luong_gui():
+    """Gửi thông báo tuần tự trên luồng riêng: Telegram chậm/không tới được không làm treo việc cập nhật dữ liệu."""
+    while True:
+        with _GUI_CV:
+            while not _GUI_Q:
+                _GUI_CV.wait()
+            tieu_de, dong, url, cfg, env = _GUI_Q.pop(0)
+        try:
+            TB.gui(tieu_de, dong, url, cfg, env)
+        except Exception:
+            log.exception("Lỗi khi gửi thông báo")
+
+
+def gui_sau(tieu_de, dong, sym):
+    c = CFG.c
+    with _GUI_CV:
+        if not any(t.name == "gui-thong-bao" for t in threading.enumerate()):
+            threading.Thread(target=_luong_gui, name="gui-thong-bao", daemon=True).start()
+        _GUI_Q.append((tieu_de, dong, f"http://127.0.0.1:{c['port']}/?s={sym}", dict(c["thong_bao"]), CFG.env()))
+        _GUI_CV.notify()
 
 
 def setup_logging():
@@ -71,16 +97,12 @@ def gui_thong_bao(items, now, loai):
     """items: [(khoá chống trùng, tiêu đề, các dòng, sym)] -> chỉ gửi khoá chưa báo trong 72h."""
     if not items:
         return []
-    c = CFG.c
     with NOTIFY_LOCK:
         dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
         moi = [x for x in items if dd.moi(x[0], now)]
         for khoa, tieu_de, dong, sym in moi:
             them_canh_bao(loai, tieu_de, dong, sym, now)
-            try:
-                TB.gui(tieu_de, dong, f"http://127.0.0.1:{c['port']}/?s={sym}", c["thong_bao"], CFG.env())
-            except Exception:
-                log.exception("Lỗi khi gửi thông báo")
+            gui_sau(tieu_de, dong, sym)
         dd.ghi([x[0] for x in moi], now)
     return moi
 
@@ -142,7 +164,7 @@ def bao_tin_hieu_short(out, now):
             if not kh:
                 continue
             base = r["sym"].replace("USDT", "")
-            gio = lambda ms, f="%H:%M": time.strftime(f, time.localtime(ms / 1000)) if ms else "–"
+            gio = lambda ms, f="%H:%M": datetime.fromtimestamp(ms / 1000, GIO_VN).strftime(f) if ms else "–"
             dong = [f"Vào lệnh: SHORT ở giá ~{kh['vao']:.6g} · Cắt lỗ: {kh['sl']:.6g} · Chốt lời: {kh['tp1']:.6g} (hoặc {kh['tp2']:.6g})",
                     f"Đóng lệnh lúc {gio(kh.get('dong_truoc_ms'), '%H:%M %d/%m')} nếu chưa chạm · Khối lượng ~{kh['gia_tri_lenh']:,.0f} USDT "
                     f"(chạm cắt lỗ mất {kh['rui_ro_usdt']:.2f} USDT)",
@@ -158,7 +180,6 @@ def bao_giam_sau(out, now):
     rows = [r for r in out.get("giam_sau") or [] if r.get("trong_cua_so")]
     if not rows:
         return []
-    c = CFG.c
     with NOTIFY_LOCK:
         dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
         moi = [r for r in rows if dd.moi(f"giam|{r['sym']}|{r['gia_luc_phat_hien']}", now)]
@@ -171,10 +192,7 @@ def bao_giam_sau(out, now):
                 + (f" … +{len(moi) - 8}" if len(moi) > 8 else ""),
                 "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh sau 72 giờ · rủi ro ≤0,5% vốn (lợi thế yếu)"]
         them_canh_bao("giam", tieu, dong, top["sym"], now)
-        try:
-            TB.gui(tieu, dong, f"http://127.0.0.1:{c['port']}/?s={top['sym']}", c["thong_bao"], CFG.env())
-        except Exception:
-            log.exception("Lỗi khi gửi thông báo")
+        gui_sau(tieu, dong, top["sym"])
         dd.ghi([f"giam|{r['sym']}|{r['gia_luc_phat_hien']}" for r in moi], now)
     return moi
 
@@ -190,9 +208,9 @@ def bao_tin(ev, now):
         p = r.get("ke_hoach") or {}
         base = r["sym"].replace("USDT", "")
         if r["trang_thai"] == "CHỜ":
-            tieu = f"📰 Tin hủy niêm yết {base} – CHƯA VÀO, chờ tới {datetime.fromtimestamp(r['vao_tu_ms'] / 1000):%H:%M} mới short"
+            tieu = f"📰 Tin hủy niêm yết {base} – CHƯA VÀO, chờ tới {datetime.fromtimestamp(r['vao_tu_ms'] / 1000, GIO_VN):%H:%M} mới short"
         else:
-            tieu = f"🔻 SHORT NGAY {base} – tin hủy niêm yết, vào trước {datetime.fromtimestamp(r['vao_den_ms'] / 1000):%H:%M}"
+            tieu = f"🔻 SHORT NGAY {base} – tin hủy niêm yết, vào trước {datetime.fromtimestamp(r['vao_den_ms'] / 1000, GIO_VN):%H:%M}"
         dong = [r["tieu_de"], r["huong_dan"]]
         if p:
             dong.append(f"Vào lệnh: SHORT ở giá ~{p['vao']:.6g} · Cắt lỗ: {p['sl']:.6g} (+{p['sl_pct']}%) · đóng lệnh sau {p['giu_gio']} giờ · "
@@ -245,7 +263,9 @@ def chay_thi_truong():
         bao_giam_sau(out, time.time())
         bao_tin_hieu_short(out, time.time())
         bao_dau_hieu(out, time.time(), gieo=S["lan_dau"])
-        S["lan_dau"] = False
+        # Còn gieo (chỉ ghi nhận) khi lượt đầu chưa tải đủ nến (< 90% coin) – tối đa 3 lượt – để coin tải muộn không bị báo nhầm là "mới"
+        S["so_luot"] = S.get("so_luot", 0) + 1
+        S["lan_dau"] = tt.loaded_hour is None and S["so_luot"] < 3
     except Exception as e:
         S["loi"] = f"{type(e).__name__}: {e}"
         S["msg"] = "Lỗi tải dữ liệu – sẽ thử lại"

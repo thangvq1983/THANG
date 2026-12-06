@@ -215,10 +215,11 @@
    "khong_loc_dam_dong_ngoai_mau_tbR": -0.025,
    "do_dam_dong_luc_gay_thay_vi_luc_nong_ngoai_mau_tbR": 0.003
   },
-  "tom_tat": "Lợi thế YẾU, thử nghiệm: +0,10R/lệnh ở cả 2 giai đoạn nhưng trong mẫu chưa chắc chắn thống kê",
+  "tom_tat": "Lợi thế YẾU, thử nghiệm: khoảng +0,10R/lệnh trong quá khứ, nhưng khoảng tin cậy 95% vẫn chạm 0 – có thể không có lãi",
   "canh_bao": [
    "Kiểm chứng: +0,10R/lệnh (trong mẫu, 140 lệnh) và +0,11R/lệnh (ngoài mẫu, 208 lệnh), thắng ~56–62%. Nghĩa là nếu rủi ro 10 USDT/lệnh thì lãi kỳ vọng chỉ ~1 USDT/lệnh – và có thể bằng 0.",
-   "Lợi thế mong manh: chỉ xuất hiện khi tỷ lệ long/short lúc nóng ≥ 2; bỏ 3 ngày tốt nhất thì trong mẫu thành âm (−0,04R), ngoài mẫu còn +0,06R; có quý lỗ. Đã thử nhiều bộ lọc trước khi chọn bộ này nên kết quả có thể bị thổi phồng.",
+   "Với độ tin cậy 95%: vào ngay, chốt 1,5R ngoài mẫu là −0,01R đến +0,22R/lệnh – chưa loại trừ được khả năng lợi thế bằng 0. Chỉ dùng rủi ro nhỏ (≤ 0,5–1% vốn/lệnh).",
+   "Lợi thế mong manh: chỉ xuất hiện khi tỷ lệ long/short lúc nóng ≥ 2; bỏ 3 ngày tốt nhất thì trong mẫu thành âm (−0,04R), ngoài mẫu còn +0,06R; có quý lỗ. Bộ lọc được chọn SAU KHI đã xem cả hai giai đoạn (không có giai đoạn thử độc lập thật sự) và đã thử nhiều bộ lọc khác – kết quả thật nhiều khả năng kém hơn bảng này.",
    "Chuỗi thua 5–8 lệnh liên tiếp là bình thường. Không tăng khối lượng để gỡ."
   ]
  }

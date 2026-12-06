@@ -94,6 +94,8 @@ def _gop(a, b):
     for k, v in b.items():
         if isinstance(v, dict) and isinstance(a.get(k), dict):
             _gop(a[k], v)
+        elif isinstance(a.get(k), dict):
+            continue                    # sai kiểu (vd. "thong_bao": null) – giữ nguyên mặc định
         elif k in a:
             a[k] = v
     return a
@@ -132,8 +134,10 @@ class CauHinh:
         c = copy.deepcopy(MAC_DINH)
         try:
             with open(self.path, encoding="utf-8") as f:
-                _gop(c, json.load(f))
-        except (OSError, ValueError):
+                d = json.load(f)
+            if isinstance(d, dict):
+                _gop(c, d)
+        except Exception:                   # tệp hỏng/sai kiểu: dùng mặc định, không làm sập phần mềm
             pass
         return chuan_hoa(c)
 

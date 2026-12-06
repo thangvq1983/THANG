@@ -25,7 +25,7 @@ import vn.thang.coinnong.engine.TaiNguyen;
  * để vẫn báo tin khi đóng ứng dụng / tắt màn hình. Giao diện (MainActivity) chỉ là WebView mở máy chủ này.
  */
 public class CoinService extends Service {
-    static final String CH_TIN = "tin_coin", CH_CHAY = "dang_chay";
+    static final String CH_TIN = "tin_coin", CH_TIN_IM = "tin_coin_im", CH_CHAY = "dang_chay";
     static final int ID_CHAY = 1;
 
     static volatile Core core;
@@ -39,10 +39,18 @@ public class CoinService extends Service {
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("coin_nong", MODE_PRIVATE); }
 
-    static void batDau(Context c) {
+    static void batDau(Context c) { batDau(c, false); }
+
+    /** tuNen=true (khi bật máy): Android 8+ phải dùng startForegroundService, nếu không sẽ bị chặn. */
+    static void batDau(Context c, boolean tuNen) {
         Intent i = new Intent(c, CoinService.class);
-        c.startService(i);   // targetSdk 24: được phép; dịch vụ tự chuyển sang tiền cảnh
+        if (tuNen && Build.VERSION.SDK_INT >= 26) {
+            try { Context.class.getMethod("startForegroundService", Intent.class).invoke(c, i); return; } catch (Exception ignored) {}
+        }
+        c.startService(i);
     }
+
+    static volatile String khoa = null;
 
     // ------------------------------------------------------------------ kênh thông báo (Android 8+, gọi qua reflection)
     static void taoKenh(Context c) {
@@ -52,9 +60,12 @@ public class CoinService extends Service {
             Class<?> ch = Class.forName("android.app.NotificationChannel");
             Object tin = ch.getConstructor(String.class, CharSequence.class, int.class).newInstance(CH_TIN, "Tin coin nóng / giảm sâu / tin sàn", 4);
             ch.getMethod("enableVibration", boolean.class).invoke(tin, true);
+            Object im = ch.getConstructor(String.class, CharSequence.class, int.class).newInstance(CH_TIN_IM, "Tin coin (không âm thanh)", 4);
+            ch.getMethod("setSound", Uri.class, Class.forName("android.media.AudioAttributes")).invoke(im, null, null);
             Object chay = ch.getConstructor(String.class, CharSequence.class, int.class).newInstance(CH_CHAY, "Đang chạy nền", 2);
             NotificationManager.class.getMethod("createNotificationChannel", ch).invoke(nm, tin);
             NotificationManager.class.getMethod("createNotificationChannel", ch).invoke(nm, chay);
+            NotificationManager.class.getMethod("createNotificationChannel", ch).invoke(nm, im);
         } catch (Exception ignored) {
         }
     }
@@ -115,6 +126,9 @@ public class CoinService extends Service {
             loiKhoiDong = "Không mở được cổng nội bộ " + p0 + "–" + (p0 + 9);
             return;
         }
+        String k = Long.toHexString(new java.security.SecureRandom().nextLong()) + Long.toHexString(System.nanoTime());
+        m.khoa = k;
+        khoa = k;
         mayChu = m;
         core = c;
         c.batDau();
@@ -177,8 +191,11 @@ public class CoinService extends Service {
 
     /** Phần riêng Android của lõi: thông báo, tự chạy khi bật máy, thoát, cài đặt pin. */
     static final class NenTangAndroid implements Core.NenTang {
-        final CoinService s;
-        NenTangAndroid(CoinService s) { this.s = s; }
+        final CoinService s0;
+        NenTangAndroid(CoinService s) { this.s0 = s; }
+
+        /** Luôn dùng dịch vụ ĐANG sống (hệ thống có thể huỷ dịch vụ cũ và tạo dịch vụ mới trong cùng tiến trình). */
+        CoinService sv() { CoinService h = hienTai; return h != null ? h : s0; }
 
         public String ten() { return "android"; }
 
@@ -186,38 +203,38 @@ public class CoinService extends Service {
             StringBuilder b = new StringBuilder();
             for (Object x : dong) { if (b.length() > 0) b.append('\n'); b.append(x); }
             String body = b.toString();
-            Notification.Builder nb = builder(s, CH_TIN).setContentTitle(tieuDe).setContentText(dong.isEmpty() ? "" : String.valueOf(dong.get(0)))
+            Notification.Builder nb = builder(sv(), amThanh ? CH_TIN : CH_TIN_IM).setContentTitle(tieuDe).setContentText(dong.isEmpty() ? "" : String.valueOf(dong.get(0)))
                     .setStyle(new Notification.BigTextStyle().bigText(body + "\nTham khảo – không phải khuyến nghị đầu tư."))
-                    .setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH).setContentIntent(moApp(s, sym));
+                    .setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH).setContentIntent(moApp(sv(), sym));
             nb.setDefaults(amThanh ? Notification.DEFAULT_ALL : Notification.DEFAULT_LIGHTS);
-            ((NotificationManager) s.getSystemService(NOTIFICATION_SERVICE)).notify(1000 + ((tieuDe + sym).hashCode() & 0xfffff), nb.build());
+            ((NotificationManager) sv().getSystemService(NOTIFICATION_SERVICE)).notify(1000 + ((tieuDe + sym).hashCode() & 0xfffff), nb.build());
         }
 
-        public boolean khoiDong() { return prefs(s).getBoolean("khoi_dong", true); }
+        public boolean khoiDong() { return prefs(sv()).getBoolean("khoi_dong", true); }
 
         public String datKhoiDong(boolean bat) {
-            prefs(s).edit().putBoolean("khoi_dong", bat).apply();
+            prefs(sv()).edit().putBoolean("khoi_dong", bat).apply();
             return bat ? "Đã bật: Coin Nóng tự chạy nền sau khi khởi động lại điện thoại (Xiaomi/Redmi: cần bật thêm \"Tự khởi chạy\")."
                     : "Đã tắt tự chạy khi bật máy.";
         }
 
-        public void thoat() { s.dungHan(); }
+        public void thoat() { sv().dungHan(); }
 
         public String moCaiDatPin() {
             try {
-                Intent i = new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", Uri.parse("package:" + s.getPackageName()));
+                Intent i = new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", Uri.parse("package:" + sv().getPackageName()));
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                s.startActivity(i);
+                sv().startActivity(i);
             } catch (Exception e) {
-                Intent i = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + s.getPackageName()));
+                Intent i = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + sv().getPackageName()));
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                s.startActivity(i);
+                sv().startActivity(i);
             }
             return "Chọn \"Cho phép\". Trên Xiaomi/Redmi còn cần: Cài đặt → Ứng dụng → Coin Nóng → Tiết kiệm pin: Không hạn chế, và bật Tự khởi chạy.";
         }
 
-        public void trangThai(String msg) { s.capNhatTrangThai(msg); }
+        public void trangThai(String msg) { sv().capNhatTrangThai(msg); }
 
-        public void doiCheDo(boolean bat) { s.doiCheDo(bat); }
+        public void doiCheDo(boolean bat) { sv().doiCheDo(bat); }
     }
 }

@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.5.0";
+    public static final String PHIEN_BAN = "2.6.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -30,11 +30,20 @@ public final class Core {
     public volatile boolean busy = false;
     public volatile String msg = "Đang khởi động…", loi = null;
     volatile boolean lanDau = true, daNap = false;
+    volatile int soLuot = 0;
     final List<Object> canhBao = new ArrayList<>();
     volatile Map<String, Object> tinOut = map("su_kien", new ArrayList<>(), "msg", "Chưa chạy");
     final Object kick = new Object();
     volatile boolean kicked = false, dung = false;
     final Object notifyLock = new Object();
+    /** Gửi thông báo (Telegram có thể chậm tới 20 giây) trên luồng riêng để không chặn việc cập nhật dữ liệu. */
+    final java.util.concurrent.ExecutorService guiPool = java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
+        public Thread newThread(Runnable r) { Thread t = new Thread(r, "gui-thong-bao"); t.setDaemon(true); return t; } });
+
+    void guiSau(final String tieu, final List<Object> dong, final String sym) {
+        final Map<String, Object> tb = CFG.tb();
+        guiPool.execute(new Runnable() { public void run() { try { gui(tieu, dong, sym, tb); } catch (Exception ignored) {} } });
+    }
     public Binance.Nguon nguonTin = null;     // để kiểm thử
 
     public Core(File thuMuc, NenTang nt) {
@@ -87,7 +96,7 @@ public final class Core {
             for (Object[] x : moi) {
                 @SuppressWarnings("unchecked") List<Object> dong = (List<Object>) x[2];
                 themCanhBao(loai, (String) x[1], dong, (String) x[3], now);
-                try { gui((String) x[1], dong, (String) x[3], CFG.tb()); } catch (Exception ignored) {}
+                guiSau((String) x[1], dong, (String) x[3]);
                 ks.add((String) x[0]);
             }
             dd.ghi(ks, now);
@@ -139,7 +148,7 @@ public final class Core {
             if (kh == null) continue;
             List<Object> dong = list("Vào lệnh: SHORT ở giá ~" + Fmt.g6(d0(kh, "vao")) + " · Cắt lỗ: " + Fmt.g6(d0(kh, "sl")) + " · Chốt lời: "
                             + Fmt.g6(d0(kh, "tp1")) + " (hoặc " + Fmt.g6(d0(kh, "tp2")) + ")",
-                    "Đóng lệnh lúc " + new SimpleDateFormat("HH:mm dd/MM", Locale.US).format(new Date((long) d0(kh, "dong_truoc_ms"))) + " nếu chưa chạm · Khối lượng ~"
+                    "Đóng lệnh lúc " + Fmt.gioVN("HH:mm dd/MM", (long) d0(kh, "dong_truoc_ms")) + " nếu chưa chạm · Khối lượng ~"
                             + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT (chạm cắt lỗ mất " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2) + " USDT)",
                     "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo." + oiTxt(r));
             items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT NGAY " + base(s(r, "sym")) + " – vào trước " + hm(d0(kh, "vao_truoc_ms")), dong, s(r, "sym")});
@@ -196,7 +205,7 @@ public final class Core {
             if (moi.size() > 8) b.append(" … +").append(moi.size() - 8);
             List<Object> dong = list(b.toString(), "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh sau 72 giờ · rủi ro ≤0,5% vốn (lợi thế yếu)");
             themCanhBao("giam", tieu, dong, s(top, "sym"), now);
-            try { gui(tieu, dong, s(top, "sym"), CFG.tb()); } catch (Exception ignored) {}
+            guiSau(tieu, dong, s(top, "sym"));
             List<String> ks = new ArrayList<>();
             for (Map<String, Object> r : moi) ks.add(khoaGiam(r));
             dd.ghi(ks, now);
@@ -211,7 +220,7 @@ public final class Core {
 
     static String khoaGiam(Map<String, Object> r) { return "giam|" + s(r, "sym") + "|" + pyFloat(d0(r, "gia_luc_phat_hien")); }
 
-    static String hm(double ms) { return new SimpleDateFormat("HH:mm", Locale.US).format(new Date((long) ms)); }
+    static String hm(double ms) { return ms > 0 ? Fmt.gioVN("HH:mm", (long) ms) : "–"; }
 
     List<Object[]> baoTin(List<Object> ev, double now) {
         if (!Json.b(CFG.tb(), "tin_huy_niem_yet")) return new ArrayList<>();
@@ -248,11 +257,15 @@ public final class Core {
             msg = tt.msg;
             loi = null;
             double now = System.currentTimeMillis() / 1000.0;
-            baoCoinNong(out, now, lanDau && daBao().exists());   // lượt đầu chỉ ghi nhận – trừ lần cài đầu tiên chưa báo gì
+            // Lượt đầu chỉ ghi nhận (không báo lại) khi dịch vụ NỀN khởi động lại. Chế độ thủ công: lượt khi mở ứng dụng
+            // chính là lượt cập nhật – phải báo bình thường (chống trùng 72h đã tránh báo lặp).
+            boolean gieo = lanDau && daBao().exists() && Json.b(CFG.c, "chay_nen");
+            baoCoinNong(out, now, gieo);
             baoGiamSau(out, now);
             baoTinHieuShort(out, now);
-            baoDauHieu(out, now, lanDau && daBao().exists());
-            lanDau = false;
+            baoDauHieu(out, now, gieo);
+            soLuot++;
+            lanDau = tt.loadedHour == null && soLuot < 3;     // lượt đầu chưa tải đủ nến: tiếp tục chỉ ghi nhận (tối đa 3 lượt)
             tt.luuBoDem(new File(thuMuc, "nen_1h.bin"));
         } catch (Throwable e) {
             loi = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -275,7 +288,9 @@ public final class Core {
                 try { chayTin(); } catch (Throwable e) { tinOut = with(tinOut, "msg", "Lỗi đọc tin Binance: " + e.getClass().getSimpleName()); }
                 if (!busy && loi == null && tt != null) msg = tt.msg + " · bấm 🔄 để cập nhật";
             }
-            long until = System.currentTimeMillis() + (long) Math.max(1, d0(CFG.c, "cap_nhat_phut")) * 60_000;
+            // chạy nền: tối thiểu 3 phút/lượt để đỡ hao pin (tín hiệu short có cửa sổ vào 1–2 giờ nên vẫn kịp)
+            long phut = (long) Math.max(Json.b(CFG.c, "chay_nen") ? 3 : 1, d0(CFG.c, "cap_nhat_phut"));
+            long until = System.currentTimeMillis() + phut * 60_000;
             synchronized (kick) {
                 while (!kicked && !dung && (!tuDong() || System.currentTimeMillis() < until)) {
                     try { kick.wait(tuDong() ? Math.max(1, until - System.currentTimeMillis()) : 60_000); } catch (InterruptedException e) { return; }
@@ -285,7 +300,7 @@ public final class Core {
         }
     }
 
-    void chayTin() {
+    synchronized void chayTin() {
         if (tin == null) tin = new TinTuc(new TinTuc.GetJson() { public Object get(String u) throws Exception {
             if (nguonTin != null) return Json.parse(nguonTin.get(u, null));
             java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://www.binance.com" + u).openConnection();

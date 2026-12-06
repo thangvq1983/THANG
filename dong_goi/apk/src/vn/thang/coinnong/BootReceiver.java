@@ -9,6 +9,9 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
         // chỉ khi người dùng bật "Chạy nền" (mặc định tắt để không hao pin, không tốn dữ liệu)
-        if (CoinService.chayNen(c) && CoinService.prefs(c).getBoolean("khoi_dong", true)) CoinService.batDau(c);
+        try {
+            if (CoinService.chayNen(c) && CoinService.prefs(c).getBoolean("khoi_dong", true)) CoinService.batDau(c, true);
+        } catch (Exception ignored) {          // Xiaomi/Redmi chặn chạy nền: bỏ qua, không làm sập ứng dụng
+        }
     }
 }

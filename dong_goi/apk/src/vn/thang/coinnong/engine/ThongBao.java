@@ -55,7 +55,9 @@ public final class ThongBao {
     public static Object[] gcal(String url, String token, String tieuDe, String moTa) {
         if (url == null || !url.startsWith(GCAL_PREFIX) || token == null || token.isEmpty()) return new Object[]{false, "Chưa điền Google Calendar"};
         try {
-            Object[] r = post(url, Json.dump(map("token", token, "title", tieuDe, "description", moTa, "side", "SHORT",
+            String u = tieuDe == null ? "" : tieuDe.toUpperCase(Locale.ROOT);   // hướng theo nội dung, không mặc định SHORT
+            String side = u.contains("LONG") ? "LONG" : u.contains("SHORT") ? "SHORT" : "INFO";
+            Object[] r = post(url, Json.dump(map("token", token, "title", tieuDe, "description", moTa, "side", side,
                     "start_ms", (double) (System.currentTimeMillis() + 120_000), "minutes", 30.0, "remind_min", 1.0)), 20000);
             Map<String, Object> d = m(Json.parse((String) r[1]));
             boolean ok = Json.b(d, "ok");

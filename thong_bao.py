@@ -102,7 +102,9 @@ def gcal(url, token, tieu_de, mo_ta, now=None):
         return False, "Chưa điền Google Calendar"
     import requests
     now = now or time.time()
-    payload = {"token": token, "title": tieu_de, "description": mo_ta, "side": "SHORT",
+    u = tieu_de.upper()                                           # hướng theo nội dung thông báo, không mặc định SHORT
+    side = "LONG" if "LONG" in u else "SHORT" if "SHORT" in u else "INFO"
+    payload = {"token": token, "title": tieu_de, "description": mo_ta, "side": side,
                "start_ms": int((now + 120) * 1000), "minutes": 30, "remind_min": 1}
     try:
         r = requests.post(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),

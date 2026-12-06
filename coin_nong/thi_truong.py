@@ -45,13 +45,20 @@ def atr1h(k, n=14):
     return ema(tr, 2 * n - 1)[-1]
 
 
-def su_kien_gan(k, gio=72):
-    """Chỉ số nến 1h đầu tiên trong `gio` giờ qua có giá đóng ≥ 1,3 × giá đóng 24h trước (lần tăng nóng), hoặc None."""
+def su_kien_gan(k, gio=72, onboard=None):
+    """
+    Lần tăng nóng gần nhất (chỉ số nến 1h) nếu nó nằm trong `gio` giờ qua, hoặc None – ĐÚNG định nghĩa đã kiểm chứng:
+    nến 1h đóng ≥ 1,3 × giá 24h trước; là lần ĐẦU TIÊN sau ít nhất 72 giờ không có lần nóng nào; coin đã niêm yết ≥ 7 ngày.
+    (Không được "trượt" sang nến sau khi lần nóng thật đã quá 72 giờ – nếu không sẽ báo SHORT ngoài khoảng đã kiểm chứng.)
+    """
     n = len(k)
-    for i in range(max(24, n - gio), n):
-        if k[i]["c"] >= 1.3 * k[i - 24]["c"] and k[i]["t"] - k[i - 24]["t"] == 24 * H:
-            return i
-    return None
+    last = None
+    for i in range(24, n):
+        if k[i]["c"] >= 1.3 * k[i - 24]["c"] and k[i]["t"] - k[i - 24]["t"] == 24 * H and (last is None or i - last > 72):
+            if onboard and k[i]["t"] + H - onboard < 7 * 24 * H:
+                continue
+            last = i
+    return last if last is not None and last >= n - gio else None
 
 
 def gay_cau_truc(k, i0):
@@ -86,6 +93,7 @@ class ThiTruong:
         self.oi_nhe = {}               # sym -> (thời điểm tải, OI 4h/24h + long/short) cho MỌI coin, tải dần
         self.san_khac_bat, self.oi_tat_ca_bat, self.oi_moi_luot = True, True, 40
         self.mau, self.tong_quan = {}, {}
+        self.fchot, self.fchot_t = {}, 0  # sym -> (thời điểm, funding kỳ gần nhất ĐÃ CHỐT)
 
     # ------------------------------------------------------------------ dữ liệu
     def _universe(self):
@@ -142,16 +150,18 @@ class ThiTruong:
         self._klines(now_ms)
         self.tick = {t["symbol"]: t for t in self.cli.ticker_24h() if t["symbol"] in self.onboard}
         self.prem = {p["symbol"]: p for p in self.cli.premium_index_all()}
+        self._lay_funding_chot(now_ms)
         out = self.compute(now_ms)
-        with self.lock:
-            self.out = out                                 # hiện danh sách ngay, OI gắn sau
+        if self.out is None:                               # lần đầu: hiện danh sách ngay; các lượt sau chỉ thay khi đã gắn đủ tín hiệu
+            with self.lock:
+                self.out = out
         out = dict(out, dang_nong=[dict(r) for r in out["dang_nong"]], da_nong=[dict(r) for r in out["da_nong"]])
         self._gan_oi(out)
         self._gan_tin_hieu(out)
         self._gan_tong_hop(out, now_ms)
         with self.lock:
             self.out = out
-        self.msg = f"Cập nhật {time.strftime('%H:%M:%S')} · {len(self.k)} coin"
+        self.msg = f"Cập nhật {time.strftime('%H:%M:%S', time.gmtime(time.time() + 7 * 3600))} · {len(self.k)} coin"
         return out
 
     def _gan_oi(self, out):
@@ -229,8 +239,8 @@ class ThiTruong:
         if key in self.luc_nong:
             return self.luc_nong[key]
         fr = self.cli.funding_rate(s, 100)
-        g = self.cli.global_long_short(s, "1h", 100)
         T = t_nong + H                                     # lúc nến nóng đóng
+        g = self.cli.global_long_short_luc(s, T)           # khung 5 phút, giống dữ liệu kiểm chứng
         val = (THS.gia_tri_luc(fr, t_nong, "fundingRate", lech=None) if fr else None,
                THS.gia_tri_luc(g, T, "longShortRatio"))
         if len(self.luc_nong) > 500:
@@ -243,7 +253,7 @@ class ThiTruong:
         for lst in ("dang_nong", "da_nong"):
             for r in out.get(lst) or []:
                 k = self.k.get(r["sym"]) or []
-                i0 = su_kien_gan(k)
+                i0 = su_kien_gan(k, onboard=self.onboard.get(r["sym"]))
                 if i0 is None:
                     r["tin_hieu_short"] = None
                     continue
@@ -268,17 +278,38 @@ class ThiTruong:
         t = self.tick.get(s)
         return float(t["lastPrice"]) if t else self.k[s][-1]["c"]
 
-    def _funding(self, s):
+    def _lay_funding_chot(self, now_ms):
+        """Funding ĐÃ CHỐT gần nhất của mọi coin (kiểm chứng dùng số này, không dùng funding dự kiến). Làm mới mỗi 5 phút."""
+        if now_ms - self.fchot_t < 5 * 60_000:
+            return
+        try:
+            moi = {}
+            for a, b in ((now_ms - 9 * H, now_ms - 4 * H), (now_ms - 4 * H + 1, now_ms)):
+                for r in self.cli.funding_rate_all(a, b) or []:
+                    t = int(r.get("fundingTime") or 0)
+                    if r.get("symbol") and t >= moi.get(r["symbol"], (0, 0))[0]:
+                        moi[r["symbol"]] = (t, float(r.get("fundingRate") or 0))
+            if moi:
+                self.fchot, self.fchot_t = moi, now_ms
+        except Exception:
+            self.fchot_t = now_ms - 4 * 60_000             # lỗi: thử lại sau ~1 phút, tạm dùng funding dự kiến
+
+    def _funding_du_kien(self, s):
         try:
             return float((self.prem.get(s) or {}).get("lastFundingRate") or 0)
         except ValueError:
             return 0.0
 
+    def _funding(self, s):
+        """Funding kỳ GẦN NHẤT ĐÃ CHỐT (giống kiểm chứng); thiếu thì dùng funding dự kiến."""
+        x = self.fchot.get(s)
+        return x[1] if x else self._funding_du_kien(s)
+
     def _row(self, s):
         t = self.tick.get(s) or {}
         k = self.k.get(s) or []
         return {"sym": s, "gia": self._price(s) if k or t else None, "pct24": float(t.get("priceChangePercent") or 0),
-                "vol24": float(t.get("quoteVolume") or 0), "funding": self._funding(s)}
+                "vol24": float(t.get("quoteVolume") or 0), "funding": self._funding(s), "funding_du_kien": self._funding_du_kien(s)}
 
     def _row_day_du(self, s, k):
         """Dòng của danh sách 'Toàn thị trường': thêm chỉ số từ nến 1h (4h, 7 ngày, EMA 20 ngày, mua chủ động…)."""
@@ -302,7 +333,7 @@ class ThiTruong:
             f = PT.features(k, row["funding"], self.onboard.get(s), now_ms, price=price)
             if f is None:
                 continue
-            i0 = su_kien_gan(k)
+            i0 = su_kien_gan(k, onboard=self.onboard.get(s))
             ig = GS.su_kien_giam(k)
             if ig is not None:
                 bj = btc_map.get(k[ig]["t"])
@@ -327,6 +358,7 @@ class ThiTruong:
         sap.sort(key=lambda r: -r["diem"])
         dang.sort(key=lambda r: -r["dac_trung"]["tang24"])
         da.sort(key=lambda r: r["gio_tu_su_kien"])
+        GS.chia_rui_ro(giam)
         giam.sort(key=lambda r: (not r["trong_cua_so"], r["gio_tu_su_kien"], r["giam_luc_phat_hien"]))
         all_rows.sort(key=lambda r: -r["vol24"])
         return {"time": now_ms, "sap_nong": sap[:40], "dang_nong": dang, "da_nong": da, "giam_sau": giam, "tat_ca": all_rows,
@@ -337,7 +369,11 @@ class ThiTruong:
                              "chien_luoc": self.stats.get("chien_luoc"), "chi_phi": self.stats.get("chi_phi")}}
 
     def _da_nong(self, s, k, i0, row, now_ms):
-        f0 = PT.features(k[:i0 + 1], row["funding"], self.onboard.get(s), k[i0]["t"] + H)
+        try:                                               # nhóm lịch sử theo funding LÚC NÓNG (như kiểm chứng), không phải funding hiện tại
+            fn = self._so_lieu_luc_nong(s, k[i0]["t"])[0]
+        except Exception:
+            fn = None
+        f0 = PT.features(k[:i0 + 1], row["funding"] if fn is None else fn, self.onboard.get(s), k[i0]["t"] + H)
         key, cell = PT.lookup(self.stats, f0)
         broke, pk = gay_cau_truc(k, i0)
         price = row["gia"]
@@ -358,9 +394,10 @@ class ThiTruong:
         out = self.out or {}
         k = self.k.get(s)
         info = None
-        for lst in ("sap_nong", "dang_nong", "da_nong", "giam_sau"):     # giảm sâu (mới nhất) được ưu tiên
+        for lst in ("sap_nong", "dang_nong", "da_nong", "giam_sau"):
             for r in out.get(lst) or []:
-                if r["sym"] == s:
+                # coin vừa nóng vừa từng giảm sâu: giảm sâu chỉ được ưu tiên khi còn trong cửa sổ long hồi
+                if r["sym"] == s and (lst != "giam_sau" or info is None or r.get("trong_cua_so")):
                     info = dict(r, danh_sach=lst)
         if not k or len(k) < 30:
             return {"sym": s, "info": info, "ke_hoach": None}
@@ -381,7 +418,7 @@ class ThiTruong:
             plans[side] = {"vao": price, "sl": sl, "sl_pct": pct * 100, "tp1": tp(1.5), "tp2": tp(2), "tp3": tp(3),
                            "qua_xa": pct > 0.25,
                            "gia_tri_lenh": self.von * self.rr / 100 / (pct + 0.003), "rui_ro_usdt": self.von * self.rr / 100,
-                           "don_bay_toi_da": max(1, min(20, int(0.5 / (pct + 0.003))))}
+                           "don_bay_toi_da": max(1, min(20, int(1 / (2 * (pct + 0.003) + 0.01))))}
         st = (out.get("tong_ket") or {}).get("chien_luoc") or {}
         kiem_chung = {
             "LONG": {"ten": "Long coin trong top 'sắp nóng' (vào ngay hoặc chờ phá đỉnh 24h), cắt lỗ 2 ATR(1h)",

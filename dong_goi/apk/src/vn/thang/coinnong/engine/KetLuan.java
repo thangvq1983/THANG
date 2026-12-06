@@ -126,7 +126,7 @@ public final class KetLuan {
             Map<String, Object> e = m(o);
             String loai = s(e, "loai"), tt = s(e, "trang_thai"), hd = s(e, "huong_dan") == null ? "" : s(e, "huong_dan");
             if ("HUY_SPOT".equals(loai) && "CÓ THỂ SHORT".equals(tt))
-                return kq(base, "SHORT", "short", "SHORT NGAY – tin hủy niêm yết spot", "Đã kiểm chứng: +6,2% mỗi lệnh (sau phí) · mẫu còn nhỏ: 24 tin",
+                return kq(base, "SHORT", "short", "SHORT NGAY – tin hủy niêm yết spot", "Đã kiểm chứng: trung bình +3,8% đến +6,5% mỗi lệnh sau phí (vào càng sớm càng tốt) · mẫu nhỏ: 24 tin – kết quả thật có thể kém hơn",
                         list(hd, "Cách vào này có lãi ở cả hai giai đoạn kiểm chứng."),
                         "Điểm vào: SHORT ngay ở giá hiện tại" + (coGia ? " (~" + Fmt.g6(gia) + ")" : "")
                                 + ". Cắt lỗ: cao hơn giá vào 15%" + (coGia ? " (" + Fmt.g6(gia * 1.15) + ")" : "")
@@ -146,10 +146,10 @@ public final class KetLuan {
             base = map("bang", bang, "diem", diem(bang, true));
             String so = Fmt.f("%,d lần tương tự: %.0f%% giá cao hơn sau 72h, %.0f%% hồi ≥20%%, nhưng %.0f%% giảm thêm ≥20%%.",
                     (long) d0(ls, "n"), d0(ls, "cao_hon_72h") * 100, d0(ls, "hoi20_72h") * 100, d0(ls, "giam_them20_72h") * 100);
-            String ks = "Không short tiếp: lỗ ở cả hai giai đoạn kiểm chứng (−0,31R / −0,16R mỗi lệnh).";
+            String ks = "Không short tiếp: lỗ ở cả hai giai đoạn kiểm chứng (khi cả thị trường sập: −0,39R / −0,47R mỗi lệnh).";
             if (b(info, "trong_cua_so"))
                 return kq(base, "LONG", "long", "LONG HỒI NGAY – thử nghiệm (cả thị trường sập)", "Lợi thế YẾU: có lãi ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
-                        list(so, "Long ngay, giữ 72 giờ: +6,3% (giai đoạn dò) / +11,4% (giai đoạn kiểm tra lại) mỗi lệnh. Tính theo ngày chỉ +2,1%, khoảng 55% số ngày sập có lãi.",
+                        list(so, "Đúng cách vào này (long ngay, cắt lỗ −20%, giữ 72 giờ): +0,21R (giai đoạn dò, chưa chắc chắn) / +0,40R (giai đoạn kiểm tra lại) mỗi lệnh. Nhưng lãi dồn vào vài cú sập lớn: tính theo ngày chỉ +0,05R / +0,13R, khoảng một nửa số ngày sập bị lỗ.",
                                 "Vào trễ quá 2 giờ thì gần như hết lợi thế.", ks),
                         "Điểm vào: LONG ngay ở giá hiện tại" + (coGia ? " (~" + Fmt.g6(gia) + ")" : "")
                                 + ". Cắt lỗ: thấp hơn giá vào 20%" + (coGia ? " (" + Fmt.g6(gia * 0.8) + ")" : "")
@@ -168,29 +168,30 @@ public final class KetLuan {
             List<Object> lyDo = new ArrayList<>();
             if (g72 != null) lyDo.add(Fmt.f("Các lần tương tự: %.0f%% giá thấp hơn sau 72h", g72 * 100)
                     + (sq != null ? Fmt.f(", nhưng %.0f%% còn tăng thêm ≥20%% trước đó.", sq * 100) : "."));
-            if (d0(dm, "CAM") > 0) {
-                List<Object> cam = new ArrayList<>();
-                for (Object o : bang) if ("CAM".equals(s(m(o), "nghieng"))) cam.add(s(m(o), "chi_so") + ": " + s(m(o), "bang_chung"));
-                cam.addAll(lyDo);
-                cam.add("Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng.");
-                return kq(base, "ĐỨNG NGOÀI", "cam", "KHÔNG VÀO LỆNH – dễ bị ép giá", "Luật né đã kiểm chứng ở cả 2 giai đoạn", cam,
-                        "Không short, không long coin này. Bỏ qua.", null);
-            }
             Map<String, Object> th = mm(info, "tin_hieu_short");
             if (th == null) th = new HashMap<>();
             Map<String, Object> tk = mm(loadKiemChung(), "tin_hieu_short");
             String soTh = tk != null && s(tk, "tom_tat") != null ? s(tk, "tom_tat") : "Lợi thế YẾU, chưa chắc chắn";
             String tt = s(th, "trang_thai");
             List<Object> thLy = ll(th, "ly_do") == null ? new ArrayList<>() : ll(th, "ly_do");
+            if (d0(dm, "CAM") > 0) {
+                List<Object> cam = new ArrayList<>();
+                for (Object o : bang) if ("CAM".equals(s(m(o), "nghieng"))) cam.add(s(m(o), "chi_so") + ": " + s(m(o), "bang_chung"));
+                cam.addAll(lyDo);
+                cam.add("Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng.");
+                if ("VAO".equals(tt)) cam.add("Có tín hiệu short gãy đà tăng nhưng bị bỏ qua cho an toàn: chỉ số hiện tại nằm trong nhóm dễ bị ép giá.");
+                return kq(base, "ĐỨNG NGOÀI", "cam", "KHÔNG VÀO LỆNH – dễ bị ép giá", "Luật né đã kiểm chứng ở cả 2 giai đoạn", cam,
+                        "Không short, không long coin này. Bỏ qua.", null);
+            }
             if ("VAO".equals(tt)) {
                 List<Object> ly = new ArrayList<>(thLy);
                 if (tk != null && ll(tk, "canh_bao") != null) ly.addAll(ll(tk, "canh_bao"));
                 ly.addAll(lyDo);
                 double sl = d0(th, "sl"), r = coGia ? sl - gia : 0;
                 String vao = coGia && r > 0
-                        ? "Điểm vào: SHORT ngay ở giá hiện tại (~" + Fmt.g6(gia) + "), chậm nhất 1 giờ sau tín hiệu. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: "
+                        ? "Điểm vào: SHORT ngay ở giá hiện tại (~" + Fmt.g6(gia) + "), chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: "
                           + Fmt.g6(gia - 1.5 * r) + " (hoặc " + Fmt.g6(gia - 2 * r) + "). "
-                        : "Điểm vào: SHORT ngay, chậm nhất 1 giờ sau tín hiệu. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: 1,5 lần khoảng cắt lỗ. ";
+                        : "Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: 1,5 lần khoảng cắt lỗ. ";
                 Map<String, Object> rr = kq(base, "SHORT", "short", "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)", soTh, ly,
                         vao + "Quá 72 giờ chưa chạm thì đóng lệnh. Rủi ro tối đa 0,5% vốn.", null);
                 rr.put("tin_hieu", th);

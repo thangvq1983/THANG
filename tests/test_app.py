@@ -162,6 +162,14 @@ class TestApp(unittest.TestCase):
         self.assertEqual(c.getresponse().status, 403)                    # chặn DNS rebinding
         c.close()
 
+    def _cho_gui(self, n, han=3.0):
+        """Thông báo gửi trên luồng nền – chờ tối đa `han` giây cho đủ `n` thông báo rồi kiểm tra."""
+        t = time.time() + han
+        while len(self.sent) < n and time.time() < t:
+            time.sleep(0.01)
+        time.sleep(0.05)
+        self.assertEqual(len(self.sent), n)
+
     def test_port_range(self):
         self.assertEqual(CH.chuan_hoa(dict(CH.copy.deepcopy(CH.MAC_DINH), port=99999))["port"], 8687)
 
@@ -173,7 +181,7 @@ class TestApp(unittest.TestCase):
         n0 = len(self.sent)
         moi = app.bao_giam_sau({"giam_sau": rows}, 5000)
         self.assertEqual(len(moi), 12)
-        self.assertEqual(len(self.sent), n0 + 1)                       # gộp thành 1 thông báo
+        self._cho_gui(n0 + 1)                       # gộp thành 1 thông báo
         self.assertIn("12 coin", self.sent[-1][0])
         self.assertIn("C11", self.sent[-1][1][0])                       # coin giảm sâu nhất lên đầu
         self.assertEqual(app.bao_giam_sau({"giam_sau": rows}, 5100), [])   # không báo lại
@@ -189,7 +197,7 @@ class TestApp(unittest.TestCase):
         moi = app.bao_coin_nong(out, 1200)
         self.assertEqual(len(moi), 1)
         self.assertIn("YUSDT".replace("USDT", ""), moi[0][1])
-        self.assertEqual(len(self.sent), n0 + 1)
+        self._cho_gui(n0 + 1)
         self.assertEqual(app.S["canh_bao"][-1]["sym"], "YUSDT")
 
     def test_tin_alerts(self):

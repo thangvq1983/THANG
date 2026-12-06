@@ -94,10 +94,10 @@ public final class TinTuc {
 
     static Map<String, Object> keHoach(Double gia, double von, double rr, Map<String, Object> Q, long nowMs) {
         if (gia == null || gia <= 0) return null;
-        double slPct = d0(Q, "sl_pct") / 100, ruiRo = von * rr / 100;
+        double slPct = d0(Q, "sl_pct") / 100, ruiRo = von * Math.min(rr, 1.0) / 100;   // tối đa 1% vốn
         return map("vao", gia, "sl", gia * (1 + slPct), "sl_pct", Q.get("sl_pct"), "thoat_luc_ms", (double) (nowMs + (long) (d0(Q, "giu_gio") * 3600_000)),
                 "giu_gio", Q.get("giu_gio"), "rui_ro_usdt", ruiRo, "gia_tri_lenh", ruiRo / (slPct + d0(Q, "phi_pct") / 100),
-                "don_bay_toi_da", (double) Math.max(1, Math.min(5, (int) (0.5 / (slPct + 0.003)))));
+                "don_bay_toi_da", (double) Math.max(1, Math.min(5, (int) (1 / (2 * (slPct + 0.003) + 0.01)))));
     }
 
     public synchronized int lay(long nowMs) {
@@ -121,7 +121,7 @@ public final class TinTuc {
         for (Iterator<Map<String, Object>> it = bai.values().iterator(); it.hasNext(); ) if (nowMs - d0(it.next(), "t") > GIU_NGAY * 86400_000L) it.remove();
         if (ok > 0) {
             if (ok == MUC.length) loi = null;
-            msg = "Tin Binance cập nhật " + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
+            msg = "Tin Binance cập nhật " + Fmt.gioVN("HH:mm:ss", System.currentTimeMillis());
         } else msg = "Không tải được tin Binance (" + loi + ")";
         return ok;
     }

@@ -12,8 +12,10 @@ public final class MayChu {
     final Core core;
     final int port;
     ServerSocket ss;
-    final ExecutorService pool = Executors.newFixedThreadPool(8, new ThreadFactory() { public Thread newThread(Runnable r) { Thread t = new Thread(r, "http"); t.setDaemon(true); return t; } });
+    final ExecutorService pool = Executors.newCachedThreadPool(new ThreadFactory() { public Thread newThread(Runnable r) { Thread t = new Thread(r, "http"); t.setDaemon(true); return t; } });
     volatile byte[] page, lwc, icon;
+    /** Khoá ngẫu nhiên mỗi lần chạy (Android): chỉ giao diện của ứng dụng biết – app khác trên máy không đổi được cài đặt. */
+    public volatile String khoa = null;
 
     public MayChu(Core core, int port) { this.core = core; this.port = port; }
 
@@ -139,6 +141,8 @@ public final class MayChu {
         }
         if (!method.equals("POST")) return raw(404, "{\"error\":\"not found\"}");
         if (!originOk(h)) return raw(403, "{\"error\":\"forbidden\"}");
+        String k = khoa;
+        if (k != null && !k.equals(h.get("x-khoa"))) return raw(403, "{\"error\":\"forbidden\"}");
         Map<String, Object> b = null;
         try { b = m(Json.parse(new String(body, StandardCharsets.UTF_8))); } catch (Exception ignored) {}
         if (b == null) b = new HashMap<>();

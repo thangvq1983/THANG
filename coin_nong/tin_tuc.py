@@ -89,10 +89,10 @@ def ke_hoach(gia, von, rr_pct, Q, now_ms):
     if not gia or gia <= 0:
         return None
     sl_pct = Q["sl_pct"] / 100
-    rui_ro = von * rr_pct / 100
+    rui_ro = von * min(rr_pct, 1.0) / 100            # lợi thế yếu: rủi ro tối đa 1% vốn dù cài cao hơn
     return {"vao": gia, "sl": gia * (1 + sl_pct), "sl_pct": Q["sl_pct"], "thoat_luc_ms": now_ms + int(Q["giu_gio"] * 3600_000),
             "giu_gio": Q["giu_gio"], "rui_ro_usdt": rui_ro, "gia_tri_lenh": rui_ro / (sl_pct + Q["phi_pct"] / 100),
-            "don_bay_toi_da": max(1, min(5, int(0.5 / (sl_pct + 0.003))))}
+            "don_bay_toi_da": max(1, min(5, int(1 / (2 * (sl_pct + 0.003) + 0.01))))}
 
 
 class TinTuc:
@@ -128,7 +128,7 @@ class TinTuc:
             del self.bai[c]
         if ok:
             self.loi = None if ok == len(MUC) else self.loi
-            self.msg = f"Tin Binance cập nhật {time.strftime('%H:%M:%S')}"
+            self.msg = f"Tin Binance cập nhật {time.strftime('%H:%M:%S', time.gmtime(time.time() + 7 * 3600))}"
         else:
             self.msg = f"Không tải được tin Binance ({self.loi})"
         return ok

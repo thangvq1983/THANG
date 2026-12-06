@@ -55,8 +55,8 @@ public class MainActivity extends Activity {
                 h.postDelayed(new Runnable() { public void run() { moKhiSanSang(); } }, 1500);
             }
         });
-        web.loadData("<html><body style='background:#0b0e11;color:#eaecef;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:90vh'>"
-                + "<div style='text-align:center'><div style='font-size:42px'>⚡</div>Coin Nóng đang khởi động…</div></body></html>", "text/html; charset=utf-8", "UTF-8");
+        web.loadDataWithBaseURL(null, "<html><body style='background:#0b0e11;color:#eaecef;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:90vh'>"
+                + "<div style='text-align:center'><div style='font-size:42px'>⚡</div>Coin Nóng đang khởi động…</div></body></html>", "text/html", "UTF-8", null);
         setContentView(web);
         symCho = getIntent().getStringExtra("sym");
         moKhiSanSang();
@@ -70,13 +70,13 @@ public class MainActivity extends Activity {
                 if (p > 0 && ok(p)) {
                     String sym = symCho;
                     symCho = null;
-                    final String url = "http://127.0.0.1:" + p + "/" + (sym != null && sym.matches("[A-Z0-9]{2,30}") ? "?s=" + sym : "");
+                    final String url = "http://127.0.0.1:" + p + "/" + (sym != null && sym.matches("[A-Z0-9]{2,30}") ? "?s=" + sym : "") + (CoinService.khoa != null ? "#k=" + CoinService.khoa : "");
                     runOnUiThread(new Runnable() { public void run() { web.loadUrl(url); } });
                     return;
                 }
                 if (CoinService.loiKhoiDong != null) {
                     final String m = CoinService.loiKhoiDong;
-                    runOnUiThread(new Runnable() { public void run() { web.loadData("<p style='color:#f6465d;padding:20px'>" + m + "</p>", "text/html; charset=utf-8", "UTF-8"); } });
+                    runOnUiThread(new Runnable() { public void run() { web.loadDataWithBaseURL(null, "<p style='color:#f6465d;padding:20px'>" + m + "</p>", "text/html", "UTF-8", null); } });
                     return;
                 }
                 try { Thread.sleep(250); } catch (InterruptedException e) { return; }

@@ -43,11 +43,16 @@ public final class ThiTruong {
         return out;
     }
 
-    static Integer suKienGan(List<K> k, int gio) {
+    /** Lần tăng nóng gần nhất nếu nằm trong `gio` giờ qua – đúng định nghĩa kiểm chứng (cách lần trước > 72 giờ, coin niêm yết ≥ 7 ngày). */
+    static Integer suKienGan(List<K> k, int gio, Double onboard) {
         int n = k.size();
-        for (int i = Math.max(24, n - gio); i < n; i++)
-            if (k.get(i).c >= 1.3 * k.get(i - 24).c && k.get(i).t - k.get(i - 24).t == 24 * H) return i;
-        return null;
+        Integer last = null;
+        for (int i = 24; i < n; i++)
+            if (k.get(i).c >= 1.3 * k.get(i - 24).c && k.get(i).t - k.get(i - 24).t == 24 * H && (last == null || i - last > 72)) {
+                if (onboard != null && onboard > 0 && k.get(i).t + H - onboard < 7 * 24 * H) continue;
+                last = i;
+            }
+        return last != null && last >= n - gio ? last : null;
     }
 
     static Object[] gayCauTruc(List<K> k, int i0) {
@@ -124,8 +129,9 @@ public final class ThiTruong {
         for (Object o : cli.ticker24h()) { Map<String, Object> x = m(o); if (onboard.containsKey(s(x, "symbol"))) t.put(s(x, "symbol"), x); }
         for (Object o : cli.premiumIndexAll()) { Map<String, Object> x = m(o); p.put(s(x, "symbol"), x); }
         tick = t; prem = p;
+        layFundingChot(nowMs);
         Map<String, Object> o = compute(nowMs);
-        out = o;
+        if (out == null) out = o;                          // lần đầu hiện ngay; các lượt sau chỉ thay khi đã gắn đủ tín hiệu
         Map<String, Object> o2 = new LinkedHashMap<>(o);
         for (String lst : new String[]{"dang_nong", "da_nong"}) {
             List<Object> c = new ArrayList<>();
@@ -136,7 +142,7 @@ public final class ThiTruong {
         ganTinHieu(o2);
         ganTongHop(o2, nowMs);
         out = o2;
-        msg = "Cập nhật " + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + " · " + k.size() + " coin";
+        msg = "Cập nhật " + Fmt.gioVN("HH:mm:ss", System.currentTimeMillis()) + " · " + k.size() + " coin";
         return o2;
     }
 
@@ -244,7 +250,7 @@ public final class ThiTruong {
         Double[] v = lucNong.get(key);
         if (v != null) return v;
         List<Object> fr = cli.fundingRate(s, 100);
-        List<Object> g = cli.globalLongShort(s, "1h", 100);
+        List<Object> g = cli.globalLongShortLuc(s, tNong + H);
         v = new Double[]{fr == null || fr.isEmpty() ? null : TinHieuShort.giaTriLuc(fr, tNong, "fundingRate", -1),
                 TinHieuShort.giaTriLuc(g, tNong + H, "longShortRatio", 20 * 60_000L)};
         if (lucNong.size() > 500) lucNong.clear();
@@ -256,7 +262,7 @@ public final class ThiTruong {
         for (String lst : new String[]{"dang_nong", "da_nong"}) for (Object x : ll(o, lst)) {
             Map<String, Object> r = m(x);
             List<K> kk = k.get(s(r, "sym"));
-            Integer i0 = kk == null ? null : suKienGan(kk, 72);
+            Integer i0 = kk == null ? null : suKienGan(kk, 72, onboard.get(s(r, "sym")));
             if (i0 == null) { r.put("tin_hieu_short", null); continue; }
             try {
                 Double[] v = soLieuLucNong(s(r, "sym"), kk.get(i0).t);
@@ -282,14 +288,41 @@ public final class ThiTruong {
         return kk.get(kk.size() - 1).c;
     }
 
-    double funding(String s) { Double f = d(prem.get(s), "lastFundingRate"); return f == null ? 0.0 : f; }
+    volatile Map<String, double[]> fchot = new HashMap<>();   // sym -> {thời điểm, funding kỳ gần nhất ĐÃ CHỐT}
+    volatile long fchotT = 0;
+
+    /** Funding ĐÃ CHỐT gần nhất của mọi coin (kiểm chứng dùng số này). Làm mới mỗi 5 phút. */
+    void layFundingChot(long now) {
+        if (now - fchotT < 5 * 60_000L) return;
+        try {
+            Map<String, double[]> moi = new HashMap<>();
+            long[][] w = {{now - 9 * H, now - 4 * H}, {now - 4 * H + 1, now}};
+            for (long[] ab : w) {
+                List<Object> rs = cli.fundingRateAll(ab[0], ab[1]);
+                if (rs != null) for (Object o : rs) {
+                    Map<String, Object> r = m(o);
+                    String sy = s(r, "symbol");
+                    Double tt = d(r, "fundingTime"), fr = d(r, "fundingRate");
+                    if (sy == null || tt == null) continue;
+                    double[] cu = moi.get(sy);
+                    if (cu == null || tt >= cu[0]) moi.put(sy, new double[]{tt, fr == null ? 0 : fr});
+                }
+            }
+            if (!moi.isEmpty()) { fchot = moi; fchotT = now; }
+        } catch (Exception e) { fchotT = now - 4 * 60_000L; }
+    }
+
+    double fundingDuKien(String s) { Double f = d(prem.get(s), "lastFundingRate"); return f == null ? 0.0 : f; }
+
+    /** Funding kỳ gần nhất ĐÃ CHỐT (giống kiểm chứng); thiếu thì dùng funding dự kiến. */
+    double funding(String s) { double[] x = fchot.get(s); return x != null ? x[1] : fundingDuKien(s); }
 
     Map<String, Object> row(String s) {
         Map<String, Object> t = tick.get(s);
         if (t == null) t = new HashMap<>();
         List<K> kk = k.get(s);
         return map("sym", s, "gia", (kk != null && !kk.isEmpty()) || !t.isEmpty() ? price(s) : null, "pct24", d0(t, "priceChangePercent"),
-                "vol24", d0(t, "quoteVolume"), "funding", funding(s));
+                "vol24", d0(t, "quoteVolume"), "funding", funding(s), "funding_du_kien", fundingDuKien(s));
     }
 
     public Map<String, Object> compute(long nowMs) {
@@ -311,7 +344,7 @@ public final class ThiTruong {
             Double price = d(row, "gia");
             Map<String, Object> f = PhanTich.features(kk, d0(row, "funding"), onboard.get(s), nowMs, price);
             if (f == null) continue;
-            Integer i0 = suKienGan(kk, 72);
+            Integer i0 = suKienGan(kk, 72, onboard.get(s));
             Integer ig = GiamSau.suKienGiam(kk, 72);
             if (ig != null) {
                 Integer bj = btcMap.get(kk.get(ig).t);
@@ -337,6 +370,7 @@ public final class ThiTruong {
         Collections.sort(sap, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(b, "diem"), d0(a, "diem")); } });
         Collections.sort(dang, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(mm(b, "dac_trung"), "tang24"), d0(mm(a, "dac_trung"), "tang24")); } });
         Collections.sort(da, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(a, "gio_tu_su_kien"), d0(b, "gio_tu_su_kien")); } });
+        GiamSau.chiaRuiRo(giam, 1.0);
         Collections.sort(giam, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) {
             int c = Boolean.compare(!Json.b(a, "trong_cua_so"), !Json.b(b, "trong_cua_so"));
             if (c != 0) return c;
@@ -354,7 +388,9 @@ public final class ThiTruong {
     }
 
     Map<String, Object> daNong(String s, List<K> kk, int i0, Map<String, Object> row) {
-        Map<String, Object> f0 = PhanTich.features(kk.subList(0, i0 + 1), d0(row, "funding"), onboard.get(s), kk.get(i0).t + H, null);
+        Double fn = null;                                  // nhóm lịch sử theo funding LÚC NÓNG (như kiểm chứng)
+        try { fn = soLieuLucNong(s, kk.get(i0).t)[0]; } catch (Exception ignored) {}
+        Map<String, Object> f0 = PhanTich.features(kk.subList(0, i0 + 1), fn == null ? d0(row, "funding") : fn, onboard.get(s), kk.get(i0).t + H, null);
         Object[] lk = PhanTich.lookup(stats, f0);
         Map<String, Object> cell = m(lk[1]);
         Object[] gc = gayCauTruc(kk, i0);
@@ -379,7 +415,8 @@ public final class ThiTruong {
         Map<String, Object> info = null;
         for (String lst : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau"}) {
             List<Object> L = ll(o, lst);
-            if (L != null) for (Object x : L) if (s.equals(s(m(x), "sym"))) info = with(m(x), "danh_sach", lst);
+            if (L != null) for (Object x : L)   // coin vừa nóng vừa từng giảm sâu: giảm sâu chỉ ưu tiên khi còn trong cửa sổ long hồi
+                if (s.equals(s(m(x), "sym")) && (!lst.equals("giam_sau") || info == null || Json.b(m(x), "trong_cua_so"))) info = with(m(x), "danh_sach", lst);
         }
         if (kk == null || kk.size() < 30) return map("sym", s, "info", info, "ke_hoach", null);
         double price = price(s), at = PhanTich.atrLast(kk, 14);
@@ -399,7 +436,7 @@ public final class ThiTruong {
             for (int j = 0; j < 3; j++) { double v = price + dd * rs[j] * risk; tp[j] = v > 0 ? v : null; }
             plans.put(side, map("vao", price, "sl", sl, "sl_pct", pct * 100, "tp1", tp[0], "tp2", tp[1], "tp3", tp[2], "qua_xa", pct > 0.25,
                     "gia_tri_lenh", von * rr / 100 / (pct + 0.003), "rui_ro_usdt", von * rr / 100,
-                    "don_bay_toi_da", (double) Math.max(1, Math.min(20, (int) (0.5 / (pct + 0.003))))));
+                    "don_bay_toi_da", (double) Math.max(1, Math.min(20, (int) (1 / (2 * (pct + 0.003) + 0.01))))));
         }
         Map<String, Object> st = mm(mm(o, "tong_ket"), "chien_luoc");
         Map<String, Object> scd = mm(mm(st, "Short khi cạn đà (gãy cấu trúc 1h)"), "TP2.0");

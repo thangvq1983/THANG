@@ -14,6 +14,13 @@ public final class Fmt {
     /** {x:,.0f} */
     public static String comma0(double x) { return f("%,.0f", x); }
     /** {x:.6g} (bỏ số 0 thừa như Python). */
+    /** Giờ Việt Nam (UTC+7) bất kể múi giờ của máy. */
+    public static String gioVN(String mau, long ms) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(mau, java.util.Locale.US);
+        f.setTimeZone(java.util.TimeZone.getTimeZone("GMT+07:00"));
+        return f.format(new java.util.Date(ms));
+    }
+
     public static String g6(double x) {
         if (x == 0) return "0";
         if (Double.isNaN(x) || Double.isInfinite(x)) return String.valueOf(x);
