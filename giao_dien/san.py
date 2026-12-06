@@ -234,13 +234,14 @@ document.onclick=e=>{if(!e.target.closest('#drop'))$('#drop').classList.remove('
 function tinRows(){return ((D&&D.tin&&D.tin.su_kien)||[]).map(e=>{const r=rowOf(e.sym)||{};return Object.assign({},r,e,{gia:r.gia??e.gia,pct24:r.pct24??0});});}
 function oiTxt(o){if(!o)return'';const tk=o.taker1;return `<br>OI 24h <b class="${o.oi24>=0?'up':'dn'}">${SP(o.oi24,0)}</b>`+
  (tk!=null?` · mua/bán CĐ <b class="${tk>=1.05?'up':tk<=0.95?'dn':''}">${tk.toFixed(2)}</b>`:'')+(o.glob!=null?` · TK long/short ${o.glob.toFixed(2)}`:'');}
+const THS=r=>{const t=r.tin_hieu_short;if(!t)return'';if(t.trang_thai==='VAO')return `<span class="dn"><b>🔻 short ngay</b></span> · `;if(t.trang_thai==='CHO')return `<span class="mu">chờ đóng &lt; ${fx(t.muc_gay)}</span> · `;return'';};
 const KLB=k=>k?`<span class="klb ${k.muc}">${esc(k.huong==='SHORT'?'SHORT':k.huong==='LONG'?'LONG HỒI':k.muc==='cam'?'KHÔNG VÀO':k.muc==='cho'?'CHỜ':'ĐỨNG NGOÀI')}</span>`:'';
 function metric(t,r){
  if(t==='tin')return `<span class="${TT[r.trang_thai]||'mu'}"><b>${esc(r.trang_thai)}</b></span> · ${esc(r.ten_loai)} · ${ago(r.phut)}`;
  if(t==='sap_nong'){const x=r.xs||{};return `${KLB(r.kl)}<span class="up">↑30%: ${P(x.tang30)}</span> · <span class="dn">↓20%: ${P(x.giam20)}</span> · top ${(100-(x.phan_vi||[0])[0]*100).toFixed(1)}%`;}
- if(t==='dang_nong')return `${KLB(r.kl)}còn tăng ≥50%: ${P((r.lich_su||{}).tang_them_50,0)}${oiTxt(r.oi)}`;
+ if(t==='dang_nong')return `${KLB(r.kl)}${THS(r)}còn tăng ≥50%: ${P((r.lich_su||{}).tang_them_50,0)}${oiTxt(r.oi)}`;
  if(t==='giam_sau')return `${KLB(r.kl)}${r.gio_tu_su_kien}h trước giảm <b class="dn">${SP(r.giam_luc_phat_hien,0)}</b> · <span class="${r.nhom_giam==='thi_truong_sap'?'up':'mu'}">${esc(r.ten_nhom)}</span> · bật khỏi đáy ${SP(r.cach_day,0)}`;
- if(t==='da_nong')return `${KLB(r.kl)}${r.gio_tu_su_kien}h trước tăng ${SP(r.tang_luc_nong,0)} · cách đỉnh ${SP(r.cach_dinh,0)}${r.gay_cau_truc?' · <span class="dn">gãy cấu trúc</span>':''}${oiTxt(r.oi)}`;
+ if(t==='da_nong')return `${KLB(r.kl)}${THS(r)}${r.gio_tu_su_kien}h trước tăng ${SP(r.tang_luc_nong,0)} · cách đỉnh ${SP(r.cach_dinh,0)}${r.gay_cau_truc?' · <span class="dn">gãy cấu trúc</span>':''}${oiTxt(r.oi)}`;
  return `KL ${big(r.vol24)} · funding ${(r.funding*100).toFixed(4)}%`;}
 function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
  for(const t of ['sap_nong','dang_nong','da_nong','tat_ca'])$('#n_'+t).textContent=(D[t]||[]).length;
@@ -314,6 +315,9 @@ function drawLines(){if(!cs||!S)return;lines.forEach(l=>cs.removePriceLine(l));l
  if(S.dinh24)add(S.dinh24,css('--mu'),'Đỉnh 24h',1);
  const gl=S.info&&S.info.danh_sach==='giam_sau'&&S.info.ke_hoach_long;if(gl){add(gl.sl,css('--dn'),'Long hồi SL −20%',0);return;}
  const tp=tinRows().find(e=>e.sym===SYM&&e.ke_hoach);if(tp)add(tp.ke_hoach.sl,css('--dn'),'Tin: SL short',0);
+ const ks=S.ket_luan&&S.ket_luan.ke_hoach_short,th=S.ket_luan&&S.ket_luan.tin_hieu;
+ if(ks){add(ks.sl,css('--dn'),'Tín hiệu SL',0);add(ks.tp1,css('--up'),'TP 1,5R',0);add(ks.tp2,css('--up'),'TP 2R');return;}
+ if(th&&th.trang_thai==='CHO')add(th.muc_gay,css('--y'),'Mức gãy (chờ đóng dưới)',0);
  const auto=!(S.ket_luan&&S.ket_luan.muc==='cam');
  for(const side of ['LONG','SHORT'])if((SHOW[side]??auto)&&kh[side]){const p=kh[side];add(p.sl,css('--dn'),side+' SL');if(p.tp2)add(p.tp2,css('--up'),side+' TP 2R');}}
 
@@ -386,22 +390,35 @@ function klBox(K){if(!K)return'';const d=K.diem||{},B=K.bang||[];
  <div class="k2">${esc(K.nhan)}</div>${K.do_tin_cay?`<div class="k3">${esc(K.do_tin_cay)}</div>`:''}
  ${B.length?`<div class="votes"><div class="vt"><b class="dn">${d.SHORT||0}</b><span>chỉ số nghiêng SHORT</span></div><div class="vt"><b class="up">${d.LONG||0}</b><span>chỉ số nghiêng LONG</span></div><div class="vt"><b class="${d.CAM?'dn':'mu'}">${d.CAM||0}</b><span>luật cấm short</span></div></div>`:''}
  ${(K.ly_do||[]).filter(Boolean).length?`<ul style="margin:8px 0 0">${K.ly_do.filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
- ${K.neu_bat_buoc?`<div class="must">${esc(K.neu_bat_buoc)}</div>`:''}
+ ${K.neu_bat_buoc?`<div class="must">${esc(K.neu_bat_buoc)}</div>`:''}${sigBox(K)}
  ${B.length?`<details style="margin-top:10px"><summary class="note" style="cursor:pointer">Bảng chấm ${B.length} chỉ số</summary><table class="sc">${B.map(r=>`<tr><td>${esc(r.chi_so)}<span class="ev">${esc(r.bang_chung)}</span></td><td class="num">${esc(r.gia_tri)}</td><td><span class="lean ${r.nghieng||'N'}">${LEAN[r.nghieng||'N']}</span></td></tr>`).join('')}</table>
  <div class="note" style="margin-top:6px">Số chỉ số nghiêng về một phía <b>không</b> quyết định kết luận: gộp 20 chỉ số thành điểm đã được kiểm chứng và không có lợi thế ngoài mẫu. Kết luận chỉ theo các luật đứng vững ở cả 2 giai đoạn.</div></details>`:''}</div>`;}
+function sigBox(K){const p=K.ke_hoach_short,T=K.thong_ke_short;if(!p&&!T)return'';
+ const r=(x,k)=>x?`<td>${x.tbR>0?'+':''}${x.tbR.toFixed(2)}R <span class="mu">[${x.ci90[0]}, ${x.ci90[1]}]</span></td><td>${x.thang_pct}%</td><td>${x.n}</td>`:'<td colspan=3>–</td>';
+ const tk=T?`<table class="sc" style="margin-top:8px"><tr><td></td><td>TB/lệnh [KTC 90%]</td><td>thắng</td><td>số lệnh</td></tr>${Object.entries(T).map(([n,v])=>`<tr><td>${esc(n)} – trong mẫu</td>${r(v.trong_mau)}</tr><tr><td>${esc(n)} – ngoài mẫu</td>${r(v.ngoai_mau)}</tr>`).join('')}</table>`:'';
+ return `${p?`<div class="box plan s" style="margin-top:10px"><div class="bh"><b class="dn">🔻 Phiếu lệnh SHORT theo tín hiệu</b><span class="mu">rủi ro ${p.rui_ro_pct}% vốn</span></div><table class="t num">
+ <tr><td class="mu">Giá vào (hiện tại)</td><td>${fx(p.vao)}</td></tr><tr><td class="mu">Cắt lỗ (đỉnh + 0,5 ATR)</td><td class="dn">${fx(p.sl)} (+${p.sl_pct.toFixed(1)}%)</td></tr>
+ <tr><td class="mu">Chốt lời 1,5R (chính) / 2R</td><td class="up">${fx(p.tp1)} / ${fx(p.tp2)}</td></tr><tr><td class="mu">Giữ tối đa</td><td>${p.giu_toi_da_gio} giờ rồi đóng</td></tr>
+ <tr><td class="mu">Giá trị lệnh (mất ${p.rui_ro_pct}% của ${S.von} USDT)</td><td>${Math.round(p.gia_tri_lenh).toLocaleString('en-US')} USDT</td></tr><tr><td class="mu">Đòn bẩy tối đa an toàn</td><td>x${p.don_bay_toi_da}</td></tr></table></div>`:''}
+ ${tk?`<details style="margin-top:8px" ${p?'open':''}><summary class="note" style="cursor:pointer">Kiểm chứng tín hiệu short (sau phí + funding)</summary>${tk}</details>`:''}`;}
 async function loadSide(){if(!SYM)return;const s=SYM;let d;try{d=await api('/api/san/coin?s='+s);}catch(e){return;}if(s!==SYM)return;
  if(d.error){$('#side').innerHTML=`<div class="empty">${esc(d.error)}</div>`;return;}S=d;renderSide();}
 function renderSide(){const d=S;if(!d)return;const s=d.sym,kh=d.ke_hoach||{},kc=d.kiem_chung||{},nong=!!d.info&&['dang_nong','da_nong'].includes(d.info.danh_sach);
  $('#side').innerHTML=`${klBox(d.ket_luan)}<h4>Chi tiết ${esc(s.replace(/USDT$/,''))}</h4>${tinBox(s)}${infoBox(d.info)}${lmbBox(d.luc_mua_ban)}
  <h4>Kịch bản vào lệnh</h4>${d.info&&d.info.danh_sach==='giam_sau'?(d.info.nhom_giam==='thi_truong_sap'?longHoi(d.info.ke_hoach_long):'')+'<div class="note" style="margin:0 2px 8px">Coin vừa giảm sâu: không hiện kịch bản SHORT – short tiếp lỗ ở cả hai giai đoạn kiểm chứng.</div>':`${nong?'<div class="note" style="margin:0 2px 8px">Coin nóng: không hiện kịch bản LONG – mọi cách long coin nóng đều lỗ sau phí trong kiểm chứng.</div>':plan('LONG',kh.LONG,kc.LONG||{})}${plan('SHORT',kh.SHORT,kc.SHORT||{})}`}
  <div class="disc"><b>Đọc trước khi vào lệnh.</b> Kiểm chứng 2024–2026 trên mọi cặp USDT (kể cả coin đã hủy niêm yết, có phí, trượt giá, funding thật): long coin “sắp nóng” hay short coin đã nóng đều <b>lỗ trung bình</b> sau phí.
- Ngoại lệ duy nhất còn lợi thế: <b>short sau tin hủy niêm yết spot</b> (tab “Tin sàn”, mẫu nhỏ). Không short khi funding ≥ 0,05% hoặc KL 24h &lt; 20 triệu USDT. Phần mềm không đặt lệnh.<br><br>Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div>
+ Ngoại lệ còn lợi thế: <b>short sau tin hủy niêm yết spot</b> (tab “Tin sàn”, mẫu nhỏ) và <b>tín hiệu short gãy cấu trúc</b> khi đủ điều kiện lúc nóng (thử nghiệm, lợi thế yếu ~+0,1R/lệnh). Không short khi funding ≥ 0,05% hoặc KL 24h &lt; 20 triệu USDT. Phần mềm không đặt lệnh.<br><br>Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</div>
  <div class="note" style="margin-top:8px">Biểu đồ: TradingView Lightweight Charts™ (Apache 2.0).</div>`;
  drawLines();}
 $('#side').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;SHOW[b.dataset.show]=!shown(b.dataset.show);renderSide();drawLines();};
 
 // ---------------------------------------------------------------- KIỂM CHỨNG
 let KC=null;
+function thsKC(T){if(!T)return'';const K=T.ket_qua||{},r=x=>x?`<td class="${x.tbR>0?'up':'dn'}">${x.tbR>0?'+':''}${x.tbR.toFixed(3)}R</td><td class="mu">[${x.ci90[0]}, ${x.ci90[1]}]</td><td>${x.thang_pct}%</td><td>${x.n} (${x.so_ngay} ngày)</td><td>${x.bo_3_ngay_tot_nhat_tbR>0?'+':''}${x.bo_3_ngay_tot_nhat_tbR}R</td>`:'';
+ return `<h3 style="margin-top:16px">🔻 Tín hiệu SHORT coin nóng (thử nghiệm)</h3><p class="lead">${esc(T.dinh_nghia)} ${esc(T.giai_doan)}. Khoảng ${T.so_tin_hieu_moi_thang} tín hiệu/tháng.</p>
+ <table class="d"><tr><th>Cách vào</th><th>TB/lệnh</th><th>KTC 90%</th><th>thắng</th><th>số lệnh</th><th>bỏ 3 ngày tốt nhất</th></tr>${Object.entries(K).map(([n,v])=>`<tr><td>${esc(n)} – trong mẫu</td>${r(v.trong_mau)}</tr><tr><td>${esc(n)} – ngoài mẫu</td>${r(v.ngoai_mau)}</tr>`).join('')}</table>
+ <div class="note" style="margin-top:6px">Đối chứng ngoài mẫu: cùng cách vào nhưng không lọc đám đông ${T.doi_chung.khong_loc_dam_dong_ngoai_mau_tbR}R/lệnh; đo đám đông lúc gãy thay vì lúc nóng +${T.doi_chung.do_dam_dong_luc_gay_thay_vi_luc_nong_ngoai_mau_tbR}R – lợi thế chỉ nằm ở điều kiện TẠI LÚC NÓNG.</div>
+ <div class="verdict w">⚠️ <span>${(T.canh_bao||[]).map(esc).join(' ')}</span></div>`;}
 async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){return;}}const C=KC.coin_nong||{},T=KC.tin||{},O=KC.oi||{},M=KC.sap_nong||{},L=KC.ket_luan||{},G=KC.giam_sau||{};
  const R=v=>v==null?'–':`<span class="${v>0?'up':'dn'}">${v>0?'+':''}${(+v).toFixed(2)}R</span>`;
  const strat=Object.entries(C.chien_luoc||{}).map(([n,v])=>{const t=v['TP2.0']||Object.values(v)[0]||{},a=t.trong_mau||{},b=t.ngoai_mau||{};
@@ -432,7 +449,7 @@ async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){re
   <table class="d"><tr><th>Cách vào lệnh</th><th>trong mẫu</th><th>KTC 90%</th><th>ngoài mẫu</th><th>KTC 90%</th></tr>${kl}</table>
   <div class="verdict w" style="margin-top:12px">🧪 <span><b>Gộp mọi chỉ số:</b> ${esc(gp.mo_ta||'')} Trong mẫu +${(gp.trong_mau_tbR||[])[0]}…+${(gp.trong_mau_tbR||[])[1]}R/lệnh → ngoài mẫu ${(gp.ngoai_mau_tbR||[])[0]}…+${(gp.ngoai_mau_tbR||[])[1]}R. Máy học (ridge, gradient boosting, walk-forward theo tháng): ${(gp.may_hoc_ngoai_mau_tbR||[])[0]}…+${(gp.may_hoc_ngoai_mau_tbR||[])[1]}R, không ổn định. ${esc(gp.ket_luan||'')}</span></div>
   <div class="verdict no">🧭 <span><b>Kết luận của phần mềm:</b> coin nóng → <b>không bao giờ LONG</b>; mặc định <b>ĐỨNG NGOÀI</b> (nghiêng SHORT nhưng lãi sau phí ≈ 0);
-  <b>KHÔNG SHORT</b> khi funding ≥ 0,05% hoặc KL 24h &lt; 20 triệu; <b>SHORT</b> chỉ khi có tin hủy niêm yết spot và đang trong cửa sổ 30–120 phút.</span></div></div>
+  <b>KHÔNG SHORT</b> khi funding ≥ 0,05% hoặc KL 24h &lt; 20 triệu; <b>SHORT</b> khi có tin hủy niêm yết spot (cửa sổ 30–120 phút) hoặc khi có <b>tín hiệu short gãy cấu trúc</b> (thử nghiệm, bên dưới).</span></div>${thsKC(L.tin_hieu_short)}</div>
  ${gbox}<div class="grid2 kcg">
  <div class="pc"><h3>🔥 Coin tăng nóng</h3><p class="lead">${esc(C.dinh_nghia||'')}</p>
   <div class="stat"><div><span>Số lần tăng nóng</span><b class="big">${(C.so_su_kien||0).toLocaleString('en-US')}</b></div><div><span>Số coin</span><b class="big">${C.so_coin||'–'}</b></div></div>
@@ -451,7 +468,7 @@ async function loadKC(){if(!KC){try{KC=await api('/api/kiem_chung');}catch(e){re
  </div><p class="note" style="margin-top:16px">Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.</p>`;}
 
 // ---------------------------------------------------------------- CÀI ĐẶT
-const TBN=[['coin_vua_nong','Coin vừa tăng nóng','Coin vừa vào danh sách Đang nóng (tăng ≥30%/24h)'],['tin_huy_niem_yet','Tin hủy niêm yết spot','Báo khi có tin và khi tới cửa sổ vào lệnh short'],['coin_giam_sau','Coin giảm sâu khi thị trường sập','Gộp thành 1 thông báo: các coin có thể long hồi (thử nghiệm) trong 2 giờ đầu'],
+const TBN=[['tin_hieu_short','Tín hiệu SHORT coin nóng','Coin nóng gãy cấu trúc và đủ điều kiện (thử nghiệm, lợi thế yếu) – kèm điểm vào, cắt lỗ, chốt lời'],['coin_vua_nong','Coin vừa tăng nóng','Coin vừa vào danh sách Đang nóng (tăng ≥30%/24h)'],['tin_huy_niem_yet','Tin hủy niêm yết spot','Báo khi có tin và khi tới cửa sổ vào lệnh short'],['coin_giam_sau','Coin giảm sâu khi thị trường sập','Gộp thành 1 thông báo: các coin có thể long hồi (thử nghiệm) trong 2 giờ đầu'],
  ['windows','Thông báo Windows','Hiện ở góc phải màn hình'],['am_thanh','Âm thanh',''],['telegram','Telegram','Gửi về điện thoại'],['google_calendar','Google Calendar','Tạo sự kiện nhắc trên lịch']];
 let CD=null;
 async function loadCD(){try{CD=await api('/api/cai_dat');}catch(e){return;}const c=CD.cau_hinh,b=CD.bi_mat;

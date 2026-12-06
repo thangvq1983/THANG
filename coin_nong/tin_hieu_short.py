@@ -1,0 +1,114 @@
+# -*- coding: utf-8 -*-
+"""
+Tín hiệu SHORT coin tăng nóng (thử nghiệm) – đúng định nghĩa đã kiểm chứng:
+
+  Điều kiện đo TẠI LÚC COIN BẮT ĐẦU NÓNG (nến 1h đầu tiên giá ≥ 1,3 × giá 24h trước):
+    • funding gần nhất < 0,05%      • volume 24h ≥ 20 triệu USDT
+    • tỷ lệ TÀI KHOẢN long/short (toàn sàn) ≥ 2  – đám đông nghiêng long
+  Điểm vào: trong 72 giờ sau lúc nóng, nến 1h ĐÓNG dưới đáy của nến tạo đỉnh cao nhất (gãy cấu trúc);
+            vào ở giá mở nến kế tiếp (chậm 1 giờ vẫn giữ được lợi thế, chậm hơn: không báo).
+  Cắt lỗ: đỉnh cao nhất sau lúc nóng + 0,5 × ATR(1h).  Chốt lời: 1,5R (chính) hoặc 2R.  Giữ tối đa 72 giờ.
+
+Đo các chỉ số này ở lúc gãy cấu trúc (thay vì lúc nóng) thì lợi thế MẤT – nên phần mềm lấy lại số liệu lịch sử
+đúng thời điểm nóng (funding lịch sử + tỷ lệ long/short 1h của Binance).
+"""
+H = 3_600_000
+FUNDING_MAX = 0.0005
+VOL_MIN = 20e6
+GLOB_MIN = 2.0
+CUA_SO = 72          # giờ sau lúc nóng để chờ gãy cấu trúc
+TRE_MAX = 1          # số nến 1h trễ tối đa sau nến gãy mà vẫn báo VÀO
+TP_CHINH, TP_PHU = 1.5, 2.0
+
+
+def _ema(v, n):
+    a = 2 / (n + 1)
+    out, e = [], v[0]
+    for x in v:
+        e = a * x + (1 - a) * e
+        out.append(e)
+    return out
+
+
+def _atr(k, n=14):
+    tr = [k[0]["h"] - k[0]["l"]] + [max(b["h"] - b["l"], abs(b["h"] - a["c"]), abs(b["l"] - a["c"])) for a, b in zip(k, k[1:])]
+    return _ema(tr, 2 * n - 1)
+
+
+def gia_tri_luc(rows, ts, key, lech=20 * 60_000):
+    """Bản ghi mới nhất có thời điểm ≤ ts (lệch tối đa `lech`)."""
+    best = None
+    for r in rows or []:
+        t = int(r.get("timestamp") or r.get("fundingTime") or 0)
+        if t <= ts and (best is None or t > best[0]):
+            try:
+                best = (t, float(r.get(key)))
+            except (TypeError, ValueError):
+                pass
+    return best[1] if best and (lech is None or ts - best[0] <= lech) else None
+
+
+def danh_gia(k, i0, funding0, glob0):
+    """
+    k: nến 1h đã đóng; i0: chỉ số nến lúc nóng; funding0 / glob0: số liệu tại lúc nóng (None nếu thiếu).
+    Trả dict: trang_thai VAO / CHO / NE / QUA / HET, nhan, ly_do[], muc_gay, dinh, ke_hoach (khi VAO).
+    """
+    n = len(k)
+    vol0 = sum(x["qv"] for x in k[max(0, i0 - 23):i0 + 1])
+    dk = {"funding": funding0, "vol24": vol0, "glob": glob0, "t_nong": k[i0]["t"]}
+    ne = []
+    if funding0 is None:
+        ne.append("Thiếu funding lúc nóng")
+    elif funding0 >= FUNDING_MAX:
+        ne.append(f"Funding lúc nóng {funding0 * 100:.3f}% ≥ 0,05%")
+    if vol0 < VOL_MIN:
+        ne.append(f"Volume 24h lúc nóng {vol0 / 1e6:,.0f} triệu < 20 triệu USDT")
+    if glob0 is None:
+        ne.append("Binance không có tỷ lệ long/short tài khoản lúc nóng")
+    elif glob0 < GLOB_MIN:
+        ne.append(f"Tỷ lệ tài khoản long/short lúc nóng {glob0:.2f} < 2 (đám đông chưa nghiêng long)")
+    # tìm gãy cấu trúc trong cửa sổ 72 giờ (giống hệt mô phỏng kiểm chứng)
+    end = min(n, i0 + CUA_SO)
+    pk = i0
+    j0 = None
+    for j in range(i0 + 1, end):
+        if k[j]["h"] > k[pk]["h"]:
+            pk = j
+        elif k[j]["c"] < k[pk]["l"]:
+            j0 = j
+            break
+    base = dict(dieu_kien=dk, dinh=k[pk]["h"], muc_gay=k[pk]["l"], gio_tu_nong=n - 1 - i0)
+    if ne:
+        return dict(base, trang_thai="NE", nhan="Không có tín hiệu short", ly_do=ne)
+    if j0 is None:
+        if n - 1 < i0 + CUA_SO - 1:
+            return dict(base, trang_thai="CHO", nhan=f"CHỜ SHORT – chờ nến 1h đóng dưới {k[pk]['l']:.6g}",
+                        ly_do=["Đủ 3 điều kiện lúc nóng (funding thấp, đủ thanh khoản, đám đông nghiêng long).",
+                               f"Chưa gãy cấu trúc: chờ nến 1h ĐÓNG dưới đáy nến đỉnh {k[pk]['l']:.6g} "
+                               f"(còn {i0 + CUA_SO - 1 - (n - 1)} giờ)."])
+        return dict(base, trang_thai="HET", nhan="Hết cửa sổ 72 giờ – không có tín hiệu", ly_do=["Không gãy cấu trúc trong 72 giờ sau lúc nóng."])
+    tre = n - 1 - j0
+    base.update(t_gay=k[j0]["t"] + H, tre_gio=tre)
+    if tre > TRE_MAX:
+        return dict(base, trang_thai="QUA", nhan="Đã qua điểm vào short",
+                    ly_do=[f"Gãy cấu trúc cách đây {tre} giờ – vào trễ hơn {TRE_MAX + 1} giờ chưa được kiểm chứng, không đuổi."])
+    at = _atr(k[:j0 + 1])[-1]
+    sl = k[pk]["h"] + 0.5 * at
+    return dict(base, trang_thai="VAO", nhan="SHORT – gãy cấu trúc sau tăng nóng (thử nghiệm)", sl=sl, atr=at,
+                ly_do=["Lúc nóng: funding < 0,05%, volume ≥ 20 triệu, tỷ lệ tài khoản long/short ≥ 2.",
+                       f"Nến 1h đã đóng dưới đáy nến đỉnh ({k[pk]['l']:.6g}) – đà tăng đã gãy."
+                       + (" Tín hiệu từ 1 giờ trước, vẫn trong thời gian vào." if tre else "")])
+
+
+def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
+    """Phiếu lệnh cho tín hiệu VAO ở giá hiện tại. None nếu giá đã vượt cắt lỗ."""
+    if not tin_hieu or tin_hieu.get("trang_thai") != "VAO" or not gia:
+        return None
+    sl = tin_hieu["sl"]
+    risk = sl - gia
+    if risk <= 0:
+        return None
+    pct = risk / gia
+    return {"vao": gia, "sl": sl, "sl_pct": pct * 100, "tp1": gia - TP_CHINH * risk, "tp2": gia - TP_PHU * risk,
+            "giu_toi_da_gio": 72, "rui_ro_pct": rui_ro_pct, "rui_ro_usdt": von * rui_ro_pct / 100,
+            "gia_tri_lenh": von * rui_ro_pct / 100 / (pct + 0.003), "don_bay_toi_da": max(1, min(20, int(0.5 / (pct + 0.003))))}

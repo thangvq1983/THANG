@@ -1,0 +1,71 @@
+# -*- coding: utf-8 -*-
+import unittest
+
+from coin_nong import ket_luan as KL
+from coin_nong import tin_hieu_short as T
+
+H = 3_600_000
+
+
+def nen(gia):
+    """Chuỗi nến 1h từ danh sách (o,h,l,c), volume 2 triệu USDT/nến."""
+    return [{"t": i * H, "o": o, "h": h, "l": l, "c": c, "qv": 2e6} for i, (o, h, l, c) in enumerate(gia)]
+
+
+def mau(them):
+    k = [(1, 1.01, 0.99, 1)] * 30 + [(1, 1.45, 1, 1.4)]          # nến 30: tăng 40% → lúc nóng
+    return nen(k + them), 30
+
+
+class TestTinHieuShort(unittest.TestCase):
+    def test_cho_roi_vao_roi_qua(self):
+        k, i0 = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.5, 1.52)])   # đỉnh ở nến 31 (đáy 1.38), chưa gãy
+        r = T.danh_gia(k, i0, 0.0001, 2.5)
+        self.assertEqual(r["trang_thai"], "CHO")
+        self.assertAlmostEqual(r["muc_gay"], 1.38)
+        k, _ = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35)])    # đóng 1.35 < 1.38 → gãy
+        r = T.danh_gia(k, i0, 0.0001, 2.5)
+        self.assertEqual((r["trang_thai"], r["tre_gio"]), ("VAO", 0))
+        self.assertGreater(r["sl"], 1.6)
+        kh = T.ke_hoach(r, 1.35, 1000, 0.5)
+        self.assertAlmostEqual(kh["tp1"], 1.35 - 1.5 * (r["sl"] - 1.35))
+        self.assertEqual(kh["rui_ro_usdt"], 5)
+        k2, _ = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35), (1.35, 1.36, 1.3, 1.32)])
+        self.assertEqual(T.danh_gia(k2, i0, 0.0001, 2.5)["trang_thai"], "VAO")     # trễ 1 giờ vẫn vào
+        k3, _ = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35)] + [(1.35, 1.36, 1.3, 1.32)] * 2)
+        self.assertEqual(T.danh_gia(k3, i0, 0.0001, 2.5)["trang_thai"], "QUA")
+        self.assertIsNone(T.ke_hoach(r, 1.7, 1000, 0.5))                        # giá đã vượt cắt lỗ
+
+    def test_dieu_kien_luc_nong(self):
+        k, i0 = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35)])
+        for f, g in ((0.0006, 2.5), (0.0001, 1.9), (None, 2.5), (0.0001, None)):
+            self.assertEqual(T.danh_gia(k, i0, f, g)["trang_thai"], "NE")
+        k = [dict(x, qv=1e5) for x in k]                                          # volume lúc nóng < 20 triệu
+        self.assertEqual(T.danh_gia(k, i0, 0.0001, 2.5)["trang_thai"], "NE")
+
+    def test_het_cua_so(self):
+        k, i0 = mau([(1.4, 1.5 + j * 0.01, 1.45 + j * 0.01, 1.5 + j * 0.01) for j in range(75)])
+        self.assertEqual(T.danh_gia(k, i0, 0.0001, 2.5)["trang_thai"], "HET")
+
+    def test_gia_tri_luc(self):
+        rows = [{"timestamp": 10 * H, "longShortRatio": "2.1"}, {"timestamp": 11 * H, "longShortRatio": "2.4"}]
+        self.assertEqual(T.gia_tri_luc(rows, 11 * H, "longShortRatio"), 2.4)
+        self.assertIsNone(T.gia_tri_luc(rows, 13 * H, "longShortRatio"))         # lệch quá 20 phút
+        fr = [{"fundingTime": 8 * H + 3, "fundingRate": "0.0001"}]
+        self.assertEqual(T.gia_tri_luc(fr, 11 * H, "fundingRate", lech=None), 0.0001)
+
+    def test_ket_luan(self):
+        info = {"danh_sach": "da_nong", "funding": 0.0001, "vol24": 80e6, "lich_su": {"giam_72h": 0.7},
+                "tin_hieu_short": {"trang_thai": "VAO", "sl": 2.0, "ly_do": ["x"]}}
+        k = KL.ket_luan(info)
+        self.assertEqual((k["huong"], k["muc"]), ("SHORT", "short"))
+        k = KL.ket_luan(dict(info, funding=0.0007))                              # luật né hiện tại vẫn thắng
+        self.assertEqual(k["muc"], "cam")
+        k = KL.ket_luan(dict(info, tin_hieu_short={"trang_thai": "CHO", "nhan": "CHỜ SHORT", "ly_do": []}))
+        self.assertEqual(k["muc"], "cho")
+        k = KL.ket_luan(dict(info, tin_hieu_short={"trang_thai": "NE", "nhan": "Không", "ly_do": ["a"]}))
+        self.assertEqual(k["muc"], "dung")
+
+
+if __name__ == "__main__":
+    unittest.main()

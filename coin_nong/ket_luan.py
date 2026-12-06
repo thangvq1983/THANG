@@ -24,6 +24,17 @@ def load_kiem_chung():
         return json.load(f)
 
 
+_TH = None
+
+
+def _kiem_chung_short():
+    """Số liệu kiểm chứng tín hiệu short (đọc một lần – nhan_ngan gọi cho mọi dòng danh sách)."""
+    global _TH
+    if _TH is None:
+        _TH = load_kiem_chung().get("tin_hieu_short") or {}
+    return _TH
+
+
 def _pct(x, d=0):
     return "–" if x is None else f"{x * 100:+.{d}f}%"
 
@@ -190,6 +201,21 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
                         do_tin_cay="Luật né đã kiểm chứng ở cả 2 giai đoạn",
                         ly_do=cam + ly_do + ["Long coin nóng: âm ở mọi cách vào đã kiểm chứng."],
                         neu_bat_buoc="Không có chiều nào đáng vào. Bỏ qua coin này.")
+        th = info.get("tin_hieu_short") or {}
+        tk = _kiem_chung_short()
+        so_th = tk.get("tom_tat") or "Lợi thế YẾU, chưa chắc chắn"
+        if th.get("trang_thai") == "VAO":
+            return dict(base, huong="SHORT", muc="short", nhan="SHORT – tín hiệu gãy cấu trúc (thử nghiệm)",
+                        do_tin_cay=so_th, tin_hieu=th,
+                        ly_do=th.get("ly_do", []) + (tk.get("canh_bao") or []) + ly_do,
+                        neu_bat_buoc=f"Vào short ngay (chậm nhất 1 giờ sau tín hiệu). Cắt lỗ {th.get('sl', 0):.6g} (đỉnh + 0,5 ATR), "
+                                     "chốt lời 1,5R (hoặc 2R), đóng lệnh sau tối đa 72 giờ. Rủi ro ≤0,5% vốn mỗi lệnh.")
+        if th.get("trang_thai") == "CHO":
+            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan=th.get("nhan") or "CHỜ SHORT",
+                        do_tin_cay=so_th, tin_hieu=th, ly_do=th.get("ly_do", []) + ly_do,
+                        neu_bat_buoc="Chưa vào. Phần mềm sẽ báo khi nến 1h đóng dưới mức gãy (cần bấm 🔄 nếu đang ở chế độ thủ công).")
+        if th.get("trang_thai") in ("NE", "QUA", "HET"):
+            ly_do = ly_do + [f"Tín hiệu short: {th.get('nhan')} – " + "; ".join(th.get("ly_do") or [])]
         duoi = bool(ema20 and gia and gia < ema20)
         ly_do += ["Long coin nóng: âm ở mọi cách vào đã kiểm chứng (long hồi EMA20: −0,10R/lệnh ngoài mẫu).",
                   "Short coin nóng: trung bình sau phí ≈ 0 đến âm – chưa có lợi thế; gộp 20 chỉ số cũng không cải thiện ngoài mẫu."]

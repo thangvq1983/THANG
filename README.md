@@ -1,4 +1,4 @@
-# Coin Nóng 2.2 – theo dõi coin tăng nóng trên Binance Futures
+# Coin Nóng 2.3 – theo dõi coin tăng nóng trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
@@ -7,7 +7,7 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.2.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.3.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -15,9 +15,9 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.2.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.3.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-### Điện thoại Android (`CoinNong_2.2.1.apk`)
+### Điện thoại Android (`CoinNong_2.3.0.apk`)
 
 Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Tất cả), cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
 
@@ -28,7 +28,7 @@ Cài trên Redmi / Xiaomi (Android 7 trở lên):
 3. Mở **Coin Nóng** và bấm **Cho phép** khi máy hỏi quyền thông báo. Lần đầu mất khoảng 1–2 phút để tải nến 1h của mọi coin.
 4. Mặc định ứng dụng chạy **thủ công**: chỉ tải dữ liệu khi bạn mở ứng dụng và khi bấm nút **🔄** trên thanh trên cùng. Không chạy ẩn, không giữ máy thức, không tự gọi Binance khi bạn không bấm → không hao pin và đỡ tốn dữ liệu mạng. Bấm **Quay lại** là thoát hẳn.
    - Lần đầu tải khoảng 20 MB. Nến 1h được lưu lại trên máy, nên sau đó mỗi lần mở ứng dụng hoặc bấm 🔄 chỉ tải phần còn thiếu: thường khoảng 1–3 MB.
-   - Ở chế độ này chỉ có thông báo khi ứng dụng đang mở và vừa cập nhật.
+   - Ở chế độ này chỉ có thông báo khi ứng dụng đang mở và vừa cập nhật. **Tín hiệu SHORT chỉ đúng trong 1–2 giờ**, nên nếu muốn được báo kịp thì bật một trong hai mục dưới đây.
 
 Muốn báo tin liên tục như bản máy tính: **Cài đặt → 📱 Điện thoại**:
 
@@ -53,6 +53,8 @@ Phần mềm mở trong cửa sổ riêng (dùng Edge hoặc Chrome có sẵn tr
 |---|---|---|
 | **SHORT** | Coin có tin **hủy niêm yết spot** và đang trong cửa sổ 30–120 phút sau tin | Kịch bản duy nhất dương ở cả hai giai đoạn kiểm chứng: +6,2%/lệnh ngoài mẫu, sau phí. Mẫu còn nhỏ: 24 tin. |
 | **CHỜ SHORT** | Có tin hủy niêm yết nhưng chưa đủ 30 phút | Những phút đầu sau tin, giá hay hồi kỹ thuật. |
+| **SHORT – tín hiệu gãy cấu trúc (thử nghiệm)** | Coin nóng đủ 3 điều kiện **tại lúc nóng** (funding < 0,05%, volume 24h ≥ 20 triệu, tỷ lệ tài khoản long/short ≥ 2) và vừa có nến 1h đóng dưới đáy nến đỉnh | Lợi thế **yếu**: +0,10R/lệnh trong mẫu (140 lệnh, chưa chắc chắn thống kê) và +0,11R/lệnh ngoài mẫu (208 lệnh), thắng ~56–62%. Xem mục bên dưới. |
+| **CHỜ SHORT – chờ gãy cấu trúc** | Coin nóng đủ 3 điều kiện nhưng chưa gãy | Phần mềm ghi mức giá cần đóng dưới và báo khi gãy. |
 | **ĐỨNG NGOÀI – KHÔNG SHORT, KHÔNG LONG** | Coin nóng có funding ≥ 0,05% hoặc volume 24h < 20 triệu USDT | Đây là các luật né đã đứng vững ở cả hai giai đoạn. |
 | **ĐỨNG NGOÀI – nghiêng SHORT** | Mọi coin nóng còn lại | Giá thấp hơn sau 72h khoảng 61–70% số lần, nhưng 37–44% số lần giá còn tăng thêm ≥20% trước đó. Vì vậy short trung bình chỉ hòa hoặc lỗ sau phí. |
 | **ĐỨNG NGOÀI – chờ** | Coin sắp nóng | Mô hình đoán được biến động sẽ mạnh, nhưng không đoán được chiều. |
@@ -68,6 +70,38 @@ Phần mềm mở trong cửa sổ riêng (dùng Edge hoặc Chrome có sẵn tr
   - Trên dữ liệu mới: chỉ còn khoảng 0R.
   - Kết quả với máy học (ridge, gradient boosting) cũng tương tự.
   - Xem trang **Kiểm chứng** để biết chi tiết.
+
+### Tín hiệu SHORT coin nóng (thử nghiệm)
+
+Phần mềm báo **🔻 SHORT** khi một coin tăng nóng (≥30%/24h) thỏa đủ các điều kiện sau. Đây đúng là quy tắc đã kiểm chứng, không thêm bớt:
+
+1. **Tại lúc coin bắt đầu nóng** (nến 1h đầu tiên giá ≥ 1,3 × giá 24h trước):
+   - funding < 0,05%;
+   - volume 24h ≥ 20 triệu USDT;
+   - **tỷ lệ tài khoản long/short ≥ 2** (đám đông nghiêng long).
+2. **Trong 72 giờ sau đó**, một nến 1h **đóng** dưới đáy của nến tạo đỉnh cao nhất (gãy cấu trúc).
+3. Vào short ngay, **chậm nhất 1 giờ** sau nến gãy. Trễ hơn thì phần mềm ghi "Đã qua điểm vào" và không báo.
+4. Cắt lỗ = đỉnh cao nhất + 0,5 ATR(1h). Chốt lời 1,5R (chính) hoặc 2R. Đóng lệnh sau tối đa 72 giờ.
+
+Kết quả kiểm chứng (sau phí, trượt giá 0,15%/chiều và funding thật; khoảng tin cậy 90% theo ngày):
+
+| Cách vào | Trong mẫu (trước 07/2025) | Ngoài mẫu (từ 07/2025) |
+|---|---|---|
+| Vào ngay, chốt 1,5R | +0,10R/lệnh [−0,10; +0,28], thắng 56%, 140 lệnh | **+0,11R/lệnh [+0,01; +0,20]**, thắng 62%, 208 lệnh |
+| Vào ngay, chốt 2R | +0,08R [−0,13; +0,27] | +0,09R [−0,01; +0,19] |
+| Trễ 1 giờ, chốt 1,5R | +0,10R [−0,09; +0,28] | +0,13R [+0,03; +0,22] |
+
+Trung bình khoảng 12 tín hiệu mỗi tháng.
+
+**Vì sao chỉ là "thử nghiệm":**
+
+- Lợi thế nhỏ: rủi ro 10 USDT/lệnh thì lãi kỳ vọng chỉ khoảng 1 USDT/lệnh, và có thể bằng 0.
+- Trong mẫu, khoảng tin cậy vẫn chứa 0. Bỏ 3 ngày tốt nhất thì trong mẫu thành âm (−0,04R), ngoài mẫu còn +0,06R.
+- Lợi thế chỉ có khi tỷ lệ long/short **lúc nóng** ≥ 2. Không lọc đám đông: −0,03R/lệnh. Đo đám đông lúc gãy thay vì lúc nóng: ≈ 0R. Vì vậy phần mềm lấy lại funding và tỷ lệ long/short **đúng lúc nóng** từ lịch sử Binance.
+- Tôi đã thử nhiều bộ lọc trước khi chọn bộ này, nên kết quả có thể bị thổi phồng.
+- Thua liền 5–8 lệnh là bình thường. **Rủi ro tối đa 0,5% vốn mỗi lệnh**; phiếu lệnh trong phần mềm tự giới hạn ở mức này.
+
+Luật né hiện tại (funding ≥ 0,05% hoặc volume < 20 triệu **lúc này**) vẫn ưu tiên hơn tín hiệu. Phần mềm kiểm tra trên đúng các lần tăng nóng lịch sử: logic trong app cho đúng 349/349 tín hiệu như mô phỏng.
 
 ### Coin giảm sâu – có hồi mạnh không? (tab **Giảm sâu**)
 
@@ -131,6 +165,7 @@ Toàn bộ số liệu kiểm chứng walk-forward (huấn luyện trước 01/0
 
 ## Thông báo
 
+- **Tín hiệu SHORT coin nóng (thử nghiệm):** báo ngay khi coin nóng gãy cấu trúc và đủ điều kiện, kèm giá vào, cắt lỗ, chốt lời 1,5R/2R và khối lượng theo rủi ro ≤0,5% vốn. Mỗi lần gãy chỉ báo một lần.
 - **Coin vừa nóng:** báo khi một coin lần đầu vào nhóm đang nóng. Mỗi coin chỉ báo lại sau 72 giờ.
 - **Tin hủy niêm yết:** báo ngay khi có tin (giai đoạn *CHỜ*), rồi báo tiếp khi vào cửa sổ 30–120 phút (*CÓ THỂ SHORT*).
 - Bấm vào thông báo Windows để mở đúng coin đó trong phần mềm.
@@ -180,6 +215,9 @@ python3 dong_goi/apk/test/rec.py /tmp/fx                      # ghi dữ liệu 
 # biên dịch src/vn/thang/coinnong/engine/*.java + test/ParityTest.java, rồi:
 java -Dcoinnong.assets=<thư mục chứa coin_nong/*.json> -cp <lớp> ParityTest /tmp/fx
 python3 dong_goi/apk/test/so_sanh.py /tmp/fx                  # in số khác biệt (phải là 0)
+# tín hiệu short trên 400 ca ngẫu nhiên (biên dịch thêm test/TinHieuTest.java):
+python3 dong_goi/apk/test/rec_tin_hieu.py /tmp/th && java -cp <lớp> TinHieuTest /tmp/th/cases.json /tmp/th/java.json
+python3 dong_goi/apk/test/so_sanh_tin_hieu.py /tmp/th         # phải là 0 khác biệt
 ```
 
 ---

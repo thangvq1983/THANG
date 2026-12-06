@@ -23,6 +23,7 @@ public final class ThiTruong {
     Long loadedHour = null;
     final Map<String, Object[]> kc = new HashMap<>();
     public final LucMuaBan lmb;
+    final Map<String, Double[]> lucNong = new ConcurrentHashMap<>();   // sym|t_nong -> {funding, glob} tại lúc nóng
 
     public ThiTruong(Binance cli, double von, double rr) { this.cli = cli; this.von = von; this.rr = rr; this.lmb = new LucMuaBan(cli); }
 
@@ -126,6 +127,7 @@ public final class ThiTruong {
             o2.put(lst, c);
         }
         ganOi(o2);
+        ganTinHieu(o2);
         out = o2;
         msg = "Cập nhật " + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + " · " + k.size() + " coin";
         return o2;
@@ -138,6 +140,34 @@ public final class ThiTruong {
             try { ct = lmb.lay(s(r, "sym"), d(r, "vol24")); } catch (Exception e) { ct = null; }
             r.put("oi", ct);
             if (ct != null && lst.equals("dang_nong")) r.put("oi_nhom", LucMuaBan.xepNhom(ct, lmb.K));
+        }
+    }
+
+    Double[] soLieuLucNong(String s, long tNong) {
+        String key = s + "|" + tNong;
+        Double[] v = lucNong.get(key);
+        if (v != null) return v;
+        List<Object> fr = cli.fundingRate(s, 100);
+        List<Object> g = cli.globalLongShort(s, "1h", 100);
+        v = new Double[]{fr == null || fr.isEmpty() ? null : TinHieuShort.giaTriLuc(fr, tNong, "fundingRate", -1),
+                TinHieuShort.giaTriLuc(g, tNong + H, "longShortRatio", 20 * 60_000L)};
+        if (lucNong.size() > 500) lucNong.clear();
+        lucNong.put(key, v);
+        return v;
+    }
+
+    void ganTinHieu(Map<String, Object> o) {
+        for (String lst : new String[]{"dang_nong", "da_nong"}) for (Object x : ll(o, lst)) {
+            Map<String, Object> r = m(x);
+            List<K> kk = k.get(s(r, "sym"));
+            Integer i0 = kk == null ? null : suKienGan(kk, 72);
+            if (i0 == null) { r.put("tin_hieu_short", null); continue; }
+            try {
+                Double[] v = soLieuLucNong(s(r, "sym"), kk.get(i0).t);
+                r.put("tin_hieu_short", TinHieuShort.danhGia(kk, i0, v[0], v[1]));
+            } catch (Exception e) {
+                r.put("tin_hieu_short", map("trang_thai", "LOI", "nhan", "Không lấy được số liệu lúc nóng: " + e.getClass().getSimpleName(), "ly_do", list()));
+            }
         }
     }
 

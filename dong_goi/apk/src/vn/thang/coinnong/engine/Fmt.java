@@ -7,6 +7,8 @@ import java.util.Locale;
 public final class Fmt {
     private Fmt() {}
     public static String f(String fmt, Object... a) { return String.format(Locale.US, fmt, a); }
+    /** {x:.Nf} làm tròn đúng như Python (theo giá trị nhị phân thật, không theo chuỗi thập phân). */
+    public static String fix(double x, int d) { return new BigDecimal(x).setScale(d, java.math.RoundingMode.HALF_EVEN).toPlainString(); }
     /** {x:+.Nf}% của (x*100), None -> "–" */
     public static String pct(Double x, int d) { return x == null ? "–" : f("%+." + d + "f%%", x * 100); }
     /** {x:,.0f} */

@@ -39,6 +39,7 @@ public class Binance {
     long weightMinute = System.currentTimeMillis() / 60000;
     long pauseUntil = 0;
     final Limiter dataLimiter = new Limiter(900, 300_000);
+    final Limiter fundingLimiter = new Limiter(400, 300_000);
     public Nguon nguon = null;
     public int requestCount = 0;
     final int maxRetries = 5;
@@ -162,6 +163,9 @@ public class Binance {
         return d;
     }
     public List<Object> ticker24h() { return Json.l(get("/fapi/v1/ticker/24hr", null, 40, null)); }
+    public List<Object> fundingRate(String s, int limit) {
+        return Json.l(get("/fapi/v1/fundingRate", Json.map("symbol", s, "limit", limit), 0, fundingLimiter));
+    }
     public List<Object> premiumIndexAll() { return Json.l(get("/fapi/v1/premiumIndex", null, 10, null)); }
     List<Object> data(String path, String sym, String period, int limit) {
         return Json.l(get(path, Json.map("symbol", sym, "period", period, "limit", limit), 0, dataLimiter));

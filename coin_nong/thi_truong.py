@@ -17,6 +17,7 @@ from coin_nong import du_bao as DB
 from coin_nong import giam_sau as GS
 from coin_nong import luc_mua_ban as LMB
 from coin_nong import phan_tich as PT
+from coin_nong import tin_hieu_short as THS
 
 H = 3_600_000
 LUONG = 6                      # số luồng tải nến song song
@@ -78,6 +79,7 @@ class ThiTruong:
         self.lock = threading.Lock()
         self.kc = {}                   # bộ đệm nến cho biểu đồ
         self.lmb = LMB.LucMuaBan(cli)  # OI, mua/bán chủ động, long/short (bộ đệm 5 phút/coin)
+        self.luc_nong = {}             # (sym, t_nong) -> (funding, glob) tại lúc nóng – không đổi nên giữ mãi
 
     # ------------------------------------------------------------------ dữ liệu
     def _universe(self):
@@ -139,6 +141,7 @@ class ThiTruong:
             self.out = out                                 # hiện danh sách ngay, OI gắn sau
         out = dict(out, dang_nong=[dict(r) for r in out["dang_nong"]], da_nong=[dict(r) for r in out["da_nong"]])
         self._gan_oi(out)
+        self._gan_tin_hieu(out)
         with self.lock:
             self.out = out
         self.msg = f"Cập nhật {time.strftime('%H:%M:%S')} · {len(self.k)} coin"
@@ -155,6 +158,36 @@ class ThiTruong:
                 r["oi"] = ct
                 if ct and lst == "dang_nong":
                     r["oi_nhom"] = LMB.xep_nhom(ct, self.lmb.K)
+
+    def _so_lieu_luc_nong(self, s, t_nong):
+        """Funding + tỷ lệ tài khoản long/short ĐÚNG lúc nóng (điều kiện của tín hiệu short đã kiểm chứng)."""
+        key = (s, t_nong)
+        if key in self.luc_nong:
+            return self.luc_nong[key]
+        fr = self.cli.funding_rate(s, 100)
+        g = self.cli.global_long_short(s, "1h", 100)
+        T = t_nong + H                                     # lúc nến nóng đóng
+        val = (THS.gia_tri_luc(fr, t_nong, "fundingRate", lech=None) if fr else None,
+               THS.gia_tri_luc(g, T, "longShortRatio"))
+        if len(self.luc_nong) > 500:
+            self.luc_nong.clear()
+        self.luc_nong[key] = val
+        return val
+
+    def _gan_tin_hieu(self, out):
+        """Tín hiệu SHORT (thử nghiệm) cho coin đang / đã nóng – lỗi một coin không làm hỏng cả lượt."""
+        for lst in ("dang_nong", "da_nong"):
+            for r in out.get(lst) or []:
+                k = self.k.get(r["sym"]) or []
+                i0 = su_kien_gan(k)
+                if i0 is None:
+                    r["tin_hieu_short"] = None
+                    continue
+                try:
+                    f0, g0 = self._so_lieu_luc_nong(r["sym"], k[i0]["t"])
+                    r["tin_hieu_short"] = THS.danh_gia(k, i0, f0, g0)
+                except Exception as e:
+                    r["tin_hieu_short"] = {"trang_thai": "LOI", "nhan": f"Không lấy được số liệu lúc nóng: {type(e).__name__}", "ly_do": []}
 
     def luc_mua_ban(self, s, vol24=None, so_sanh=False):
         try:

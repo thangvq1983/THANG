@@ -32,7 +32,7 @@ from binance_client import BinanceFutures  # noqa: E402
 from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
 
-PHIEN_BAN = "2.2.0"
+PHIEN_BAN = "2.3.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -94,7 +94,7 @@ def bao_coin_nong(out, now, gieo=False):
         kl = KL.nhan_ngan(dict(r, danh_sach="dang_nong"))
         dong = [f"Kết luận: {kl['nhan']} · funding {(r.get('funding') or 0) * 100:.3f}% · KL 24h {(r.get('vol24') or 0) / 1e6:.0f}M USDT",
                 f"{r.get('so_mau') or 0} lần tương tự: {(l.get('giam_72h') or 0) * 100:.0f}% giá thấp hơn sau 72h, "
-                f"{(l.get('tang_them_20') or 0) * 100:.0f}% còn tăng ≥20% – không long; short chưa có lợi thế"]
+                f"{(l.get('tang_them_20') or 0) * 100:.0f}% còn tăng ≥20% – không long"]
         items.append((f"nong|{r['sym']}", f"🔥 {base} tăng nóng {f.get('tang24', 0) * 100:+.0f}%/24h", dong, r["sym"]))
     if gieo:
         with NOTIFY_LOCK:
@@ -104,6 +104,41 @@ def bao_coin_nong(out, now, gieo=False):
     if not CFG.c["thong_bao"]["coin_vua_nong"]:
         return []
     return gui_thong_bao(items, now, "nong")
+
+
+def gan_ke_hoach_short(ct):
+    """Phiếu lệnh + số liệu kiểm chứng cho tín hiệu short (khi kết luận là SHORT theo tín hiệu, hoặc đang CHỜ)."""
+    from coin_nong import tin_hieu_short as THS
+    k = ct.get("ket_luan") or {}
+    th = k.get("tin_hieu")
+    if not th:
+        return
+    if k.get("muc") == "short":
+        k["ke_hoach_short"] = THS.ke_hoach(th, ct.get("gia"), CFG.c["von_usdt"], min(CFG.c["rui_ro_pct"], 0.5))
+    k["thong_ke_short"] = (KL.load_kiem_chung().get("tin_hieu_short") or {}).get("ket_qua")
+
+
+def bao_tin_hieu_short(out, now):
+    """Coin nóng có tín hiệu SHORT (gãy cấu trúc + đủ điều kiện lúc nóng) – báo một lần cho mỗi lần gãy."""
+    from coin_nong import tin_hieu_short as THS
+    if not CFG.c["thong_bao"].get("tin_hieu_short", True):
+        return []
+    c = CFG.c
+    items = []
+    for lst in ("dang_nong", "da_nong"):
+        for r in out.get(lst) or []:
+            th = r.get("tin_hieu_short") or {}
+            if th.get("trang_thai") != "VAO" or KL.nhan_ngan(dict(r, danh_sach=lst))["muc"] != "short":
+                continue
+            kh = THS.ke_hoach(th, r.get("gia"), c["von_usdt"], min(c["rui_ro_pct"], 0.5))
+            if not kh:
+                continue
+            base = r["sym"].replace("USDT", "")
+            dong = [f"Vào ~{kh['vao']:.6g} · cắt lỗ {kh['sl']:.6g} (+{kh['sl_pct']:.1f}%) · chốt {kh['tp1']:.6g} (1,5R) / {kh['tp2']:.6g} (2R) · giữ ≤72h",
+                    f"Rủi ro {kh['rui_ro_usdt']:.2f} USDT ({kh['rui_ro_pct']:g}% vốn) → giá trị lệnh ~{kh['gia_tri_lenh']:,.0f} USDT",
+                    "Lợi thế YẾU (thử nghiệm): ~+0,1R/lệnh khi kiểm chứng, thắng ~60%. Chỉ vào trong 1 giờ."]
+            items.append((f"short|{r['sym']}|{th.get('t_gay')}", f"🔻 SHORT {base} – gãy cấu trúc sau tăng nóng", dong, r["sym"]))
+    return gui_thong_bao(items, now, "short")
 
 
 def bao_giam_sau(out, now):
@@ -171,6 +206,7 @@ def chay_thi_truong():
         S["msg"], S["loi"] = tt.msg, None
         bao_coin_nong(out, time.time(), gieo=S["lan_dau"])
         bao_giam_sau(out, time.time())
+        bao_tin_hieu_short(out, time.time())
         S["lan_dau"] = False
     except Exception as e:
         S["loi"] = f"{type(e).__name__}: {e}"
@@ -329,6 +365,7 @@ class Handler(BaseHTTPRequestHandler):
                 ct = tt.chi_tiet(sym)
                 tin = [e for e in (S["tin_out"] or {}).get("su_kien") or [] if e.get("sym") == sym]
                 ct["ket_luan"] = KL.ket_luan(ct.get("info"), ct.get("luc_mua_ban"), tin, ct.get("ema20_1h"), ct.get("gia"))
+                gan_ke_hoach_short(ct)
                 return self._json(ct)
             except Exception as e:
                 return self._json({"error": f"{type(e).__name__}: {e}"})

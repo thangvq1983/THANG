@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.2.1";
+    public static final String PHIEN_BAN = "2.3.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -104,7 +104,7 @@ public final class Core {
             Map<String, Object> f = mm(r, "dac_trung"), l = mm(r, "lich_su");
             Map<String, Object> kl = KetLuan.nhanNgan(with(r, "danh_sach", "dang_nong"), null);
             List<Object> dong = list(Fmt.f("Kết luận: %s · funding %.3f%% · KL 24h %.0fM USDT", kl.get("nhan"), d0(r, "funding") * 100, d0(r, "vol24") / 1e6),
-                    Fmt.f("%d lần tương tự: %.0f%% giá thấp hơn sau 72h, %.0f%% còn tăng ≥20%% – không long; short chưa có lợi thế",
+                    Fmt.f("%d lần tương tự: %.0f%% giá thấp hơn sau 72h, %.0f%% còn tăng ≥20%% – không long",
                             (long) d0(r, "so_mau"), d0(l, "giam_72h") * 100, d0(l, "tang_them_20") * 100));
             items.add(new Object[]{"nong|" + s(r, "sym"), Fmt.f("🔥 %s tăng nóng %+.0f%%/24h", base(s(r, "sym")), d0(f, "tang24") * 100), dong, s(r, "sym")});
         }
@@ -119,6 +119,23 @@ public final class Core {
         }
         if (!Json.b(CFG.tb(), "coin_vua_nong")) return new ArrayList<>();
         return guiThongBao(items, now, "nong");
+    }
+
+    List<Object[]> baoTinHieuShort(Map<String, Object> out, double now) {
+        if (!Json.b(CFG.tb(), "tin_hieu_short")) return new ArrayList<>();
+        List<Object[]> items = new ArrayList<>();
+        for (String lst : new String[]{"dang_nong", "da_nong"}) for (Object o : ll(out, lst)) {
+            Map<String, Object> r = m(o), th = mm(r, "tin_hieu_short");
+            if (th == null || !"VAO".equals(s(th, "trang_thai")) || !"short".equals(KetLuan.nhanNgan(with(r, "danh_sach", lst), null).get("muc"))) continue;
+            Map<String, Object> kh = TinHieuShort.keHoach(th, d(r, "gia"), CFG.von(), Math.min(CFG.rr(), 0.5));
+            if (kh == null) continue;
+            List<Object> dong = list("Vào ~" + Fmt.g6(d0(kh, "vao")) + " · cắt lỗ " + Fmt.g6(d0(kh, "sl")) + " (+" + Fmt.fix(d0(kh, "sl_pct"), 1) + "%) · chốt "
+                            + Fmt.g6(d0(kh, "tp1")) + " (1,5R) / " + Fmt.g6(d0(kh, "tp2")) + " (2R) · giữ ≤72h",
+                    "Rủi ro " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2) + " USDT (" + Fmt.g6(d0(kh, "rui_ro_pct")) + "% vốn) → giá trị lệnh ~" + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT",
+                    "Lợi thế YẾU (thử nghiệm): ~+0,1R/lệnh khi kiểm chứng, thắng ~60%. Chỉ vào trong 1 giờ.");
+            items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT " + base(s(r, "sym")) + " – gãy cấu trúc sau tăng nóng", dong, s(r, "sym")});
+        }
+        return guiThongBao(items, now, "short");
     }
 
     List<Map<String, Object>> baoGiamSau(Map<String, Object> out, double now) {
@@ -194,6 +211,7 @@ public final class Core {
             double now = System.currentTimeMillis() / 1000.0;
             baoCoinNong(out, now, lanDau && daBao().exists());   // lượt đầu chỉ ghi nhận – trừ lần cài đầu tiên chưa báo gì
             baoGiamSau(out, now);
+            baoTinHieuShort(out, now);
             lanDau = false;
             tt.luuBoDem(new File(thuMuc, "nen_1h.bin"));
         } catch (Throwable e) {
@@ -336,7 +354,14 @@ public final class Core {
         Map<String, Object> ct = t.chiTiet(sym);
         List<Object> tinC = new ArrayList<>();
         for (Object e : ll(tinOut, "su_kien")) if (sym.equals(s(m(e), "sym"))) tinC.add(e);
-        ct.put("ket_luan", KetLuan.ketLuan(mm(ct, "info"), mm(ct, "luc_mua_ban"), tinC, d(ct, "ema20_1h"), d(ct, "gia")));
+        Map<String, Object> k = KetLuan.ketLuan(mm(ct, "info"), mm(ct, "luc_mua_ban"), tinC, d(ct, "ema20_1h"), d(ct, "gia"));
+        Map<String, Object> th = mm(k, "tin_hieu");
+        if (th != null) {
+            if ("short".equals(s(k, "muc"))) k.put("ke_hoach_short", TinHieuShort.keHoach(th, d(ct, "gia"), CFG.von(), Math.min(CFG.rr(), 0.5)));
+            Map<String, Object> tk = mm(KetLuan.loadKiemChung(), "tin_hieu_short");
+            k.put("thong_ke_short", tk == null ? null : tk.get("ket_qua"));
+        }
+        ct.put("ket_luan", k);
         return ct;
     }
 

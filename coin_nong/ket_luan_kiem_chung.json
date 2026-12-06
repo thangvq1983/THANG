@@ -132,5 +132,94 @@
    0.1
   ],
   "ket_luan": "Điểm gộp đẹp trên dữ liệu dò tìm (+0,37…+0,50R/lệnh) nhưng về ≈0 trên dữ liệu mới: không phải lợi thế thật."
+ },
+ "tin_hieu_short": {
+  "dinh_nghia": "Coin tăng ≥30%/24h. Tại lúc nóng: funding < 0,05%, volume 24h ≥ 20 triệu USDT, tỷ lệ tài khoản long/short ≥ 2. Trong 72 giờ sau: nến 1h đóng dưới đáy nến tạo đỉnh → short ở giá mở nến kế tiếp; cắt lỗ đỉnh + 0,5 ATR(1h); chốt 1,5R/2R; giữ tối đa 72 giờ. Đã trừ phí + trượt giá 0,15%/chiều và funding thật.",
+  "giai_doan": "Trong mẫu: trước 01/07/2025 · Ngoài mẫu: từ 01/07/2025",
+  "so_tin_hieu_moi_thang": 12.2,
+  "ket_qua": {
+   "vào ngay, TP1.5R": {
+    "trong_mau": {
+     "n": 140,
+     "so_ngay": 69,
+     "tbR": 0.099,
+     "ci90": [
+      -0.095,
+      0.279
+     ],
+     "thang_pct": 56.4,
+     "bo_3_ngay_tot_nhat_tbR": -0.041
+    },
+    "ngoai_mau": {
+     "n": 208,
+     "so_ngay": 140,
+     "tbR": 0.107,
+     "ci90": [
+      0.008,
+      0.203
+     ],
+     "thang_pct": 62.0,
+     "bo_3_ngay_tot_nhat_tbR": 0.063
+    }
+   },
+   "vào ngay, TP2R": {
+    "trong_mau": {
+     "n": 140,
+     "so_ngay": 69,
+     "tbR": 0.076,
+     "ci90": [
+      -0.133,
+      0.271
+     ],
+     "thang_pct": 53.6,
+     "bo_3_ngay_tot_nhat_tbR": -0.061
+    },
+    "ngoai_mau": {
+     "n": 208,
+     "so_ngay": 140,
+     "tbR": 0.093,
+     "ci90": [
+      -0.007,
+      0.19
+     ],
+     "thang_pct": 61.1,
+     "bo_3_ngay_tot_nhat_tbR": 0.052
+    }
+   },
+   "trễ 1 giờ, TP1.5R": {
+    "trong_mau": {
+     "n": 139,
+     "so_ngay": 69,
+     "tbR": 0.103,
+     "ci90": [
+      -0.085,
+      0.284
+     ],
+     "thang_pct": 56.1,
+     "bo_3_ngay_tot_nhat_tbR": -0.029
+    },
+    "ngoai_mau": {
+     "n": 208,
+     "so_ngay": 140,
+     "tbR": 0.129,
+     "ci90": [
+      0.032,
+      0.218
+     ],
+     "thang_pct": 63.5,
+     "bo_3_ngay_tot_nhat_tbR": 0.09
+    }
+   }
+  },
+  "doi_chung": {
+   "khong_loc_dam_dong_ngoai_mau_tbR": -0.025,
+   "do_dam_dong_luc_gay_thay_vi_luc_nong_ngoai_mau_tbR": 0.003
+  },
+  "tom_tat": "Lợi thế YẾU, thử nghiệm: +0,10R/lệnh ở cả 2 giai đoạn nhưng trong mẫu chưa chắc chắn thống kê",
+  "canh_bao": [
+   "Kiểm chứng: +0,10R/lệnh (trong mẫu, 140 lệnh) và +0,11R/lệnh (ngoài mẫu, 208 lệnh), thắng ~56–62%. Nghĩa là nếu rủi ro 10 USDT/lệnh thì lãi kỳ vọng chỉ ~1 USDT/lệnh – và có thể bằng 0.",
+   "Lợi thế mong manh: chỉ xuất hiện khi tỷ lệ long/short lúc nóng ≥ 2; bỏ 3 ngày tốt nhất thì trong mẫu thành âm (−0,04R), ngoài mẫu còn +0,06R; có quý lỗ. Đã thử nhiều bộ lọc trước khi chọn bộ này nên kết quả có thể bị thổi phồng.",
+   "Chuỗi thua 5–8 lệnh liên tiếp là bình thường. Không tăng khối lượng để gỡ."
+  ]
  }
 }

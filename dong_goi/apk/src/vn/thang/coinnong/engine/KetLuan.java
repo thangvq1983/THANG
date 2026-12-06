@@ -171,6 +171,35 @@ public final class KetLuan {
                 return kq(base, "ĐỨNG NGOÀI", "cam", "ĐỨNG NGOÀI – KHÔNG SHORT, KHÔNG LONG", "Luật né đã kiểm chứng ở cả 2 giai đoạn", cam,
                         "Không có chiều nào đáng vào. Bỏ qua coin này.", null);
             }
+            Map<String, Object> th = mm(info, "tin_hieu_short");
+            if (th == null) th = new HashMap<>();
+            Map<String, Object> tk = mm(loadKiemChung(), "tin_hieu_short");
+            String soTh = tk != null && s(tk, "tom_tat") != null ? s(tk, "tom_tat") : "Lợi thế YẾU, chưa chắc chắn";
+            String tt = s(th, "trang_thai");
+            List<Object> thLy = ll(th, "ly_do") == null ? new ArrayList<>() : ll(th, "ly_do");
+            if ("VAO".equals(tt)) {
+                List<Object> ly = new ArrayList<>(thLy);
+                if (tk != null && ll(tk, "canh_bao") != null) ly.addAll(ll(tk, "canh_bao"));
+                ly.addAll(lyDo);
+                Map<String, Object> r = kq(base, "SHORT", "short", "SHORT – tín hiệu gãy cấu trúc (thử nghiệm)", soTh, ly,
+                        "Vào short ngay (chậm nhất 1 giờ sau tín hiệu). Cắt lỗ " + Fmt.g6(d0(th, "sl")) + " (đỉnh + 0,5 ATR), "
+                                + "chốt lời 1,5R (hoặc 2R), đóng lệnh sau tối đa 72 giờ. Rủi ro ≤0,5% vốn mỗi lệnh.", null);
+                r.put("tin_hieu", th);
+                return r;
+            }
+            if ("CHO".equals(tt)) {
+                List<Object> ly = new ArrayList<>(thLy);
+                ly.addAll(lyDo);
+                Map<String, Object> r = kq(base, "ĐỨNG NGOÀI", "cho", s(th, "nhan") != null ? s(th, "nhan") : "CHỜ SHORT", soTh, ly,
+                        "Chưa vào. Phần mềm sẽ báo khi nến 1h đóng dưới mức gãy (cần bấm 🔄 nếu đang ở chế độ thủ công).", null);
+                r.put("tin_hieu", th);
+                return r;
+            }
+            if ("NE".equals(tt) || "QUA".equals(tt) || "HET".equals(tt)) {
+                List<String> parts = new ArrayList<>();
+                for (Object o : thLy) parts.add(String.valueOf(o));
+                lyDo.add("Tín hiệu short: " + s(th, "nhan") + " – " + Json.join("; ", parts));
+            }
             boolean duoi = ema20 != null && ema20 != 0 && gia != null && gia != 0 && gia < ema20;
             lyDo.add("Long coin nóng: âm ở mọi cách vào đã kiểm chứng (long hồi EMA20: −0,10R/lệnh ngoài mẫu).");
             lyDo.add("Short coin nóng: trung bình sau phí ≈ 0 đến âm – chưa có lợi thế; gộp 20 chỉ số cũng không cải thiện ngoài mẫu.");
