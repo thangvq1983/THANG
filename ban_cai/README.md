@@ -1,13 +1,20 @@
-# Coin Nóng 2.5.0 – dấu hiệu sắp giảm, toàn thị trường, quyết định cuối cho mọi coin (Windows + Android)
+# Coin Nóng 2.6.0 – rà soát toàn bộ, sửa lỗi, câu chữ dễ hiểu, giờ Việt Nam (Windows + Android)
 
-- **CoinNong_Setup_2.5.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.5.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_2.5.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_2.5.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.5.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_2.6.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_2.6.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_2.6.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_2.6.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_2.6.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 2.5.0: 📡 dấu hiệu SẮP GIẢM (4 giờ tới) – có kiểm chứng và thông báo.**
+**Mới trong 2.6.0: rà soát toàn bộ phần mềm – sửa lỗi, sửa phương pháp cho đúng kiểm chứng, câu chữ dễ hiểu.**
+- **Một thẻ "🧭 Nên làm gì?"** ở trên cùng mỗi coin: NÊN SHORT / NÊN LONG / KHÔNG VÀO LỆNH / CHƯA VÀO LỆNH, với các bước ① ② ③ ④ (giá vào, cắt lỗ, chốt lời, giờ đóng lệnh, khối lượng), khung **📱 Cách đặt lệnh trên Binance (an toàn)** và mục **📖 Giải thích từ ngữ**. Số liệu chi tiết được thu gọn, bấm để xem.
+- **Mọi giờ theo giờ Việt Nam (UTC+7)** – giao diện, biểu đồ, Telegram, thông báo điện thoại – dù máy đặt múi giờ nào.
+- **Sửa phương pháp:** "lần tăng nóng" đúng định nghĩa kiểm chứng (bản cũ có thể báo SHORT ngoài khoảng đã kiểm chứng); chỉ báo VÀO trong đúng 1 giờ sau nến gãy; funding dùng kỳ đã chốt, long/short lúc nóng khung 5 phút như dữ liệu kiểm chứng; long hồi khi nhiều coin sập cùng lúc: tổng rủi ro ≤1% vốn; đòn bẩy tối đa an toàn hơn; sửa các con số ghi sai so với tệp kiểm chứng; khoảng tin cậy 95%; dấu hiệu sắp giảm tính lại với chi phí 0,30%.
+- **Sửa lỗi:** Android không còn sập khi khởi động máy (Xiaomi…), không treo khi Telegram chậm, nút tắt âm thanh hoạt động trên Android 8+, chặn ứng dụng khác gửi lệnh vào phần mềm; danh sách không hiện nửa vời khi đang cập nhật; không báo nhầm "coin mới nóng" lúc mới mở; tìm coin ngoài tab hiện đúng số liệu; tệp cài đặt hỏng không làm sập phần mềm.
+- **Trung thực:** tín hiệu SHORT coin nóng có khoảng tin cậy 95% vẫn chạm 0 – lợi thế thật có thể bằng 0, chỉ dùng vốn nhỏ (phần mềm giới hạn 0,5% vốn/lệnh).
+
+**Từ 2.5.0: 📡 dấu hiệu SẮP GIẢM (4 giờ tới) – có kiểm chứng và thông báo.**
 - Đã thử **40 chỉ số/điều kiện** trên 761 coin (2024-01 → 2026-11, 267.510 lần quan sát): giá, đà, EMA, RSI, mua/bán chủ động, volume, đỉnh/đáy, biến động, funding. Chỉ **3 dấu hiệu** báo trước giá **giảm** trong 4 giờ, ổn định ở cả giai đoạn thị trường tăng và giảm:
   1. **Tăng mạnh nhất 24h** (top 10% thị trường);
   2. **Volume đột biến** (volume 24h so với trung bình 7 ngày, top 10%);
@@ -78,9 +85,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_2.5.0.exe`: `abbcb7ea484d7a11caa68c507f57c8b16014d9678578284e6efc643e6392c053`
-- `CoinNong_Portable_2.5.0.zip`: `d4cda8e93b780bad4c0b19709e77dc2eb22b4e2afa9e353b0617a0c17b538559`
-- `CoinNong_2.5.0.apk`: `6f98c2ad3c8d7561fed8fae897b4c4edfd7bb999ac518748a1372c16c88b17a1`
+- `CoinNong_Setup_2.6.0.exe`: `5f414e673879b51e85b8be01263ef37f7ee482a3ebaaa1b8f8c5b0306ac4b2a9`
+- `CoinNong_Portable_2.6.0.zip`: `0a019b675850769c7e65befd4f11ebc02ac5e897bf362fae2a4c10f0094142d1`
+- `CoinNong_2.6.0.apk`: `4617fee79a56b7efc6417b6fbd53cd17fae3aab2e8136adc94ee59942041235e`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
