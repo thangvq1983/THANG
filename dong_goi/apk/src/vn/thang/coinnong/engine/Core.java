@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.3.1";
+    public static final String PHIEN_BAN = "2.3.2";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -97,13 +97,21 @@ public final class Core {
 
     static String base(String sym) { return sym.replace("USDT", ""); }
 
+    static String oiTxt(Map<String, Object> r) {
+        Map<String, Object> o = mm(r, "oi");
+        List<String> p = new ArrayList<>();
+        String[][] ks = {{"oi4", "OI 4h"}, {"oi24", "24h"}};
+        for (String[] k : ks) { Double v = d(o, k[0]); if (v != null) p.add(k[1] + " " + Fmt.f("%+.0f%%", v * 100)); }
+        return p.isEmpty() ? "" : " · " + Json.join(" · ", p);
+    }
+
     List<Object[]> baoCoinNong(Map<String, Object> out, double now, boolean gieo) {
         List<Object[]> items = new ArrayList<>();
         for (Object o : ll(out, "dang_nong")) {
             Map<String, Object> r = m(o);
             Map<String, Object> f = mm(r, "dac_trung"), l = mm(r, "lich_su");
             Map<String, Object> kl = KetLuan.nhanNgan(with(r, "danh_sach", "dang_nong"), null);
-            List<Object> dong = list(Fmt.f("Kết luận: %s · funding %.3f%% · KL 24h %.0fM USDT", kl.get("nhan"), d0(r, "funding") * 100, d0(r, "vol24") / 1e6),
+            List<Object> dong = list(Fmt.f("Kết luận: %s · funding %.3f%% · KL 24h %.0fM USDT", kl.get("nhan"), d0(r, "funding") * 100, d0(r, "vol24") / 1e6) + oiTxt(r),
                     Fmt.f("%d lần tương tự: %.0f%% giá thấp hơn sau 72h, %.0f%% còn tăng ≥20%% – không long",
                             (long) d0(r, "so_mau"), d0(l, "giam_72h") * 100, d0(l, "tang_them_20") * 100));
             items.add(new Object[]{"nong|" + s(r, "sym"), Fmt.f("🔥 %s tăng nóng %+.0f%%/24h", base(s(r, "sym")), d0(f, "tang24") * 100), dong, s(r, "sym")});
@@ -133,7 +141,7 @@ public final class Core {
                             + Fmt.g6(d0(kh, "tp1")) + " (hoặc " + Fmt.g6(d0(kh, "tp2")) + ")",
                     "Đóng lệnh lúc " + new SimpleDateFormat("HH:mm dd/MM", Locale.US).format(new Date((long) d0(kh, "dong_truoc_ms"))) + " nếu chưa chạm · Khối lượng ~"
                             + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT (chạm cắt lỗ mất " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2) + " USDT)",
-                    "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo.");
+                    "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo." + oiTxt(r));
             items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT NGAY " + base(s(r, "sym")) + " – vào trước " + hm(d0(kh, "vao_truoc_ms")), dong, s(r, "sym")});
         }
         return guiThongBao(items, now, "short");

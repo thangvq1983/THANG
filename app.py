@@ -32,7 +32,7 @@ from binance_client import BinanceFutures  # noqa: E402
 from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
 
-PHIEN_BAN = "2.3.1"
+PHIEN_BAN = "2.3.2"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -84,6 +84,13 @@ def gui_thong_bao(items, now, loai):
     return moi
 
 
+def oi_txt(r):
+    """' · OI 4h +x% · 24h +y%' cho thông báo (rỗng nếu Binance chưa có OI)."""
+    o = r.get("oi") or {}
+    p = [f"{ten} {o[k] * 100:+.0f}%" for k, ten in (("oi4", "OI 4h"), ("oi24", "24h")) if o.get(k) is not None]
+    return (" · " + " · ".join(p)) if p else ""
+
+
 def bao_coin_nong(out, now, gieo=False):
     """Báo coin VỪA vào danh sách Đang nóng. gieo=True (lượt đầu sau khi mở phần mềm): chỉ ghi nhận, không báo."""
     items = []
@@ -92,7 +99,7 @@ def bao_coin_nong(out, now, gieo=False):
         l = r.get("lich_su") or {}
         base = r["sym"].replace("USDT", "")
         kl = KL.nhan_ngan(dict(r, danh_sach="dang_nong"))
-        dong = [f"Kết luận: {kl['nhan']} · funding {(r.get('funding') or 0) * 100:.3f}% · KL 24h {(r.get('vol24') or 0) / 1e6:.0f}M USDT",
+        dong = [f"Kết luận: {kl['nhan']} · funding {(r.get('funding') or 0) * 100:.3f}% · KL 24h {(r.get('vol24') or 0) / 1e6:.0f}M USDT{oi_txt(r)}",
                 f"{r.get('so_mau') or 0} lần tương tự: {(l.get('giam_72h') or 0) * 100:.0f}% giá thấp hơn sau 72h, "
                 f"{(l.get('tang_them_20') or 0) * 100:.0f}% còn tăng ≥20% – không long"]
         items.append((f"nong|{r['sym']}", f"🔥 {base} tăng nóng {f.get('tang24', 0) * 100:+.0f}%/24h", dong, r["sym"]))
@@ -138,7 +145,7 @@ def bao_tin_hieu_short(out, now):
             dong = [f"Vào lệnh: SHORT ở giá ~{kh['vao']:.6g} · Cắt lỗ: {kh['sl']:.6g} · Chốt lời: {kh['tp1']:.6g} (hoặc {kh['tp2']:.6g})",
                     f"Đóng lệnh lúc {gio(kh.get('dong_truoc_ms'), '%H:%M %d/%m')} nếu chưa chạm · Khối lượng ~{kh['gia_tri_lenh']:,.0f} USDT "
                     f"(chạm cắt lỗ mất {kh['rui_ro_usdt']:.2f} USDT)",
-                    "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo."]
+                    "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo." + oi_txt(r)]
             items.append((f"short|{r['sym']}|{th.get('t_gay')}", f"🔻 SHORT NGAY {base} – vào trước {gio(kh.get('vao_truoc_ms'))}", dong, r["sym"]))
     return gui_thong_bao(items, now, "short")
 

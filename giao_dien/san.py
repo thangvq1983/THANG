@@ -232,7 +232,7 @@ document.onclick=e=>{if(!e.target.closest('#drop'))$('#drop').classList.remove('
 
 // ---------------------------------------------------------------- danh sách
 function tinRows(){return ((D&&D.tin&&D.tin.su_kien)||[]).map(e=>{const r=rowOf(e.sym)||{};return Object.assign({},r,e,{gia:r.gia??e.gia,pct24:r.pct24??0});});}
-function oiTxt(o){if(!o)return'';const tk=o.taker1;return `<br>OI 24h <b class="${o.oi24>=0?'up':'dn'}">${SP(o.oi24,0)}</b>`+
+function oiTxt(o){if(!o)return'';const tk=o.taker1;return `<br>OI 4h <b class="${o.oi4>=0?'up':'dn'}">${SP(o.oi4,0)}</b> · 24h <b class="${o.oi24>=0?'up':'dn'}">${SP(o.oi24,0)}</b>`+
  (tk!=null?` · mua/bán CĐ <b class="${tk>=1.05?'up':tk<=0.95?'dn':''}">${tk.toFixed(2)}</b>`:'')+(o.glob!=null?` · TK long/short ${o.glob.toFixed(2)}`:'');}
 const hmd=ms=>ms?new Date(ms).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'–';
 const THS=r=>{const t=r.tin_hieu_short;if(!t)return'';if(t.trang_thai==='VAO')return `<span class="dn"><b>🔻 vào trước ${hm(t.vao_truoc_ms)}</b></span> · `;if(t.trang_thai==='CHO')return `<span class="mu">⏳ vào khi nến 1h đóng &lt; ${fx(t.muc_gay)}</span> · `;return'';};

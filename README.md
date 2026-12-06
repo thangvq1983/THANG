@@ -7,7 +7,7 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.3.1.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.3.2.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -15,9 +15,9 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.3.1.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.3.2.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-### Điện thoại Android (`CoinNong_2.3.1.apk`)
+### Điện thoại Android (`CoinNong_2.3.2.apk`)
 
 Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Tất cả), cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
 
@@ -60,6 +60,7 @@ Phần mềm mở trong cửa sổ riêng (dùng Edge hoặc Chrome có sẵn tr
 | **THEO DÕI – chưa có điểm vào** | Coin sắp nóng | Mô hình đoán được biến động sẽ mạnh, nhưng không đoán được chiều. |
 
 - Khi có điểm vào, thẻ Kết luận có dòng **👉 Làm gì bây giờ** và khung **Cách vào lệnh** theo từng bước: ① mở lệnh ở giá nào, trước mấy giờ; ② đặt cắt lỗ ở đâu; ③ đặt chốt lời ở đâu; ④ mấy giờ thì đóng lệnh nếu chưa chạm; kèm khối lượng lệnh.
+- Mỗi dòng trong danh sách Đang nóng / Đã nóng ghi **OI 4h** và **OI 24h** (ví dụ `OI 4h +4% · 24h +48%`); thông báo coin nóng và tín hiệu SHORT cũng kèm hai số này.
 - Trong danh sách, dòng có **🔻 vào trước HH:MM** là đang có điểm vào SHORT; dòng có **⏳ vào khi nến 1h đóng < X** là đang chờ.
 - **Phần mềm không bao giờ kết luận LONG một coin nóng.** Lý do: mọi cách long đã kiểm chứng đều âm ngoài mẫu. Ví dụ, long khi giá hồi về EMA20 được −0,10R/lệnh.
 - Trong thẻ có **bảng chấm từng chỉ số**. Mỗi chỉ số cho biết nó nghiêng về SHORT hay LONG, kèm bằng chứng lịch sử:
