@@ -1,4 +1,4 @@
-# Coin Nóng 2.4 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 2.5 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
@@ -7,7 +7,7 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
 
 ## Cài đặt
 
-1. Tải `CoinNong_Setup_2.4.1.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
+1. Tải `CoinNong_Setup_2.5.0.exe` và chạy nó. Không cần quyền quản trị, và Python đã có sẵn trong bộ cài.
 2. Nếu Windows SmartScreen cảnh báo (vì bộ cài chưa ký số), bấm **More info → Run anyway**.
 3. Bộ cài tạo biểu tượng **Coin Nóng** trên Desktop và trong Start menu. Nó cũng bật chế độ chạy nền khi đăng nhập Windows; bạn có thể tắt chế độ này trong trang Cài đặt.
 4. Nếu máy có bản cũ *Binance Futures Scanner*:
@@ -15,9 +15,9 @@ Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các c
    - Bộ cài chép cài đặt Telegram và Google Calendar của bản cũ sang.
    - Bản cũ không bị xóa. Muốn xóa thì vào **Settings → Apps**.
 
-Bản **portable** (`CoinNong_Portable_2.4.1.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
+Bản **portable** (`CoinNong_Portable_2.5.0.zip`): giải nén ra rồi chạy `Mo Coin Nong.bat`.
 
-### Điện thoại Android (`CoinNong_2.4.1.apk`)
+### Điện thoại Android (`CoinNong_2.5.0.apk`)
 
 Bản Android có **đủ các chỉ số như bản máy tính**: cùng giao diện, cùng 6 danh sách (Sắp nóng, Đang nóng, Đã nóng, Giảm sâu, Tin sàn, Toàn thị trường), cùng dữ liệu 5 sàn khác, cùng bộ Kết luận Long/Short, OI và lực mua bán, trang Kiểm chứng, và thông báo (trên điện thoại, Telegram, Google Calendar). Phần tính toán được viết lại bằng Java và cho kết quả **giống hệt** bản Python trên cùng dữ liệu Binance.
 
@@ -105,6 +105,23 @@ Trung bình khoảng 12 tín hiệu mỗi tháng.
 - Thua liền 5–8 lệnh là bình thường. **Rủi ro tối đa 0,5% vốn mỗi lệnh**; phiếu lệnh trong phần mềm tự giới hạn ở mức này.
 
 Luật né hiện tại (funding ≥ 0,05% hoặc volume < 20 triệu **lúc này**) vẫn ưu tiên hơn tín hiệu. Phần mềm kiểm tra trên đúng các lần tăng nóng lịch sử: logic trong app cho đúng 349/349 tín hiệu như mô phỏng.
+
+### 📡 Dấu hiệu sắp giảm / sắp tăng (từ 2.5)
+
+Phần mềm đã thử **40 điều kiện** trên mọi coin Binance 2024-01 → 2026-11 (267.510 lần quan sát, 761 coin): giá, đà, EMA, RSI, mua/bán chủ động, volume, đỉnh/đáy 7 và 30 ngày, biến động, funding. Chỉ **3 dấu hiệu** báo trước giá **GIẢM trong 4 giờ tới**, ổn định ở cả giai đoạn thị trường tăng và giảm:
+
+| Dấu hiệu | Điều kiện (so với các coin volume ≥ 20 triệu USDT cùng lúc) |
+|---|---|
+| Tăng mạnh nhất 24h | thay đổi 24h thuộc 10% coin tăng mạnh nhất |
+| Volume đột biến | volume 24h so với trung bình 7 ngày thuộc 10% cao nhất |
+| Funding âm nhất | funding thuộc 10% thấp nhất (đám đông short nặng nhất) |
+
+- **Có 2/3 dấu hiệu**: khoảng 57–59% số lần giá thấp hơn sau 4h (mọi coin: 53%). Coin có nhãn **⚠️ sắp giảm 2/3**.
+- **Đủ 3/3**: 61–67%, trung bình −0,5% đến −1,0% sau 4h. Nhãn **⚠️ SẮP GIẢM 3/3**, và phần mềm **gửi thông báo** (Windows, Telegram, điện thoại; mỗi coin tối đa 1 lần / 72 giờ; tắt ở Cài đặt → Thông báo → *Dấu hiệu SẮP GIẢM*).
+- Xem ở: tab **Toàn thị trường** → nút lọc **⚠️ Dấu hiệu sắp giảm**; nhãn trong mọi danh sách; thẻ **📡 Dấu hiệu sắp giảm** trên trang mỗi coin; bảng kiểm chứng đầy đủ ở trang **Kiểm chứng**.
+- **Đây là cảnh báo, không phải lệnh short.** Mức giảm nhỏ, và khi funding âm thì người short phải trả funding. Short 4h theo dấu hiệu, sau phí + funding thật, **chưa có lãi chắc chắn**. Dùng để: đừng long đuổi; đang long thì cân nhắc chốt lời.
+- **Sắp tăng:** không điều kiện nào cho giá cao hơn ổn định ở cả hai giai đoạn, nên phần mềm **không báo "sắp tăng"**. Ngoại lệ: tín hiệu long hồi khi cả thị trường sập (tab Giảm sâu).
+- Ba dấu hiệu được chọn sau khi xem kết quả của 40 điều kiện, nên con số có thể bị thổi phồng. Chi tiết: `coin_nong/nghien_cuu_dau_hieu/README.md`.
 
 ### Toàn thị trường – quyết định cuối cho MỌI coin (tab **Toàn thị trường**)
 

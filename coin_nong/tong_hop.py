@@ -13,6 +13,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 VOL_MIN = 20e6
 _KC = None
+_DH = None
 
 
 def load_kiem_chung():
@@ -24,6 +25,17 @@ def load_kiem_chung():
         except (OSError, ValueError):
             _KC = {}
     return _KC
+
+
+def load_dau_hieu():
+    global _DH
+    if _DH is None:
+        try:
+            with open(os.path.join(HERE, "dau_hieu_kiem_chung.json"), encoding="utf-8") as f:
+                _DH = json.load(f)
+        except (OSError, ValueError):
+            _DH = {}
+    return _DH
 
 
 def _ema_cuoi(v, n):
@@ -73,7 +85,57 @@ def phan_vi(gia_tri, mau):
 def mau_xep_hang(rows):
     """Mẫu đã sắp xếp của r7 / funding / taker trong các coin đủ thanh khoản (≥ 20 triệu USDT/24h)."""
     ok = [r for r in rows if (r.get("vol24") or 0) >= VOL_MIN]
-    return {key: sorted(r[key] for r in ok if r.get(key) is not None) for key in ("r7", "funding", "taker")}
+    return {key: sorted(r[key] for r in ok if r.get(key) is not None) for key in ("r7", "funding", "taker", "r24", "vsurge")}
+
+
+def hang(gia_tri, mau):
+    """Hạng phần trăm giống pandas rank(pct=True) (hạng trung bình khi bằng nhau) – đúng cách xếp hạng trong kiểm chứng."""
+    if gia_tri is None or not mau:
+        return None
+    lo, hi = 0, len(mau)
+    while lo < hi:
+        m = (lo + hi) // 2
+        if mau[m] < gia_tri:
+            lo = m + 1
+        else:
+            hi = m
+    a, hi = lo, len(mau)
+    while lo < hi:
+        m = (lo + hi) // 2
+        if mau[m] <= gia_tri:
+            lo = m + 1
+        else:
+            hi = m
+    b = lo
+    if b == a:                      # giá trị không có trong mẫu (coin < 20 triệu USDT) – xếp như phần tử thêm vào
+        return (a + 1) / (len(mau) + 1)
+    return (a + (b - a + 1) / 2) / len(mau)
+
+
+DH_TEN = {"tang24": "Tăng mạnh nhất 24h", "vol": "Volume đột biến", "fund": "Funding âm nhất"}
+
+
+def dau_hieu(r, mau):
+    """3 dấu hiệu báo trước giá GIẢM trong 4h (đã kiểm chứng ở cả hai giai đoạn). Chỉ cho coin volume 24h ≥ 20 triệu USDT."""
+    if (r.get("vol24") or 0) < VOL_MIN or not mau:
+        return None
+    ha, hv, hf = hang(r.get("r24"), mau.get("r24")), hang(r.get("vsurge"), mau.get("vsurge")), hang(r.get("funding"), mau.get("funding"))
+    ds = [{"ma": "tang24", "ten": DH_TEN["tang24"], "gia_tri": _p(r.get("r24")), "hang": ha, "dat": ha is not None and ha >= 0.9,
+           "dk": "thay đổi 24h thuộc 10% coin tăng mạnh nhất"},
+          {"ma": "vol", "ten": DH_TEN["vol"], "gia_tri": "–" if r.get("vsurge") is None else f"x{r['vsurge']:.1f} so với TB 7 ngày",
+           "hang": hv, "dat": hv is not None and hv >= 0.9, "dk": "volume 24h so với trung bình 7 ngày thuộc 10% cao nhất"},
+          {"ma": "fund", "ten": DH_TEN["fund"], "gia_tri": f"{(r.get('funding') or 0) * 100:.4f}%", "hang": hf,
+           "dat": hf is not None and hf <= 0.1, "dk": "funding thuộc 10% thấp nhất (đám đông short nặng nhất)"}]
+    so = sum(1 for x in ds if x["dat"])
+    return {"so": so, "ma": [x["ma"] for x in ds if x["dat"]], "ds": ds}
+
+
+def thong_ke_dau_hieu(so):
+    """Số liệu kiểm chứng ứng với số dấu hiệu (2 hoặc 3)."""
+    for m in load_dau_hieu().get("muc") or []:
+        if m.get("ma") == str(so):
+            return m
+    return None
 
 
 def _p(x, d=1):

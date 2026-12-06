@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "2.4.1";
+    public static final String PHIEN_BAN = "2.5.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -147,6 +147,34 @@ public final class Core {
         return guiThongBao(items, now, "short");
     }
 
+    /** Coin có đủ 3/3 dấu hiệu sắp giảm (4h): cảnh báo, không phải lệnh short – như app.bao_dau_hieu. */
+    List<Object[]> baoDauHieu(Map<String, Object> out, double now, boolean gieo) {
+        Map<String, Object> tk = TongHop.thongKeDauHieu(3);
+        Map<String, Object> a = tk == null ? null : mm(tk, "truoc"), b = tk == null ? null : mm(tk, "sau");
+        List<Object[]> items = new ArrayList<>();
+        for (Object o : ll(out, "tat_ca")) {
+            Map<String, Object> r = m(o), dh = mm(r, "dh");
+            if (dh == null || d0(dh, "so") != 3) continue;
+            List<Object> dong = list(Fmt.f("Tăng 24h %+.0f%% (top 10%%) · volume x%.1f so với TB 7 ngày (top 10%%) · funding %.4f%% (thấp nhất 10%%)",
+                            d0(r, "r24") * 100, d0(r, "vsurge"), d0(r, "funding") * 100) + oiTxt(r),
+                    Fmt.f("Lịch sử: %.0f–%.0f%% số lần giá thấp hơn sau 4h (bình thường 53%%), trung bình %+.1f%% đến %+.1f%%.",
+                            d0(a, "giam4") * 100, d0(b, "giam4") * 100, d0(a, "tb4"), d0(b, "tb4")),
+                    "CẢNH BÁO, không phải lệnh short: sau phí + funding chưa có lãi chắc chắn. Đừng long đuổi; đang long thì cân nhắc chốt lời.");
+            items.add(new Object[]{"dh|" + s(r, "sym"), "⚠️ " + base(s(r, "sym")) + " dấu hiệu SẮP GIẢM (4h tới) – đủ 3/3", dong, s(r, "sym")});
+        }
+        if (gieo) {
+            synchronized (notifyLock) {
+                ThongBao.Deduper dd = new ThongBao.Deduper(daBao(), 72);
+                List<String> ks = new ArrayList<>();
+                for (Object[] x : items) if (dd.moi((String) x[0], now)) ks.add((String) x[0]);
+                dd.ghi(ks, now);
+            }
+            return new ArrayList<>();
+        }
+        if (!Json.b(CFG.tb(), "dau_hieu_giam")) return new ArrayList<>();
+        return guiThongBao(items, now, "dh");
+    }
+
     List<Map<String, Object>> baoGiamSau(Map<String, Object> out, double now) {
         List<Map<String, Object>> moi = new ArrayList<>();
         if (!Json.b(CFG.tb(), "coin_giam_sau")) return moi;
@@ -223,6 +251,7 @@ public final class Core {
             baoCoinNong(out, now, lanDau && daBao().exists());   // lượt đầu chỉ ghi nhận – trừ lần cài đầu tiên chưa báo gì
             baoGiamSau(out, now);
             baoTinHieuShort(out, now);
+            baoDauHieu(out, now, lanDau && daBao().exists());
             lanDau = false;
             tt.luuBoDem(new File(thuMuc, "nen_1h.bin"));
         } catch (Throwable e) {
@@ -373,7 +402,7 @@ public final class Core {
         List<Object> bins = new ArrayList<>();
         for (Object o : ll(M, "bins")) { Map<String, Object> b = m(o); Map<String, Object> x = map("phan_vi", b.get("phan_vi")); x.putAll(mm(b, "ngoai_mau")); bins.add(x); }
         return map("coin_nong", cn, "sap_nong", map("goc", M.get("goc"), "bins", bins), "tin", TinTuc.loadKiemChung(), "oi", LucMuaBan.loadKiemChung(),
-                "ket_luan", KetLuan.loadKiemChung(), "giam_sau", GiamSau.loadKiemChung(), "tong_hop", TongHop.loadKiemChung());
+                "ket_luan", KetLuan.loadKiemChung(), "giam_sau", GiamSau.loadKiemChung(), "tong_hop", TongHop.loadKiemChung(), "dau_hieu", TongHop.loadDauHieu());
     }
 
     public Map<String, Object> caiDat() {

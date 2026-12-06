@@ -80,3 +80,26 @@ def test_quyet_dinh_chi_theo_tin_hieu_da_kiem_chung():
     assert TH.quyet_dinh({"huong": "ĐỨNG NGOÀI", "muc": "cam", "nhan": "KHÔNG VÀO"}, ph)["lenh"] == "KHÔNG VÀO"
     q = TH.quyet_dinh(None, ph)                        # phiếu nghiêng LONG mạnh vẫn KHÔNG thành lệnh
     assert q["lenh"] == "CHỜ" and "chỉ để tham khảo" in q["ly_do"]
+
+
+def test_hang_giong_pandas():
+    import random
+    import pandas as pd
+    random.seed(4)
+    v = [random.choice([0.0001, -0.0002, 0.0003, None]) or random.random() for _ in range(57)]
+    s = pd.Series(v).rank(pct=True)
+    mau = sorted(v)
+    for x, p in zip(v, s):
+        assert abs(TH.hang(x, mau) - p) < 1e-12
+
+
+def test_dau_hieu():
+    rows = [{"sym": f"C{i}", "vol24": 30e6, "r24": i / 100, "vsurge": 1 + i / 50, "funding": 0.0001 - i * 1e-6} for i in range(20)]
+    rows.append({"sym": "X", "vol24": 30e6, "r24": 0.5, "vsurge": 5.0, "funding": -0.01})
+    mau = TH.mau_xep_hang(rows)
+    d = TH.dau_hieu(rows[-1], mau)
+    assert d["so"] == 3 and d["ma"] == ["tang24", "vol", "fund"]
+    assert TH.dau_hieu(rows[0], mau)["so"] == 0
+    assert TH.dau_hieu(dict(rows[-1], vol24=1e6), mau) is None
+    tk = TH.thong_ke_dau_hieu(3)
+    assert tk and tk["sau"]["giam4"] > 0.6

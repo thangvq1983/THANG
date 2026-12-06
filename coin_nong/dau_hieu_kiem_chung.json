@@ -1,0 +1,898 @@
+{
+ "dinh_nghia": "Lúc 00:00 và 12:00 UTC mỗi ngày, mọi coin USDT vĩnh cửu Binance có volume 24h ≥ 20 triệu USDT (2024-01 → 2026-11, gồm coin đã hủy niêm yết). Xếp hạng so với các coin khác cùng thời điểm. Đo giá sau 4h, 24h, 72h.",
+ "so_quan_sat": 267510,
+ "so_coin": 761,
+ "giai_doan": "trước = 2024-01 → 2025-06 (phần lớn thị trường tăng) · sau = 2025-07 → 2026-11 (phần lớn thị trường giảm)",
+ "chi_phi": "Lệnh short thử: vào ngay, đóng sau 4 giờ, trừ phí + trượt giá 0,12% và funding THẬT trong 4 giờ đó.",
+ "moc": {
+  "ten": "Mọi coin (mốc so sánh)",
+  "truoc": {
+   "n": 146073,
+   "giam4": 0.529,
+   "tb4": -0.08,
+   "ci4": [
+    -0.22,
+    0.06
+   ],
+   "short": -0.04,
+   "ci_short": [
+    -0.19,
+    0.1
+   ]
+  },
+  "sau": {
+   "n": 121437,
+   "giam4": 0.529,
+   "tb4": -0.12,
+   "ci4": [
+    -0.22,
+    -0.02
+   ],
+   "short": -0.02,
+   "ci_short": [
+    -0.12,
+    0.08
+   ]
+  }
+ },
+ "dau_hieu": [
+  {
+   "ma": "tang24",
+   "ten": "Tăng mạnh nhất 24h",
+   "dk": "thay đổi 24h thuộc 10% coin tăng mạnh nhất",
+   "truoc": {
+    "n": 15172,
+    "giam4": 0.563,
+    "tb4": -0.17,
+    "ci4": [
+     -0.33,
+     -0.0
+    ],
+    "short": 0.02,
+    "ci_short": [
+     -0.14,
+     0.19
+    ]
+   },
+   "sau": {
+    "n": 12707,
+    "giam4": 0.575,
+    "tb4": -0.34,
+    "ci4": [
+     -0.52,
+     -0.17
+    ],
+    "short": 0.12,
+    "ci_short": [
+     -0.07,
+     0.31
+    ]
+   }
+  },
+  {
+   "ma": "vol",
+   "ten": "Volume đột biến",
+   "dk": "volume 24h so với trung bình 7 ngày trước thuộc 10% cao nhất",
+   "truoc": {
+    "n": 15172,
+    "giam4": 0.561,
+    "tb4": -0.2,
+    "ci4": [
+     -0.36,
+     -0.04
+    ],
+    "short": 0.05,
+    "ci_short": [
+     -0.11,
+     0.21
+    ]
+   },
+   "sau": {
+    "n": 12707,
+    "giam4": 0.571,
+    "tb4": -0.36,
+    "ci4": [
+     -0.53,
+     -0.19
+    ],
+    "short": 0.13,
+    "ci_short": [
+     -0.06,
+     0.31
+    ]
+   }
+  },
+  {
+   "ma": "fund",
+   "ten": "Funding âm nhất",
+   "dk": "funding thuộc 10% thấp nhất (đám đông short nặng nhất)",
+   "truoc": {
+    "n": 13466,
+    "giam4": 0.564,
+    "tb4": -0.23,
+    "ci4": [
+     -0.37,
+     -0.07
+    ],
+    "short": 0.06,
+    "ci_short": [
+     -0.1,
+     0.21
+    ]
+   },
+   "sau": {
+    "n": 11587,
+    "giam4": 0.597,
+    "tb4": -0.5,
+    "ci4": [
+     -0.66,
+     -0.34
+    ],
+    "short": 0.13,
+    "ci_short": [
+     -0.02,
+     0.28
+    ]
+   }
+  }
+ ],
+ "muc": [
+  {
+   "ma": "2",
+   "ten": "Có 2/3 dấu hiệu",
+   "truoc": {
+    "n": 7813,
+    "giam4": 0.57,
+    "tb4": -0.24,
+    "ci4": [
+     -0.4,
+     -0.06
+    ],
+    "short": 0.09,
+    "ci_short": [
+     -0.07,
+     0.26
+    ]
+   },
+   "sau": {
+    "n": 6871,
+    "giam4": 0.569,
+    "tb4": -0.35,
+    "ci4": [
+     -0.58,
+     -0.14
+    ],
+    "short": 0.12,
+    "ci_short": [
+     -0.11,
+     0.33
+    ]
+   }
+  },
+  {
+   "ma": "3",
+   "ten": "Đủ 3/3 dấu hiệu",
+   "truoc": {
+    "n": 1803,
+    "giam4": 0.609,
+    "tb4": -0.47,
+    "ci4": [
+     -0.85,
+     -0.09
+    ],
+    "short": 0.15,
+    "ci_short": [
+     -0.24,
+     0.52
+    ]
+   },
+   "sau": {
+    "n": 2014,
+    "giam4": 0.674,
+    "tb4": -1.04,
+    "ci4": [
+     -1.52,
+     -0.54
+    ],
+    "short": 0.45,
+    "ci_short": [
+     -0.04,
+     0.89
+    ]
+   }
+  },
+  {
+   "ma": "≥2",
+   "ten": "Từ 2 dấu hiệu",
+   "truoc": {
+    "n": 9616,
+    "giam4": 0.577,
+    "tb4": -0.28,
+    "ci4": [
+     -0.45,
+     -0.1
+    ],
+    "short": 0.11,
+    "ci_short": [
+     -0.06,
+     0.27
+    ]
+   },
+   "sau": {
+    "n": 8885,
+    "giam4": 0.593,
+    "tb4": -0.51,
+    "ci4": [
+     -0.72,
+     -0.28
+    ],
+    "short": 0.19,
+    "ci_short": [
+     -0.03,
+     0.39
+    ]
+   }
+  }
+ ],
+ "da_thu": [
+  {
+   "ten": "tăng 4h: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.44,
+    "len24": 0.448,
+    "len72": 0.446
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.427,
+    "len24": 0.391,
+    "len72": 0.376
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "tăng 4h: đáy 10%",
+   "truoc": {
+    "n": 14138,
+    "len4": 0.47,
+    "len24": 0.458,
+    "len72": 0.452
+   },
+   "sau": {
+    "n": 11677,
+    "len4": 0.454,
+    "len24": 0.426,
+    "len72": 0.389
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "tăng 24h: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.433,
+    "len24": 0.437,
+    "len72": 0.432
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.423,
+    "len24": 0.388,
+    "len72": 0.362
+   },
+   "on_dinh": [
+    "4h yếu hơn thị trường"
+   ]
+  },
+  {
+   "ten": "tăng 24h: đáy 10%",
+   "truoc": {
+    "n": 14138,
+    "len4": 0.457,
+    "len24": 0.454,
+    "len72": 0.453
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.446,
+    "len24": 0.422,
+    "len72": 0.383
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "tăng 7 ngày: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.441,
+    "len24": 0.431,
+    "len72": 0.432
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.435,
+    "len24": 0.405,
+    "len72": 0.368
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "tăng 7 ngày: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.471,
+    "len24": 0.474,
+    "len72": 0.454
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.449,
+    "len24": 0.433,
+    "len72": 0.395
+   },
+   "on_dinh": [
+    "72h yếu hơn thị trường"
+   ]
+  },
+  {
+   "ten": "tăng 30 ngày: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.452,
+    "len24": 0.446,
+    "len72": 0.435
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.452,
+    "len24": 0.421,
+    "len72": 0.39
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "tăng 30 ngày: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.473,
+    "len24": 0.47,
+    "len72": 0.459
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.459,
+    "len24": 0.443,
+    "len72": 0.418
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "so EMA 20 ngày: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.437,
+    "len24": 0.433,
+    "len72": 0.426
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.443,
+    "len24": 0.414,
+    "len72": 0.38
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "so EMA 20 ngày: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.473,
+    "len24": 0.47,
+    "len72": 0.454
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.451,
+    "len24": 0.436,
+    "len72": 0.406
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "so EMA50 1h: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.436,
+    "len24": 0.435,
+    "len72": 0.432
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.43,
+    "len24": 0.39,
+    "len72": 0.366
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "so EMA50 1h: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.469,
+    "len24": 0.465,
+    "len72": 0.46
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.454,
+    "len24": 0.435,
+    "len72": 0.394
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "RSI 1h: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.436,
+    "len24": 0.446,
+    "len72": 0.442
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.434,
+    "len24": 0.41,
+    "len72": 0.391
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "RSI 1h: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.468,
+    "len24": 0.466,
+    "len72": 0.463
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.467,
+    "len24": 0.447,
+    "len72": 0.412
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "mua chủ động 24h: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.457,
+    "len24": 0.458,
+    "len72": 0.462
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.468,
+    "len24": 0.461,
+    "len72": 0.429
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "mua chủ động 24h: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.475,
+    "len24": 0.483,
+    "len72": 0.477
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.474,
+    "len24": 0.456,
+    "len72": 0.424
+   },
+   "on_dinh": [
+    "72h yếu hơn thị trường"
+   ]
+  },
+  {
+   "ten": "mua chủ động 4h: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.458,
+    "len24": 0.469,
+    "len72": 0.465
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.462,
+    "len24": 0.455,
+    "len72": 0.429
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "mua chủ động 4h: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.481,
+    "len24": 0.484,
+    "len72": 0.477
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.469,
+    "len24": 0.451,
+    "len72": 0.421
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "volume so TB 7 ngày: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.435,
+    "len24": 0.445,
+    "len72": 0.445
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.425,
+    "len24": 0.383,
+    "len72": 0.364
+   },
+   "on_dinh": [
+    "4h yếu hơn thị trường"
+   ]
+  },
+  {
+   "ten": "volume so TB 7 ngày: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.459,
+    "len24": 0.463,
+    "len72": 0.447
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.449,
+    "len24": 0.429,
+    "len72": 0.387
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "vị trí biên độ 30 ngày: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.447,
+    "len24": 0.454,
+    "len72": 0.453
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.454,
+    "len24": 0.435,
+    "len72": 0.416
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "vị trí biên độ 30 ngày: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.471,
+    "len24": 0.473,
+    "len72": 0.46
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.457,
+    "len24": 0.44,
+    "len72": 0.412
+   },
+   "on_dinh": [
+    "72h yếu hơn thị trường"
+   ]
+  },
+  {
+   "ten": "vị trí biên độ 7 ngày: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.445,
+    "len24": 0.449,
+    "len72": 0.453
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.453,
+    "len24": 0.434,
+    "len72": 0.417
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "vị trí biên độ 7 ngày: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.47,
+    "len24": 0.469,
+    "len72": 0.45
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.452,
+    "len24": 0.437,
+    "len72": 0.397
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "biến động 1h: top 10%",
+   "truoc": {
+    "n": 15172,
+    "len4": 0.447,
+    "len24": 0.433,
+    "len72": 0.431
+   },
+   "sau": {
+    "n": 12707,
+    "len4": 0.432,
+    "len24": 0.396,
+    "len72": 0.366
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "biến động 1h: đáy 10%",
+   "truoc": {
+    "n": 14139,
+    "len4": 0.498,
+    "len24": 0.515,
+    "len72": 0.507
+   },
+   "sau": {
+    "n": 11676,
+    "len4": 0.505,
+    "len24": 0.497,
+    "len72": 0.481
+   },
+   "on_dinh": [
+    "4h mạnh hơn thị trường"
+   ]
+  },
+  {
+   "ten": "funding: top 10%",
+   "truoc": {
+    "n": 10411,
+    "len4": 0.465,
+    "len24": 0.49,
+    "len72": 0.478
+   },
+   "sau": {
+    "n": 11346,
+    "len4": 0.476,
+    "len24": 0.452,
+    "len72": 0.422
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "funding: đáy 10%",
+   "truoc": {
+    "n": 13466,
+    "len4": 0.432,
+    "len24": 0.444,
+    "len72": 0.433
+   },
+   "sau": {
+    "n": 11587,
+    "len4": 0.399,
+    "len24": 0.36,
+    "len72": 0.333
+   },
+   "on_dinh": [
+    "4h yếu hơn thị trường"
+   ]
+  },
+  {
+   "ten": "RSI 1h ≥ 75",
+   "truoc": {
+    "n": 2843,
+    "len4": 0.405,
+    "len24": 0.45,
+    "len72": 0.433
+   },
+   "sau": {
+    "n": 3226,
+    "len4": 0.44,
+    "len24": 0.414,
+    "len72": 0.389
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "RSI 1h ≤ 25",
+   "truoc": {
+    "n": 2971,
+    "len4": 0.493,
+    "len24": 0.513,
+    "len72": 0.54
+   },
+   "sau": {
+    "n": 2165,
+    "len4": 0.514,
+    "len24": 0.527,
+    "len72": 0.486
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "sát đỉnh 30 ngày",
+   "truoc": {
+    "n": 1162,
+    "len4": 0.402,
+    "len24": 0.445,
+    "len72": 0.499
+   },
+   "sau": {
+    "n": 638,
+    "len4": 0.448,
+    "len24": 0.418,
+    "len72": 0.393
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "sát đáy 30 ngày",
+   "truoc": {
+    "n": 1855,
+    "len4": 0.511,
+    "len24": 0.502,
+    "len72": 0.495
+   },
+   "sau": {
+    "n": 2758,
+    "len4": 0.433,
+    "len24": 0.445,
+    "len72": 0.413
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "tăng ≥30%/24h",
+   "truoc": {
+    "n": 914,
+    "len4": 0.42,
+    "len24": 0.381,
+    "len72": 0.406
+   },
+   "sau": {
+    "n": 2674,
+    "len4": 0.407,
+    "len24": 0.359,
+    "len72": 0.31
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "giảm ≥20%/24h",
+   "truoc": {
+    "n": 1158,
+    "len4": 0.571,
+    "len24": 0.581,
+    "len72": 0.638
+   },
+   "sau": {
+    "n": 2512,
+    "len4": 0.444,
+    "len24": 0.406,
+    "len72": 0.463
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "funding ≥ 0,05%",
+   "truoc": {
+    "n": 6458,
+    "len4": 0.405,
+    "len24": 0.467,
+    "len72": 0.471
+   },
+   "sau": {
+    "n": 2344,
+    "len4": 0.459,
+    "len24": 0.43,
+    "len72": 0.392
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "funding ≤ −0,05%",
+   "truoc": {
+    "n": 3907,
+    "len4": 0.419,
+    "len24": 0.42,
+    "len72": 0.416
+   },
+   "sau": {
+    "n": 9478,
+    "len4": 0.39,
+    "len24": 0.349,
+    "len72": 0.325
+   },
+   "on_dinh": [
+    "4h yếu hơn thị trường"
+   ]
+  },
+  {
+   "ten": "volume x3 + tăng 4h > 3%",
+   "truoc": {
+    "n": 1581,
+    "len4": 0.398,
+    "len24": 0.415,
+    "len72": 0.426
+   },
+   "sau": {
+    "n": 3330,
+    "len4": 0.409,
+    "len24": 0.351,
+    "len72": 0.351
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "volume x3 + giảm 4h > 3%",
+   "truoc": {
+    "n": 1421,
+    "len4": 0.475,
+    "len24": 0.488,
+    "len72": 0.49
+   },
+   "sau": {
+    "n": 3323,
+    "len4": 0.45,
+    "len24": 0.402,
+    "len72": 0.389
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "trên EMA20 ngày nhưng gãy EMA50 1h",
+   "truoc": {
+    "n": 20744,
+    "len4": 0.473,
+    "len24": 0.462,
+    "len72": 0.453
+   },
+   "sau": {
+    "n": 17968,
+    "len4": 0.466,
+    "len24": 0.445,
+    "len72": 0.422
+   },
+   "on_dinh": []
+  },
+  {
+   "ten": "dưới EMA20 ngày nhưng vượt EMA50 1h",
+   "truoc": {
+    "n": 23614,
+    "len4": 0.448,
+    "len24": 0.462,
+    "len72": 0.46
+   },
+   "sau": {
+    "n": 18158,
+    "len4": 0.436,
+    "len24": 0.424,
+    "len72": 0.389
+   },
+   "on_dinh": []
+  }
+ ],
+ "so_da_thu": 40,
+ "sap_tang": "Đã thử 40 điều kiện (giá, đà, EMA, RSI, mua/bán chủ động, volume, đỉnh/đáy 7 và 30 ngày, biến động, funding). KHÔNG điều kiện nào cho giá cao hơn ổn định ở cả hai giai đoạn. Vì vậy phần mềm KHÔNG báo \"sắp tăng\" (trừ tín hiệu long hồi khi cả thị trường sập đã có từ 2.2).",
+ "ket_luan": "Ba dấu hiệu báo trước giá GIẢM trong 4 giờ tới ở cả hai giai đoạn: coin tăng mạnh nhất 24h, volume đột biến, funding âm nhất. Có từ 2 dấu hiệu: khoảng 58–59% số lần giá thấp hơn sau 4h (bình thường 53%); đủ 3: 61–67%. Nhưng mức giảm nhỏ (0,3–1%) và funding âm làm người short phải trả phí, nên short theo dấu hiệu này CHƯA có lãi chắc chắn sau phí + funding. Dùng để CẢNH BÁO (đừng long đuổi, cân nhắc chốt lời lệnh long), không phải lệnh short. Lưu ý: ba dấu hiệu được chọn sau khi xem kết quả của 40 điều kiện, nên có thể bị thổi phồng."
+}

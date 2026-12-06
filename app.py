@@ -33,7 +33,7 @@ from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
 from coin_nong import tong_hop as TH  # noqa: E402
 
-PHIEN_BAN = "2.4.1"
+PHIEN_BAN = "2.5.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -202,6 +202,32 @@ def bao_tin(ev, now):
     return gui_thong_bao(items, now, "tin")
 
 
+def bao_dau_hieu(out, now, gieo=False):
+    """Coin có đủ 3/3 dấu hiệu sắp giảm (4h): CẢNH BÁO, không phải lệnh short. Mỗi coin báo tối đa 1 lần / 72h."""
+    tk = TH.thong_ke_dau_hieu(3) or {}
+    a, b = tk.get("truoc") or {}, tk.get("sau") or {}
+    items = []
+    for r in out.get("tat_ca") or []:
+        d = r.get("dh") or {}
+        if d.get("so") != 3:
+            continue
+        base = r["sym"].replace("USDT", "")
+        dong = [f"Tăng 24h {(r.get('r24') or 0) * 100:+.0f}% (top 10%) · volume x{(r.get('vsurge') or 0):.1f} so với TB 7 ngày (top 10%) · "
+                f"funding {(r.get('funding') or 0) * 100:.4f}% (thấp nhất 10%){oi_txt(r)}",
+                f"Lịch sử: {(a.get('giam4') or 0) * 100:.0f}–{(b.get('giam4') or 0) * 100:.0f}% số lần giá thấp hơn sau 4h "
+                f"(bình thường 53%), trung bình {a.get('tb4', 0):+.1f}% đến {b.get('tb4', 0):+.1f}%.",
+                "CẢNH BÁO, không phải lệnh short: sau phí + funding chưa có lãi chắc chắn. Đừng long đuổi; đang long thì cân nhắc chốt lời."]
+        items.append((f"dh|{r['sym']}", f"⚠️ {base} dấu hiệu SẮP GIẢM (4h tới) – đủ 3/3", dong, r["sym"]))
+    if gieo:
+        with NOTIFY_LOCK:
+            dd = TB.Deduper(os.path.join(DATA_DIR, "da_bao.json"), gio=72)
+            dd.ghi([x[0] for x in items if dd.moi(x[0], now)], now)
+        return []
+    if not CFG.c["thong_bao"].get("dau_hieu_giam", True):
+        return []
+    return gui_thong_bao(items, now, "dh")
+
+
 # ---------------------------------------------------------------- luồng nền
 def chay_thi_truong():
     from coin_nong.thi_truong import ThiTruong
@@ -218,6 +244,7 @@ def chay_thi_truong():
         bao_coin_nong(out, time.time(), gieo=S["lan_dau"])
         bao_giam_sau(out, time.time())
         bao_tin_hieu_short(out, time.time())
+        bao_dau_hieu(out, time.time(), gieo=S["lan_dau"])
         S["lan_dau"] = False
     except Exception as e:
         S["loi"] = f"{type(e).__name__}: {e}"
@@ -314,7 +341,7 @@ def du_lieu_kiem_chung():
     return {"coin_nong": {k: st.get(k) for k in ("so_su_kien", "so_coin", "giai_doan", "dinh_nghia", "chi_phi", "chien_luoc")},
             "sap_nong": {"goc": M.get("goc"), "bins": [{"phan_vi": b["phan_vi"], **b["ngoai_mau"]} for b in M["bins"]]},
             "tin": TN.load_kiem_chung(), "oi": LMB.load_kiem_chung(), "ket_luan": KL.load_kiem_chung(),
-            "giam_sau": GS.load_kiem_chung(), "tong_hop": TH.load_kiem_chung()}
+            "giam_sau": GS.load_kiem_chung(), "tong_hop": TH.load_kiem_chung(), "dau_hieu": TH.load_dau_hieu()}
 
 
 def cai_dat():

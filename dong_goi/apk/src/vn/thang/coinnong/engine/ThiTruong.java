@@ -210,6 +210,8 @@ public final class ThiTruong {
         for (Map<String, Object> r : moi) {
             Map<String, Object> p = TongHop.phieu(r, mu, tq);
             r.put("ph", map("diem", p.get("diem"), "nghieng", p.get("nghieng")));
+            Map<String, Object> dh = TongHop.dauHieu(r, mu);
+            if (dh != null && d0(dh, "so") > 0) r.put("dh", map("so", dh.get("so"), "ma", dh.get("ma")));
         }
         o.put("tat_ca", new ArrayList<Object>(moi));
         o.put("tong_quan", tq);
@@ -232,7 +234,9 @@ public final class ThiTruong {
         Map<String, Object> san = SanKhac.tongHopCoin(kh, sanKhacBat ? sk.data : new LinkedHashMap<String, Map<String, Map<String, Object>>>(), bn);
         san.put("oi4_san_khac", sk.oiDoi(kh, 4, now));
         san.put("oi24_san_khac", sk.oiDoi(kh, 24, now));
-        return map("coin", r, "san", san, "phieu", TongHop.phieu(r, mau, tongQuan), "tong_quan", tongQuan);
+        Map<String, Object> dh = TongHop.dauHieu(r, mau);
+        if (dh != null) dh.put("thong_ke", d0(dh, "so") >= 2 ? TongHop.thongKeDauHieu((int) d0(dh, "so")) : null);
+        return map("coin", r, "san", san, "phieu", TongHop.phieu(r, mau, tongQuan), "tong_quan", tongQuan, "dau_hieu", dh);
     }
 
     Double[] soLieuLucNong(String s, long tNong) {
@@ -302,7 +306,7 @@ public final class ThiTruong {
             Map<String, Object> row = row(s);
             Map<String, Object> full = new LinkedHashMap<>(row);
             Map<String, Object> cs = TongHop.chiSo(kk);
-            if (cs != null) for (String key : new String[]{"r4", "r7", "xe20", "taker", "vsurge", "pos30", "atrp"}) full.put(key, cs.get(key));
+            if (cs != null) for (String key : new String[]{"r4", "r24", "r7", "xe20", "taker", "vsurge", "pos30", "atrp"}) full.put(key, cs.get(key));
             all.add(full);
             Double price = d(row, "gia");
             Map<String, Object> f = PhanTich.features(kk, d0(row, "funding"), onboard.get(s), nowMs, price);

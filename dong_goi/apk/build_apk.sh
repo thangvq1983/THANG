@@ -6,8 +6,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/../.." && pwd)"
-VERSION="${VERSION:-2.4.1}"
-CODE="${VERSION_CODE:-241}"
+VERSION="${VERSION:-2.5.0}"
+CODE="${VERSION_CODE:-250}"
 OUT="${OUT:-$HERE/../dist}"
 ANDROID_JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
 KEYSTORE="${KEYSTORE:-$HOME/.quet6/quet6.jks}"
@@ -23,7 +23,7 @@ grep -q "PHIEN_BAN = \"$VERSION\"" "$HERE/src/vn/thang/coinnong/engine/Core.java
 echo "[1/6] Giao diện + dữ liệu kiểm chứng -> assets"
 (cd "$SRC" && python3 -c "import sys; sys.path.insert(0, '.'); from giao_dien.san import PAGE; open(sys.argv[1], 'w', encoding='utf-8').write(PAGE)" "$W/assets/index.html")
 cp "$SRC/giao_dien/lwc.js" "$SRC/icon.png" "$W/assets/"
-for f in thong_ke mo_hinh_sap_nong oi_kiem_chung giam_sau_kiem_chung ket_luan_kiem_chung tin_tuc_kiem_chung; do cp "$SRC/coin_nong/$f.json" "$W/assets/"; done
+for f in "$SRC"/coin_nong/*.json; do cp "$f" "$W/assets/"; done
 
 echo "[2/6] Tài nguyên (aapt)"
 aapt package -f -m -J "$W/gen" -M "$W/AndroidManifest.xml" -S "$HERE/res" -I "$ANDROID_JAR"

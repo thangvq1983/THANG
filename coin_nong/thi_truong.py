@@ -216,6 +216,9 @@ class ThiTruong:
         for r in moi:
             p = TH.phieu(r, mau, tq)
             r["ph"] = {"diem": p["diem"], "nghieng": p["nghieng"]}
+            d = TH.dau_hieu(r, mau)
+            if d and d["so"]:
+                r["dh"] = {"so": d["so"], "ma": d["ma"]}
         out["tat_ca"] = moi
         out["tong_quan"] = tq
         self.mau, self.tong_quan = mau, tq
@@ -282,7 +285,7 @@ class ThiTruong:
         r = self._row(s)
         c = TH.chi_so(k)
         if c:
-            r.update({key: c[key] for key in ("r4", "r7", "xe20", "taker", "vsurge", "pos30", "atrp")})
+            r.update({key: c[key] for key in ("r4", "r24", "r7", "xe20", "taker", "vsurge", "pos30", "atrp")})
         return r
 
     def compute(self, now_ms):
@@ -409,7 +412,10 @@ class ThiTruong:
         san = SK.tong_hop_coin(kh, self.sk.data if self.san_khac_bat else {}, bn)
         t_out = out.get("time", 0) / 1000 or None
         san["oi4_san_khac"], san["oi24_san_khac"] = self.sk.oi_doi(kh, 4, t_out), self.sk.oi_doi(kh, 24, t_out)
-        return {"coin": r, "san": san, "phieu": TH.phieu(r, self.mau, self.tong_quan), "tong_quan": self.tong_quan}
+        dh = TH.dau_hieu(r, self.mau)
+        if dh:
+            dh["thong_ke"] = TH.thong_ke_dau_hieu(dh["so"]) if dh["so"] >= 2 else None
+        return {"coin": r, "san": san, "phieu": TH.phieu(r, self.mau, self.tong_quan), "tong_quan": self.tong_quan, "dau_hieu": dh}
 
     def nen(self, s, tf="1h", limit=500):
         tf = tf if tf in ("1m", "5m", "15m", "1h", "4h", "1d", "1w") else "1h"

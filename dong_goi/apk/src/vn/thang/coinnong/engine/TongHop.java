@@ -6,7 +6,14 @@ import static vn.thang.coinnong.engine.Json.*;
 /** Bản Java của coin_nong/tong_hop.py: chỉ số mọi coin, phiếu 6 chỉ số (tham khảo), quyết định cuối LONG / SHORT / CHỜ. */
 public final class TongHop {
     static final double VOL_MIN = 20e6;
-    static Map<String, Object> KC = null;
+    static Map<String, Object> KC = null, DH = null;
+
+    public static synchronized Map<String, Object> loadDauHieu() {
+        if (DH == null) {
+            try { DH = TaiNguyen.json("dau_hieu_kiem_chung.json"); } catch (Exception e) { DH = new LinkedHashMap<>(); }
+        }
+        return DH;
+    }
 
     public static synchronized Map<String, Object> loadKiemChung() {
         if (KC == null) {
@@ -69,7 +76,7 @@ public final class TongHop {
 
     public static Map<String, List<Double>> mauXepHang(List<Map<String, Object>> rows) {
         Map<String, List<Double>> out = new LinkedHashMap<>();
-        for (String key : new String[]{"r7", "funding", "taker"}) {
+        for (String key : new String[]{"r7", "funding", "taker", "r24", "vsurge"}) {
             List<Double> a = new ArrayList<>();
             for (Map<String, Object> r : rows) {
                 Double v = d(r, "vol24");
@@ -81,6 +88,46 @@ public final class TongHop {
             out.put(key, a);
         }
         return out;
+    }
+
+    /** Hạng phần trăm giống pandas rank(pct=True) – như tong_hop.hang. */
+    public static Double hang(Double v, List<Double> mau) {
+        if (v == null || mau == null || mau.isEmpty()) return null;
+        int lo = 0, hi = mau.size();
+        while (lo < hi) { int m = (lo + hi) >>> 1; if (mau.get(m) < v) lo = m + 1; else hi = m; }
+        int a = lo;
+        hi = mau.size();
+        while (lo < hi) { int m = (lo + hi) >>> 1; if (mau.get(m) <= v) lo = m + 1; else hi = m; }
+        int b = lo;
+        if (b == a) return (a + 1.0) / (mau.size() + 1);
+        return (a + (b - a + 1) / 2.0) / mau.size();
+    }
+
+    static Map<String, Object> dh(String ma, String ten, String gt, Double h, boolean dat, String dk) {
+        return map("ma", ma, "ten", ten, "gia_tri", gt, "hang", h, "dat", dat, "dk", dk);
+    }
+
+    /** 3 dấu hiệu báo trước giá GIẢM trong 4h – như tong_hop.dau_hieu. */
+    public static Map<String, Object> dauHieu(Map<String, Object> r, Map<String, List<Double>> mau) {
+        Double v24 = d(r, "vol24");
+        if ((v24 == null ? 0 : v24) < VOL_MIN || mau == null || mau.isEmpty()) return null;
+        Double ha = hang(d(r, "r24"), mau.get("r24")), hv = hang(d(r, "vsurge"), mau.get("vsurge")), hf = hang(d(r, "funding"), mau.get("funding"));
+        Double vs = d(r, "vsurge"), fu = d(r, "funding");
+        List<Object> ds = new ArrayList<>();
+        ds.add(dh("tang24", "Tăng mạnh nhất 24h", p(d(r, "r24"), 1), ha, ha != null && ha >= 0.9, "thay đổi 24h thuộc 10% coin tăng mạnh nhất"));
+        ds.add(dh("vol", "Volume đột biến", vs == null ? "–" : "x" + Fmt.fix(vs, 1) + " so với TB 7 ngày", hv, hv != null && hv >= 0.9,
+                "volume 24h so với trung bình 7 ngày thuộc 10% cao nhất"));
+        ds.add(dh("fund", "Funding âm nhất", Fmt.fix((fu == null || fu == 0 ? 0.0 : fu) * 100, 4) + "%", hf, hf != null && hf <= 0.1,
+                "funding thuộc 10% thấp nhất (đám đông short nặng nhất)"));
+        List<Object> ma = new ArrayList<>();
+        for (Object o : ds) if (Boolean.TRUE.equals(m(o).get("dat"))) ma.add(m(o).get("ma"));
+        return map("so", (double) ma.size(), "ma", ma, "ds", ds);
+    }
+
+    public static Map<String, Object> thongKeDauHieu(int so) {
+        List<Object> mu = ll(loadDauHieu(), "muc");
+        if (mu != null) for (Object o : mu) if (String.valueOf(so).equals(s(m(o), "ma"))) return m(o);
+        return null;
     }
 
     /** Giống f"{x * 100:+.{d}f}%" của Python. */
