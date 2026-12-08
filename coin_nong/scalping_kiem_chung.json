@@ -1,0 +1,373 @@
+{
+ "sym": "EVAAUSDT",
+ "tu": 1759487520000,
+ "den": 1796695200000,
+ "so_nen_1m": 620129,
+ "chi_phi": {
+  "taker_khu_hoi_pct": 0.13999999999999999,
+  "limit_khu_hoi_pct": 0.09
+ },
+ "giai_doan": {
+  "trong_mau": "trước 01/07/2026",
+  "ngoai_mau": "01/07/2026 → 26/11/2026",
+  "bom_sap": "từ 27/11/2026 (đợt bơm rồi sập)"
+ },
+ "ket_qua": [
+  {
+   "khung": "1m",
+   "kieu": "Phá đỉnh/đáy 20 nến + volume gấp 3",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1.5,
+   "giu_toi_da_nen": 30,
+   "trong_mau": {
+    "n": 6343,
+    "gop": -0.015,
+    "rong_taker": -0.155,
+    "rong_limit": -0.105,
+    "thang_taker": 38.3
+   },
+   "ngoai_mau": {
+    "n": 3342,
+    "gop": -0.026,
+    "rong_taker": -0.166,
+    "rong_limit": -0.116,
+    "thang_taker": 34.8
+   },
+   "bom_sap": {
+    "n": 132,
+    "gop": 0.015,
+    "rong_taker": -0.125,
+    "rong_limit": -0.075,
+    "thang_taker": 37.1
+   }
+  },
+  {
+   "khung": "1m",
+   "kieu": "Đánh ngược khi lệch VWAP 2,5σ",
+   "cat_lo_atr": 1.5,
+   "chot_loi_atr": 1,
+   "giu_toi_da_nen": 30,
+   "trong_mau": {
+    "n": 6855,
+    "gop": 0.016,
+    "rong_taker": -0.124,
+    "rong_limit": -0.074,
+    "thang_taker": 53.0
+   },
+   "ngoai_mau": {
+    "n": 4100,
+    "gop": 0.009,
+    "rong_taker": -0.131,
+    "rong_limit": -0.081,
+    "thang_taker": 47.4
+   },
+   "bom_sap": {
+    "n": 292,
+    "gop": -0.202,
+    "rong_taker": -0.342,
+    "rong_limit": -0.292,
+    "thang_taker": 57.9
+   }
+  },
+  {
+   "khung": "1m",
+   "kieu": "Theo xu hướng: hồi về EMA20",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1.5,
+   "giu_toi_da_nen": 30,
+   "trong_mau": {
+    "n": 21761,
+    "gop": -0.007,
+    "rong_taker": -0.147,
+    "rong_limit": -0.097,
+    "thang_taker": 38.5
+   },
+   "ngoai_mau": {
+    "n": 12172,
+    "gop": -0.002,
+    "rong_taker": -0.142,
+    "rong_limit": -0.092,
+    "thang_taker": 36.6
+   },
+   "bom_sap": {
+    "n": 935,
+    "gop": 0.127,
+    "rong_taker": -0.013,
+    "rong_limit": 0.037,
+    "thang_taker": 41.2
+   }
+  },
+  {
+   "khung": "1m",
+   "kieu": "RSI cực đoan + ngoài dải 2σ",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1,
+   "giu_toi_da_nen": 30,
+   "trong_mau": {
+    "n": 7434,
+    "gop": 0.012,
+    "rong_taker": -0.128,
+    "rong_limit": -0.078,
+    "thang_taker": 45.4
+   },
+   "ngoai_mau": {
+    "n": 4499,
+    "gop": 0.025,
+    "rong_taker": -0.115,
+    "rong_limit": -0.065,
+    "thang_taker": 41.5
+   },
+   "bom_sap": {
+    "n": 379,
+    "gop": -0.163,
+    "rong_taker": -0.303,
+    "rong_limit": -0.253,
+    "thang_taker": 46.2
+   }
+  },
+  {
+   "khung": "5m",
+   "kieu": "Phá đỉnh/đáy 20 nến + volume gấp 3",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1.5,
+   "giu_toi_da_nen": 12,
+   "trong_mau": {
+    "n": 919,
+    "gop": -0.061,
+    "rong_taker": -0.201,
+    "rong_limit": -0.151,
+    "thang_taker": 35.5
+   },
+   "ngoai_mau": {
+    "n": 395,
+    "gop": -0.023,
+    "rong_taker": -0.163,
+    "rong_limit": -0.113,
+    "thang_taker": 42.0
+   },
+   "bom_sap": {
+    "n": 6
+   }
+  },
+  {
+   "khung": "5m",
+   "kieu": "Đánh ngược khi lệch VWAP 2,5σ",
+   "cat_lo_atr": 1.5,
+   "chot_loi_atr": 1,
+   "giu_toi_da_nen": 12,
+   "trong_mau": {
+    "n": 1555,
+    "gop": 0.052,
+    "rong_taker": -0.088,
+    "rong_limit": -0.038,
+    "thang_taker": 60.0
+   },
+   "ngoai_mau": {
+    "n": 820,
+    "gop": -0.079,
+    "rong_taker": -0.219,
+    "rong_limit": -0.169,
+    "thang_taker": 58.7
+   },
+   "bom_sap": {
+    "n": 64,
+    "gop": 0.103,
+    "rong_taker": -0.037,
+    "rong_limit": 0.013,
+    "thang_taker": 59.4
+   }
+  },
+  {
+   "khung": "5m",
+   "kieu": "Theo xu hướng: hồi về EMA20",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1.5,
+   "giu_toi_da_nen": 12,
+   "trong_mau": {
+    "n": 4844,
+    "gop": -0.018,
+    "rong_taker": -0.158,
+    "rong_limit": -0.108,
+    "thang_taker": 40.1
+   },
+   "ngoai_mau": {
+    "n": 2549,
+    "gop": 0.024,
+    "rong_taker": -0.116,
+    "rong_limit": -0.066,
+    "thang_taker": 41.1
+   },
+   "bom_sap": {
+    "n": 175,
+    "gop": 0.949,
+    "rong_taker": 0.809,
+    "rong_limit": 0.859,
+    "thang_taker": 49.1
+   }
+  },
+  {
+   "khung": "5m",
+   "kieu": "RSI cực đoan + ngoài dải 2σ",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1,
+   "giu_toi_da_nen": 12,
+   "trong_mau": {
+    "n": 1778,
+    "gop": 0.023,
+    "rong_taker": -0.117,
+    "rong_limit": -0.067,
+    "thang_taker": 50.0
+   },
+   "ngoai_mau": {
+    "n": 1033,
+    "gop": -0.007,
+    "rong_taker": -0.147,
+    "rong_limit": -0.097,
+    "thang_taker": 48.5
+   },
+   "bom_sap": {
+    "n": 106,
+    "gop": -0.238,
+    "rong_taker": -0.378,
+    "rong_limit": -0.328,
+    "thang_taker": 46.2
+   }
+  },
+  {
+   "khung": "15m",
+   "kieu": "Phá đỉnh/đáy 20 nến + volume gấp 3",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1.5,
+   "giu_toi_da_nen": 8,
+   "trong_mau": {
+    "n": 195,
+    "gop": 0.236,
+    "rong_taker": 0.096,
+    "rong_limit": 0.146,
+    "thang_taker": 48.2
+   },
+   "ngoai_mau": {
+    "n": 72,
+    "gop": -0.376,
+    "rong_taker": -0.516,
+    "rong_limit": -0.466,
+    "thang_taker": 23.6
+   },
+   "bom_sap": {
+    "n": 0
+   }
+  },
+  {
+   "khung": "15m",
+   "kieu": "Đánh ngược khi lệch VWAP 2,5σ",
+   "cat_lo_atr": 1.5,
+   "chot_loi_atr": 1,
+   "giu_toi_da_nen": 8,
+   "trong_mau": {
+    "n": 570,
+    "gop": -0.127,
+    "rong_taker": -0.267,
+    "rong_limit": -0.217,
+    "thang_taker": 54.6
+   },
+   "ngoai_mau": {
+    "n": 300,
+    "gop": -0.003,
+    "rong_taker": -0.143,
+    "rong_limit": -0.093,
+    "thang_taker": 59.7
+   },
+   "bom_sap": {
+    "n": 16
+   }
+  },
+  {
+   "khung": "15m",
+   "kieu": "Theo xu hướng: hồi về EMA20",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1.5,
+   "giu_toi_da_nen": 8,
+   "trong_mau": {
+    "n": 1726,
+    "gop": 0.018,
+    "rong_taker": -0.122,
+    "rong_limit": -0.072,
+    "thang_taker": 41.5
+   },
+   "ngoai_mau": {
+    "n": 906,
+    "gop": 0.055,
+    "rong_taker": -0.085,
+    "rong_limit": -0.035,
+    "thang_taker": 42.9
+   },
+   "bom_sap": {
+    "n": 46,
+    "gop": -0.588,
+    "rong_taker": -0.728,
+    "rong_limit": -0.678,
+    "thang_taker": 50.0
+   }
+  },
+  {
+   "khung": "15m",
+   "kieu": "RSI cực đoan + ngoài dải 2σ",
+   "cat_lo_atr": 1,
+   "chot_loi_atr": 1,
+   "giu_toi_da_nen": 8,
+   "trong_mau": {
+    "n": 598,
+    "gop": -0.071,
+    "rong_taker": -0.211,
+    "rong_limit": -0.161,
+    "thang_taker": 46.5
+   },
+   "ngoai_mau": {
+    "n": 362,
+    "gop": 0.027,
+    "rong_taker": -0.113,
+    "rong_limit": -0.063,
+    "thang_taker": 49.4
+   },
+   "bom_sap": {
+    "n": 33,
+    "gop": -0.555,
+    "rong_taker": -0.695,
+    "rong_limit": -0.645,
+    "thang_taker": 39.4
+   }
+  }
+ ],
+ "atr_pct": {
+  "1m": 0.267,
+  "5m": 0.666,
+  "15m": 1.214
+ },
+ "bien_do_theo_gio": [
+  0.246,
+  0.232,
+  0.213,
+  0.203,
+  0.197,
+  0.2,
+  0.2,
+  0.233,
+  0.232,
+  0.234,
+  0.23,
+  0.231,
+  0.233,
+  0.246,
+  0.249,
+  0.254,
+  0.249,
+  0.235,
+  0.235,
+  0.251,
+  0.268,
+  0.296,
+  0.296,
+  0.279
+ ],
+ "ket_luan": "Không có kiểu scalping nào có lãi sau phí ở CẢ HAI giai đoạn – kể cả khi vào bằng lệnh limit. Lãi gộp (trước phí) quanh 0: biến động ngắn hạn của coin này gần như ngẫu nhiên, phí sàn là khoản lỗ chắc chắn."
+}

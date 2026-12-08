@@ -182,6 +182,16 @@ public class Binance {
     public List<Object> globalLongShort(String s, String p, int n) { return data("/futures/data/globalLongShortAccountRatio", s, p, n); }
     public List<Object> topLongShortPosition(String s, String p, int n) { return data("/futures/data/topLongShortPositionRatio", s, p, n); }
     public List<Object> takerRatio(String s, String p, int n) { return data("/futures/data/takerlongshortRatio", s, p, n); }
+    /** Sổ lệnh futures: weight 2 (≤50), 5 (100), 10 (500), 20 (1000). */
+    public Map<String, Object> depth(String sym, int limit) {
+        int w = limit <= 50 ? 2 : limit <= 100 ? 5 : limit <= 500 ? 10 : 20;
+        return Json.m(get("/fapi/v1/depth", Json.map("symbol", sym, "limit", limit), w, null));
+    }
+    /** Giao dịch khớp gần nhất (gộp): weight 20. */
+    public List<Object> aggTrades(String sym, int limit) {
+        return Json.l(get("/fapi/v1/aggTrades", Json.map("symbol", sym, "limit", Math.min(limit, 1000)), 20, null));
+    }
+    public Map<String, Object> premiumIndex(String sym) { return Json.m(get("/fapi/v1/premiumIndex", Json.map("symbol", sym), 1, null)); }
     public List<Object> klines(String sym, String interval, int limit) {
         return Json.l(get("/fapi/v1/klines", Json.map("symbol", sym, "interval", interval, "limit", limit), klineWeight(limit), null));
     }

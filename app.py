@@ -37,8 +37,9 @@ from coin_nong import ket_luan as KL  # noqa: E402
 from coin_nong import giam_sau as GS  # noqa: E402
 from coin_nong import tong_hop as TH  # noqa: E402
 from coin_nong import bang_lenh as BL  # noqa: E402
+from coin_nong import scalping as SC  # noqa: E402
 
-PHIEN_BAN = "3.1.0"
+PHIEN_BAN = "3.2.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -443,6 +444,39 @@ def du_lieu_san():
     return d
 
 
+_SCALP = {"x": None}
+_SCALP_LOCK = threading.Lock()
+
+
+def _so(q, k, mac, lo, hi):
+    try:
+        v = float((q.get(k) or [mac])[0])
+    except (TypeError, ValueError):
+        return mac
+    return mac if v != v else min(hi, max(lo, v))
+
+
+def du_lieu_scalp(q):
+    """Màn hình Scalping: số liệu thời gian thực của 1 coin (mặc định EVAAUSDT)."""
+    sym = "".join(ch for ch in (q.get("s") or ["EVAAUSDT"])[0].upper() if ch.isalnum() and ch.isascii())[:30] or "EVAAUSDT"
+    if not sym.endswith("USDT"):
+        sym += "USDT"
+    with _SCALP_LOCK:
+        if _SCALP["x"] is None:
+            _SCALP["x"] = SC.Scalper(client())
+    cfg = {"phi_taker": _so(q, "ft", 0.05, 0.0, 0.2), "phi_maker": _so(q, "fm", 0.02, -0.02, 0.2),
+           "von": CFG.c["von_usdt"], "rui_ro_pct": CFG.c["rui_ro_pct"]}
+    try:
+        out = _SCALP["x"].phan_tich(sym, cfg)
+    except ValueError as e:
+        return {"sym": sym, "loi": str(e)}
+    except Exception as e:
+        return {"sym": sym, "loi": f"Không lấy được dữ liệu Binance ({type(e).__name__}) – đang thử lại"}
+    if (q.get("kc") or ["0"])[0] == "1":
+        out["kiem_chung"] = SC.load_kiem_chung()
+    return out
+
+
 def du_lieu_kiem_chung():
     from coin_nong import phan_tich as PT
     from coin_nong import du_bao as DB
@@ -520,6 +554,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": f"{type(e).__name__}", "loi": "Lỗi tạo dữ liệu – đang thử lại"}, 500)
         if p == "/api/cai_dat":
             return self._json(cai_dat())
+        if p == "/api/scalp":
+            return self._json(du_lieu_scalp(q))
         if p in ("/api/san/coin", "/api/nen", "/api/oi"):
             sym = "".join(ch for ch in (q.get("s") or [""])[0].upper() if ch.isalnum())[:30]
             tt = S["tt"]

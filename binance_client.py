@@ -267,6 +267,9 @@ class BinanceFutures:
             params["endTime"] = int(end_time)
         return self.get("/fapi/v1/klines", params, weight=kline_weight(limit))
 
+    def premium_index(self, symbol):
+        return self.get("/fapi/v1/premiumIndex", {"symbol": symbol}, weight=1)
+
     # ---- sổ lệnh futures: weight 2 (limit 5-50), 5 (100), 10 (500), 20 (1000)
     def depth(self, symbol, limit=100):
         w = {5: 2, 10: 2, 20: 2, 50: 2, 100: 5, 500: 10, 1000: 20}.get(limit, 20)

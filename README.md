@@ -1,11 +1,26 @@
-# Coin Nóng 3.1 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 3.2 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
-## Mới trong 3.1 – kiểm tra lại toàn bộ tín hiệu trên dữ liệu lịch sử, tối ưu có kiểm soát
+## Mới trong 3.2 – ⚡ màn hình Scalping chuyên sâu (mặc định EVAA, dùng được mọi coin)
+
+Nút **⚡ Scalping** trên thanh trên cùng. Cập nhật mỗi 3 giây, chỉ đọc dữ liệu công khai, không đặt lệnh.
+
+- **Biểu đồ nến 1 phút** với VWAP 1 giờ, EMA9/EMA21, các mức giá quan trọng (VWAP ±2σ, đỉnh/đáy 60 phút, tường lệnh).
+- **Sổ lệnh** 10 bậc mỗi bên, độ dày trong ±0,5% / ±1%, thước cân bằng mua–bán, tường lệnh lớn (cảnh báo có thể là lệnh mồi).
+- **Dòng lệnh chủ động**: mua/bán chủ động 60 giây, 5/15/60 phút, CVD, các lệnh khớp lớn nhất.
+- **Bảng kiểm tra "Có nên scalp lúc này?"** (7 điều kiện): spread, biến động 1 phút so với phí, độ dày sổ lệnh, giờ funding, volume, cú giật bất thường, coin đang bơm/sập.
+- **Máy tính lệnh scalp**: khối lượng làm tròn theo bước của Binance sao cho chạm cắt lỗ mất đúng số tiền rủi ro (đã gồm phí + trượt giá), giá hòa vốn, lãi/lỗ ròng, **tỷ lệ thắng tối thiểu để hòa vốn**, đòn bẩy tối đa, cảnh báo dưới mức lệnh tối thiểu hoặc cắt lỗ nhỏ hơn nhiễu.
+- **Nhật ký & kỷ luật**: ghi từng lệnh, thống kê thắng/thua, kỳ vọng mỗi lệnh, **tự báo NGỪNG** khi lỗ trong ngày chạm giới hạn hoặc thua liên tiếp; xuất CSV.
+
+**Kiểm chứng trung thực (620.129 nến 1 phút EVAA, 10/2025 → 12/2026):** 4 kiểu scalping kinh điển (phá đỉnh/đáy + volume, đánh ngược khi lệch VWAP, hồi về EMA20, RSI cực đoan) × khung 1/5/15 phút – **không kiểu nào có lãi sau phí ở cả hai giai đoạn**, kể cả khi vào bằng lệnh limit. Lãi gộp trước phí quanh 0; phí khứ hồi (~0,12–0,14%) chiếm khoảng một nửa biến động trung bình của một nến 1 phút. Vì vậy màn hình này **không phát tín hiệu vào lệnh** – nó giúp bạn đo chi phí, tránh lúc xấu, tính lệnh đúng và giữ kỷ luật.
+
+**Lưu ý riêng EVAA:** từ 27/11 đến 03/12/2026 EVAA tăng từ ~1,3 lên ~20 USDT rồi sập **97% trong ngày 04/12/2026**. Bảng kiểm tra đánh dấu ⛔ cho tới khi giá ổn định trở lại.
+
+## Từ 3.1 – kiểm tra lại toàn bộ tín hiệu trên dữ liệu lịch sử, tối ưu có kiểm soát
 
 - **Đối chiếu phần mềm thật với kiểm chứng**: cho phần mềm chạy lại trên 4.207 lần coin tăng nóng 2024–2026 – tạo đúng 349/349 lệnh như mô phỏng, cắt lỗ không lệch.
 - **SHORT coin nóng: chốt lời chính 1R (trước là 1,5R)**. Tỷ lệ thắng lên ~63–64% (trước 56–62%), lãi trung bình không giảm ở cả 2 giai đoạn và ở mọi mức cắt lỗ đã thử; bỏ 3 ngày tốt nhất vẫn dương ở cả 2 giai đoạn (bản cũ bị âm trong mẫu).

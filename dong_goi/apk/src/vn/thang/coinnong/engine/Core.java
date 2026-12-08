@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "3.1.0";
+    public static final String PHIEN_BAN = "3.2.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -511,6 +511,33 @@ public final class Core {
         for (Object o : ll(M, "bins")) { Map<String, Object> b = m(o); Map<String, Object> x = map("phan_vi", b.get("phan_vi")); x.putAll(mm(b, "ngoai_mau")); bins.add(x); }
         return map("coin_nong", cn, "sap_nong", map("goc", M.get("goc"), "bins", bins), "tin", TinTuc.loadKiemChung(), "oi", LucMuaBan.loadKiemChung(),
                 "ket_luan", KetLuan.loadKiemChung(), "giam_sau", GiamSau.loadKiemChung(), "tong_hop", TongHop.loadKiemChung(), "dau_hieu", TongHop.loadDauHieu(), "bat_dau", BatDau.loadKiemChung());
+    }
+
+    private Scalping.Scalper scalper;
+
+    static double so(Map<String, String> q, String k, double mac, double lo, double hi) {
+        String v = q.get(k);
+        if (v == null) return mac;
+        try { double x = Double.parseDouble(v); return Double.isNaN(x) ? mac : Math.min(hi, Math.max(lo, x)); }
+        catch (NumberFormatException e) { return mac; }
+    }
+
+    /** Màn hình Scalping: số liệu thời gian thực của 1 coin (mặc định EVAAUSDT) – giống du_lieu_scalp của bản máy tính. */
+    public Map<String, Object> duLieuScalp(Map<String, String> q) {
+        StringBuilder sb = new StringBuilder();
+        String s0 = q.get("s") == null ? "EVAAUSDT" : q.get("s");
+        for (char ch : s0.toUpperCase(Locale.ROOT).toCharArray()) if (Character.isLetterOrDigit(ch) && ch < 128) sb.append(ch);
+        String sym = sb.length() > 30 ? sb.substring(0, 30) : sb.toString();
+        if (sym.isEmpty()) sym = "EVAAUSDT";
+        if (!sym.endsWith("USDT")) sym += "USDT";
+        synchronized (this) { if (scalper == null) scalper = new Scalping.Scalper(cli); }
+        Map<String, Object> cfg = map("phi_taker", so(q, "ft", 0.05, 0.0, 0.2), "phi_maker", so(q, "fm", 0.02, -0.02, 0.2), "von", CFG.von(), "rui_ro_pct", CFG.rr());
+        Map<String, Object> out;
+        try { out = scalper.phanTich(sym, cfg); }
+        catch (IllegalArgumentException e) { return map("sym", sym, "loi", e.getMessage()); }
+        catch (Exception e) { return map("sym", sym, "loi", "Không lấy được dữ liệu Binance (" + e.getClass().getSimpleName() + ") – đang thử lại"); }
+        if ("1".equals(q.get("kc"))) out.put("kiem_chung", TaiNguyen.json("scalping_kiem_chung.json"));
+        return out;
     }
 
     public Map<String, Object> caiDat() {

@@ -124,6 +124,7 @@ public final class MayChu {
             if (p.equals("/api/san")) return json(core.duLieuSan(), 200);
             if (p.equals("/api/kiem_chung")) return json(core.duLieuKiemChung(), 200);
             if (p.equals("/api/cai_dat")) return json(core.caiDat(), 200);
+            if (p.equals("/api/scalp")) return json(core.duLieuScalp(q), 200);
             if (p.equals("/api/san/coin") || p.equals("/api/nen") || p.equals("/api/oi")) {
                 StringBuilder sb = new StringBuilder();
                 for (char c : Json.get(q, "s", "").toUpperCase(Locale.ROOT).toCharArray()) if (Character.isLetterOrDigit(c) && c < 128) sb.append(c);

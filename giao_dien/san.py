@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Giao diện Coin Nóng (một trang, 3 màn hình): Giao dịch · Kiểm chứng · Cài đặt."""
+"""Giao diện Coin Nóng (một trang, 4 màn hình): Giao dịch · Scalping · Kiểm chứng · Cài đặt."""
 
 PAGE = r"""<!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
@@ -142,11 +142,36 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
  .list{max-height:46vh}.chd{gap:12px;padding:10px 12px}#chart{height:52vh}.page{padding:14px 10px}.grid2,.kcg{grid-template-columns:1fr}
  .pc{overflow-x:auto;padding:14px}table.d td:first-child{min-width:120px}
  .toast{left:10px;right:10px;bottom:10px;max-width:none}#totop{display:block}}
+/* ---------- Scalping ---------- */
+.sch{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 14px;background:var(--p1);border:1px solid var(--ln);border-radius:12px;margin-bottom:12px}
+.sch .sy{display:flex;gap:6px;align-items:center}.sch input{width:120px;padding:7px 9px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);text-transform:uppercase}
+.chip{padding:5px 9px;border-radius:999px;border:1px solid var(--ln);background:var(--p2);font-size:12px;cursor:pointer}.chip.on{border-color:var(--y);color:var(--y)}
+.sch .bp{font-size:24px;font-weight:800}.sch .kv{display:flex;flex-direction:column;font-size:11.5px;color:var(--mu)}.sch .kv b{font-size:13px;color:var(--tx)}
+.vd{padding:7px 12px;border-radius:9px;font-weight:800;font-size:13px}.vd.duoc{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}
+.vd.can_than{background:color-mix(in srgb,var(--y) 18%,transparent);color:var(--y)}.vd.khong{background:color-mix(in srgb,var(--dn) 18%,transparent);color:var(--dn)}
+.scg{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:12px;align-items:start}.scg .pc{padding:14px;margin-bottom:12px}
+#schart{height:430px;border-radius:10px;overflow:hidden}
+.kt{display:grid;grid-template-columns:22px 1fr;gap:3px 6px;font-size:12.5px;margin-top:6px}.kt .i{font-size:14px}.kt small{grid-column:2;color:var(--mu);margin-bottom:5px}
+.ob{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.ob td{padding:2px 5px;position:relative}.ob td:last-child,.ob td:nth-child(2){text-align:right}
+.ob .bar{position:absolute;top:1px;bottom:1px;right:0;opacity:.18;border-radius:3px}.ob .mid td{text-align:center!important;font-weight:700;padding:5px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+.meter{height:9px;border-radius:9px;background:color-mix(in srgb,var(--dn) 55%,transparent);overflow:hidden;margin:5px 0}.meter>i{display:block;height:100%;background:var(--up)}
+.fl{display:grid;grid-template-columns:70px 1fr 1fr;gap:4px 8px;font-size:12px;align-items:center}.fl .u{color:var(--up);text-align:right}.fl .d{color:var(--dn);text-align:right}
+.tape{font-size:11.5px;font-variant-numeric:tabular-nums;margin-top:6px}.tape div{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--ln)}
+.cc{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center;font-size:12.5px}.cc label{color:var(--mu)}
+.cc input,.cc select,.nk input,.nk select{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);color:var(--tx);outline:none}
+.r2{display:flex;gap:6px}.r2>*{flex:1}.r2 .btn{flex:0 0 auto;white-space:nowrap}
+.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;padding:8px;border-radius:8px;border:1px solid var(--ln);background:var(--p2);font-weight:700;cursor:pointer}
+.seg button.on.L{background:color-mix(in srgb,var(--up) 22%,transparent);border-color:var(--up);color:var(--up)}.seg button.on.S{background:color-mix(in srgb,var(--dn) 22%,transparent);border-color:var(--dn);color:var(--dn)}
+.ccout{margin-top:10px;background:var(--p2);border-radius:10px;padding:10px 12px}.ccout table{width:100%;font-size:12.5px;border-collapse:collapse}.ccout td{padding:3px 0}.ccout td:last-child{text-align:right;font-weight:600}
+.big{font-size:15px;font-weight:800}.stop{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn);padding:10px 12px;border-radius:10px;font-weight:800;margin:8px 0}
+.nk{display:grid;grid-template-columns:90px 1fr 1.4fr auto;gap:6px;margin:8px 0}.nkl{max-height:220px;overflow:auto;font-size:12px}.nkl div{display:flex;gap:8px;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--ln)}
+.hb{display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:8px}.hb i{flex:1;background:var(--ac);border-radius:2px 2px 0 0;opacity:.75}.hbl{display:flex;justify-content:space-between;font-size:10px;color:var(--mu)}
+@media (max-width:900px){.scg{grid-template-columns:minmax(0,1fr)}.scg .tfs{flex-wrap:wrap}.scg .grid2{grid-template-columns:minmax(0,1fr)}.sch .sy{flex-wrap:wrap}#schart{height:56vh}.cc{grid-template-columns:1fr}.nk{grid-template-columns:1fr 1fr}.sch .bp{font-size:20px}}
 #totop{display:none;position:fixed;right:12px;bottom:14px;z-index:55;border:0;border-radius:999px;padding:9px 14px;background:var(--y);color:#111;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 </style></head><body>
 <div class="top">
  <div class="brand"><img src="/static/icon.png" alt=""><div>Coin <span>Nóng</span><small id="ver"></small></div></div>
- <div class="nav" id="nav"><button data-v="trade" class="on">Giao dịch</button><button data-v="kc">Kiểm chứng</button><button data-v="cd">Cài đặt</button></div>
+ <div class="nav" id="nav"><button data-v="trade" class="on">Giao dịch</button><button data-v="sc">⚡ Scalping</button><button data-v="kc">Kiểm chứng</button><button data-v="cd">Cài đặt</button></div>
  <div class="pills">
   <div class="pill hide1" title="Bitcoin 24h">BTC <b id="btc" class="num">–</b></div>
   <div class="pill hide2" title="Số coin đang theo dõi"><span class="mu">Theo dõi</span> <b id="nsym">–</b></div>
@@ -183,6 +208,53 @@ table.d td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:right;wh
  </section>
  <section class="card side-card"><div class="side" id="side"><div class="empty">Đang tải dữ liệu…</div></div></section>
 </div></div>
+
+<!-- ================= SCALPING ================= -->
+<div class="view" id="v-sc"><div class="page"><div class="wrap" style="max-width:1400px">
+ <div class="sch" id="sc_head">
+  <div class="sy"><input id="sc_in" maxlength="20" placeholder="EVAA" autocomplete="off"><span id="sc_chips"></span></div>
+  <div id="sc_top" class="mu">Đang tải… (lần đầu có thể mất 10–40 giây)</div>
+ </div>
+ <div class="scg">
+  <div>
+   <div class="pc" style="padding:8px"><div class="tfs" style="padding:4px 6px 8px"><b id="sc_sym">EVAAUSDT</b> <span class="mu">nến 1 phút · cập nhật mỗi 3 giây</span>
+    <span class="lg"><span class="y">━ VWAP 1h</span><span style="color:#00b4d8">━ EMA9</span><span style="color:#7b61ff">━ EMA21</span><span>┅ mức giá / tường lệnh</span></span></div>
+    <div id="schart"></div></div>
+   <div class="grid2" style="gap:12px">
+    <div class="pc"><h3>📊 Bối cảnh ngắn hạn</h3><div id="sc_bc" class="note">–</div></div>
+    <div class="pc"><h3>🌊 Dòng lệnh chủ động</h3><div id="sc_fl">–</div></div>
+   </div>
+   <div class="pc"><h3>🧮 Máy tính lệnh scalp</h3><p class="lead" style="margin:2px 0 4px">Tính khối lượng sao cho chạm cắt lỗ thì mất đúng số tiền rủi ro – <b>đã gồm phí và trượt giá</b>. Kèm tỷ lệ thắng tối thiểu để hòa vốn.</p>
+    <div class="seg" id="cc_dir"><button data-d="LONG" class="L on">▲ LONG</button><button data-d="SHORT" class="S">▼ SHORT</button></div>
+    <div class="cc">
+     <label for="cc_type">Vào lệnh bằng</label><select id="cc_type"><option value="limit">Lệnh LIMIT – phí maker (khuyên dùng)</option><option value="market">Lệnh THỊ TRƯỜNG – phí taker</option></select>
+     <label for="cc_e">Giá vào</label><div class="r2"><input id="cc_e" type="number" step="any"><button class="btn" id="cc_now">Giá hiện tại</button></div>
+     <label for="cc_sl">Cắt lỗ cách giá vào (%)</label><div class="r2"><input id="cc_sl" type="number" step="0.01" min="0.02"><button class="btn" id="cc_atr">= 1,5 × biến động 1 phút</button></div>
+     <label for="cc_r">Chốt lời (× khoảng cắt lỗ)</label><input id="cc_r" type="number" step="0.1" min="0.2" value="1">
+     <label for="cc_von">Vốn (USDT)</label><input id="cc_von" type="number" min="1">
+     <label for="cc_rr">Rủi ro mỗi lệnh (% vốn)</label><input id="cc_rr" type="number" step="0.05" min="0.05" max="3">
+     <label for="cc_ft">Phí taker / maker (%)</label><div class="r2"><input id="cc_ft" type="number" step="0.001" title="taker"><input id="cc_fm" type="number" step="0.001" title="maker"></div>
+    </div><div class="ccout" id="cc_out">–</div></div>
+   <div class="pc"><h3>📓 Nhật ký & kỷ luật trong ngày</h3><p class="lead" style="margin:2px 0">Ghi kết quả từng lệnh (USDT, đã trừ phí). Phần mềm tự báo <b>NGỪNG</b> khi chạm giới hạn lỗ trong ngày. Lưu trên chính máy này.</p>
+    <div class="cc" style="grid-template-columns:auto 90px auto 70px"><label for="nk_max">Dừng khi lỗ trong ngày ≥ (% vốn)</label><input id="nk_max" type="number" step="0.5" min="0.5"><label for="nk_thua">hoặc thua liên tiếp (lệnh)</label><input id="nk_thua" type="number" step="1" min="1"></div>
+    <div class="nk"><select id="nk_dir"><option>LONG</option><option>SHORT</option></select><input id="nk_pnl" type="number" step="any" placeholder="Lãi/lỗ USDT, vd -2.5"><input id="nk_note" maxlength="120" placeholder="Ghi chú (lý do vào, sai ở đâu…)"><button class="btn" id="nk_add">Ghi lệnh</button></div>
+    <div id="nk_out"></div></div>
+  </div>
+  <div>
+   <div class="pc"><h3>✅ Có nên scalp lúc này?</h3><div id="sc_kt">–</div></div>
+   <div class="pc"><h3>📚 Sổ lệnh</h3><div id="sc_ob">–</div></div>
+   <div class="pc"><h3>⚠️ Lịch sử coin 30 ngày</h3><div id="sc_ls" class="note">–</div></div>
+   <div class="pc"><h3>🔬 Kiểm chứng scalping (dữ liệu thật)</h3><div id="sc_kc" class="note">–</div></div>
+   <div class="pc"><h3>🛡️ Nguyên tắc sống còn</h3><ol class="note" style="padding-left:18px;margin:4px 0;line-height:1.6">
+    <li><b>Đặt cắt lỗ ngay khi vào lệnh</b>, ký quỹ <b>Isolated</b>. Không dời cắt lỗ ra xa.</li>
+    <li>Ưu tiên <b>lệnh limit</b>: phí maker 0,02% so với taker 0,05% – với scalp, phí là kẻ thù lớn nhất.</li>
+    <li>Rủi ro mỗi lệnh nhỏ (0,25–0,5% vốn). Chạm giới hạn lỗ ngày thì <b>tắt máy</b>.</li>
+    <li>Tránh 5 phút quanh giờ funding, lúc có tin, và coin vừa bơm/sập mạnh.</li>
+    <li>Không gỡ lỗ bằng cách tăng khối lượng. Không giữ lệnh scalp thua thành lệnh dài hạn.</li>
+    <li>Ghi nhật ký mọi lệnh – sau 50 lệnh mới biết bạn có lợi thế thật hay không.</li></ol></div>
+  </div>
+ </div>
+</div></div></div>
 
 <!-- ================= KIỂM CHỨNG ================= -->
 <div class="view" id="v-kc"><div class="page"><div class="wrap" id="kc"><div class="empty">Đang tải…</div></div></div></div>
@@ -246,9 +318,9 @@ async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'Content
 
 // ---------------------------------------------------------------- điều hướng, giao diện sáng/tối
 function th(){const t=ls.get('theme');if(t)document.documentElement.dataset.theme=t;}th();
-$('#theme').onclick=()=>{const n=(document.documentElement.dataset.theme||'dark')==='light'?'dark':'light';document.documentElement.dataset.theme=n;ls.set('theme',n);if(CT){CT.remove();CT=null;cs=vs=e20=e50=ois=null;lines=[];window._D=null;loadChart(true);}};
+$('#theme').onclick=()=>{const n=(document.documentElement.dataset.theme||'dark')==='light'?'dark':'light';document.documentElement.dataset.theme=n;ls.set('theme',n);if(CT){CT.remove();CT=null;cs=vs=e20=e50=ois=null;lines=[];window._D=null;loadChart(true);}if(SCC){SCC.remove();SCC=null;scS={};scPL=[];SCFIT=true;if(SCD)scChart(SCD);}};
 function go(v){VIEW=v;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
- if(v==='kc')loadKC();if(v==='cd')loadCD();if(v==='trade'&&CT)setTimeout(()=>CT.timeScale().scrollToRealTime(),50);}
+ if(v==='kc')loadKC();if(v==='cd')loadCD();if(v==='sc'){scInit();loadScalp();if(SCC)setTimeout(()=>SCC.timeScale().scrollToRealTime(),50);}if(v==='trade'&&CT)setTimeout(()=>CT.timeScale().scrollToRealTime(),50);}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);};
 $('#bell').onclick=e=>{e.stopPropagation();$('#drop').classList.toggle('on');ls.set('seen',String(Date.now()));$('#bc').style.display='none';};
 document.onclick=e=>{if(!e.target.closest('#drop'))$('#drop').classList.remove('on');};
@@ -665,6 +737,128 @@ $('#ref').onclick=async()=>{if(REF)return;REF=true;$('#ref').classList.add('spin
   if((seen&&!(D&&D.busy))||(!seen&&Date.now()-t0>8000)||Date.now()-t0>240000){REF=false;$('#ref').classList.remove('spin');if(VIEW==='trade'&&SYM){loadChart(true);loadSide();loadOI();}return;}
   setTimeout(tick,1500);};
  setTimeout(tick,800);};
+// ---------------------------------------------------------------- SCALPING
+let SCS=ls.get('sc_sym')||'EVAAUSDT',SCD=null,SCK=null,SCC=null,SCBUSY=false,scS={},scPL=[],SCFIT=true,CCD='LONG',CCE=false;
+const SCQ=['EVAA','BTC','ETH','SOL','XRP','DOGE'];
+const nf=(v,d=0)=>v==null||isNaN(v)?'–':(+v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const ku=v=>v==null||isNaN(v)?'–':Math.abs(v)>=1e6?(v/1e6).toFixed(2)+'M':Math.abs(v)>=1e3?(v/1e3).toFixed(1)+'k':(+v).toFixed(0);
+function scNum(id,k,mac){const el=$(id);const v=ls.get(k);el.value=v!=null&&v!==''?v:mac;el.oninput=()=>{ls.set(k,el.value);calc();if(id==='#nk_max'||id==='#nk_thua')nkRender();};}
+function scChips(){$('#sc_chips').innerHTML=SCQ.map(x=>`<button class="chip ${SCS===x+'USDT'?'on':''}" data-c="${x}">${x}</button>`).join(' ');}
+function scSet(sym){sym=String(sym||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!sym)return;if(!sym.endsWith('USDT'))sym+='USDT';
+ if(sym===SCS&&SCD)return;SCS=sym;ls.set('sc_sym',sym);SCD=null;SCFIT=true;CCE=false;$('#cc_e').value='';$('#sc_in').value='';scChips();$('#sc_sym').textContent=sym;
+ $('#sc_top').innerHTML='<span class="mu">Đang tải '+esc(sym)+'…</span>';loadScalp();}
+async function loadScalp(){if(SCBUSY||VIEW!=='sc'||document.hidden)return;SCBUSY=true;
+ const ft=+$('#cc_ft').value||0.05,fm=$('#cc_fm').value===''?0.02:+$('#cc_fm').value;
+ try{const d=await api(`/api/scalp?s=${encodeURIComponent(SCS)}&ft=${ft}&fm=${fm}&kc=${SCK?0:1}`);if(d.kiem_chung)SCK=d.kiem_chung;
+  if(d.sym!==SCS)return;SCD=d;scRender();}catch(e){$('#sc_top').innerHTML='<span class="dn">Mất kết nối – đang thử lại…</span>';}finally{SCBUSY=false;}}
+function scMk(){const el=$('#schart');SCC=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:css('--p1')},textColor:css('--mu'),fontSize:11},
+ grid:{vertLines:{color:css('--ln')},horzLines:{color:css('--ln')}},rightPriceScale:{borderColor:css('--ln')},timeScale:{borderColor:css('--ln'),timeVisible:true,secondsVisible:false},crosshair:{mode:0},localization:{locale:'vi-VN'}});
+ scS.c=SCC.addCandlestickSeries({upColor:css('--up'),downColor:css('--dn'),borderUpColor:css('--up'),borderDownColor:css('--dn'),wickUpColor:css('--up'),wickDownColor:css('--dn')});
+ scS.v=SCC.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'}});SCC.priceScale('vol').applyOptions({scaleMargins:{top:0.82,bottom:0}});
+ const ln=(c,w)=>SCC.addLineSeries({color:c,lineWidth:w,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+ scS.w=ln(css('--y'),2);scS.e9=ln('#00b4d8',1);scS.e21=ln('#7b61ff',1);}
+function scChart(d){if(!SCC)scMk();const T=x=>x[0]/1000+TZ,N=d.nen,pf=prec(d.gia);
+ scS.c.applyOptions({priceFormat:pf});scS.c.setData(N.map(x=>({time:T(x),open:x[1],high:x[2],low:x[3],close:x[4]})));
+ scS.v.setData(N.map(x=>({time:T(x),value:x[5],color:x[4]>=x[1]?'rgba(14,203,129,.35)':'rgba(246,70,93,.35)'})));
+ for(const k of ['w','e9','e21']){const v=d.duong[k==='w'?'vwap':k==='e9'?'ema9':'ema21'];scS[k].setData(N.map((x,i)=>({time:T(x),value:v[i]})).slice(20));}
+ scPL.forEach(l=>scS.c.removePriceLine(l));scPL=(d.muc_gia||[]).map(m=>scS.c.createPriceLine({price:m.gia,color:/Tường mua|Đáy/.test(m.ten)?css('--up'):/Tường bán|Đỉnh/.test(m.ten)?css('--dn'):css('--mu'),lineWidth:1,lineStyle:2,axisLabelVisible:false,title:m.ten}));
+ if(SCFIT){SCC.timeScale().fitContent();SCFIT=false;}}
+function scRender(){const d=SCD;if(!d)return;
+ if(d.loi){$('#sc_top').innerHTML=`<span class="dn">${esc(d.loi)}</span>`;return;}
+ const F=d.funding||{},B=d.bien_dong,ph=d.phi;
+ $('#sc_top').outerHTML=`<div id="sc_top" style="display:contents"><div><div class="bp num">${fx(d.gia)}</div><div class="mu" style="font-size:11.5px">mua ${fx(d.bid)} · bán ${fx(d.ask)}</div></div>
+  <div class="kv">Spread<b class="${d.spread_pct>0.05?'dn':''}">${d.spread_pct.toFixed(3)}%</b></div><div class="kv">Biến động 1 phút<b>${B.atr1m_pct.toFixed(2)}%</b></div>
+  <div class="kv">Phí khứ hồi (thị trường)<b>${ph.taker_khu_hoi_pct.toFixed(3)}%</b></div><div class="kv">Funding<b>${F.rate_pct==null?'–':(F.rate_pct>=0?'+':'')+F.rate_pct.toFixed(4)+'%'} · ${F.phut_con==null?'–':Math.max(0,Math.round(F.phut_con))+' phút'}</b></div>
+  <span class="vd ${d.muc}">${esc(d.nhan)}</span></div>`;
+ $('#sc_sym').textContent=d.sym;scChart(d);
+ $('#sc_kt').innerHTML=`<div class="kt">${d.kiem_tra.map(k=>`<span class="i">${k.ok?'✅':k.nang?'⛔':'⚠️'}</span><b>${esc(k.ten)}</b><small>${esc(k.chi_tiet)}</small>`).join('')}</div>
+  <div class="note" style="margin-top:6px">Đạt hết các điều kiện chỉ có nghĩa là <b>chi phí và rủi ro hợp lý</b> để scalp – không có nghĩa lệnh sẽ thắng.</div>`;
+ const bc=d.boi_canh,C=d.chi_bao;
+ $('#sc_bc').innerHTML=`<div class="big ${bc.nghieng==='LONG'?'up':bc.nghieng==='SHORT'?'dn':''}">${bc.nghieng==='LONG'?'▲ Nghiêng LONG':bc.nghieng==='SHORT'?'▼ Nghiêng SHORT':'↔ Lưỡng lự'} <span class="mu" style="font-size:12px">(${bc.diem>0?'+':''}${bc.diem}/4)</span></div>
+  <ul style="margin:6px 0;padding-left:18px">${bc.yeu_to.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <table class="t num"><tr><td class="mu">Giá so với VWAP 1h</td><td>${bc.z_vwap>=0?'+':''}${bc.z_vwap.toFixed(2)}σ</td></tr><tr><td class="mu">RSI 7</td><td>${bc.rsi.toFixed(0)}</td></tr>
+  <tr><td class="mu">Biến động 5 phút · biên độ 15 phút</td><td>${B.atr5m_pct.toFixed(2)}% · ${B.bien_do15_pct.toFixed(2)}%</td></tr><tr><td class="mu">Volume 5 phút / TB 1h</td><td>${C.tb5>0?(C.vol5/C.tb5*100).toFixed(0):'–'}%</td></tr></table>
+  ${bc.keo_cang?`<div class="dn" style="margin-top:4px">⚠ ${esc(bc.keo_cang)}</div>`:''}
+  <div style="margin-top:6px">Chỉ mô tả thị trường lúc này. <b>Đã kiểm chứng: vào lệnh theo các chỉ báo này KHÔNG có lãi sau phí</b> – dùng để tránh đi ngược dòng, không phải tín hiệu.</div>`;
+ const L=d.dong_lenh,row=(n,m,b)=>{const t=m+b;return `<span class="mu">${n}</span><span class="u">${ku(m)} <small>(${t>0?(m/t*100).toFixed(0):0}%)</small></span><span class="d">${ku(b)}</span>`;};
+ $('#sc_fl').innerHTML=`<div class="fl"><span></span><span class="u mu">MUA chủ động</span><span class="d mu">BÁN chủ động</span>${row('60 giây',L.mua60,L.ban60)}${row('5 phút',L.mua5p,L.ban5p)}${row('15 phút',L.mua15p,L.ban15p)}${row('60 phút',L.mua60p,L.ban60p)}</div>
+  <div class="note" style="margin-top:4px">~${nf(L.gd_moi_phut)} giao dịch/phút · CVD 60 phút ${C.delta60>=0?'+':''}${ku(C.delta60)} USDT</div>
+  <div class="tape"><b style="font-size:12px">Lệnh lớn nhất (${L.so_gd} giao dịch gần nhất)</b>${L.lenh_lon.map(x=>`<div><span class="mu">${new Date(x.t).toLocaleTimeString('vi-VN',{...VN,hour12:false})}</span><span class="${x.ben==='mua'?'up':'dn'}">${x.ben==='mua'?'MUA':'BÁN'} ${fx(x.gia)}</span><b>${ku(x.usdt)}</b></div>`).join('')}</div>`;
+ const O=d.so_lenh;if(O){const mx=Math.max(...O.asks.concat(O.bids).map(x=>x[1]),1),r=(x,c)=>`<tr><td class="${c}">${fx(x[0])}</td><td>${ku(x[1])}<span class="bar" style="width:${x[1]/mx*100}%;background:var(--${c})"></span></td><td class="mu">${ku(x[2])}</td></tr>`;
+  const m5=O.sau05,m1=O.sau1,pm=m5.mua+m5.ban>0?m5.mua/(m5.mua+m5.ban)*100:50;
+  $('#sc_ob').innerHTML=`<table class="ob"><tr class="mu"><td>Giá</td><td>USDT</td><td>Cộng dồn</td></tr>${O.asks.slice(0,10).reverse().map(x=>r(x,'dn')).join('')}
+   <tr class="mid"><td colspan="3">${fx(d.mid)} <span class="mu">· spread ${d.spread_pct.toFixed(3)}%</span></td></tr>${O.bids.slice(0,10).map(x=>r(x,'up')).join('')}</table>
+   <div class="note" style="margin-top:8px">Trong ±0,5%: mua <b class="up">${ku(m5.mua)}</b> · bán <b class="dn">${ku(m5.ban)}</b> USDT · ±1%: ${ku(m1.mua)} / ${ku(m1.ban)}</div><div class="meter"><i style="width:${pm}%"></i></div>
+   ${O.tuong.length?`<div class="note">Tường lệnh gần (≥3× mức thường): ${O.tuong.map(w=>`<b class="${w.ben==='mua'?'up':'dn'}">${fx(w.gia)}</b> ${ku(w.usdt)} (${w.cach_pct>=0?'+':''}${w.cach_pct.toFixed(2)}%)`).join(' · ')}. Tường có thể bị rút bất cứ lúc nào (spoofing).</div>`:''}`;}
+ const H=d.lich_su;$('#sc_ls').innerHTML=H?`<table class="t num"><tr><td class="mu">Đỉnh / đáy ${H.so_ngay} ngày</td><td>${fx(H.dinh)} / ${fx(H.day)}</td></tr><tr><td class="mu">Giá so với đỉnh</td><td class="${H.tu_dinh_pct<-50?'dn':''}">${H.tu_dinh_pct.toFixed(1)}%</td></tr>
+  <tr><td class="mu">Thay đổi 7 ngày</td><td class="${H.doi7_pct>=0?'up':'dn'}">${H.doi7_pct>=0?'+':''}${H.doi7_pct.toFixed(1)}%</td></tr><tr><td class="mu">Biên độ ngày TB (7 ngày)</td><td>${H.bien_do_ngay_tb==null?'–':H.bien_do_ngay_tb.toFixed(1)+'%'}</td></tr>
+  <tr><td class="mu">Volume hôm qua</td><td>${ku(H.kl_hom_qua)} USDT</td></tr></table>${Math.abs(H.doi7_pct)>=50||H.tu_dinh_pct<=-70?`<div class="stop" style="font-size:12.5px">Coin đang trong đợt ${H.doi7_pct<0?'SẬP':'BƠM'} mạnh. Kiểu giá này hay bị thao túng: nến rút sâu, sổ lệnh biến mất, thanh lý dây chuyền – scalp rất dễ cháy.</div>`:''}`:'–';
+ if(SCK&&!$('#sc_kc').dataset.ok)scKC();
+ if(!CCE)$('#cc_e').value='';calc();}
+function scKC(){const K=SCK;if(!K)return;$('#sc_kc').dataset.ok=1;const g=x=>x&&x.n>=20?`<td class="${x.rong_taker>0?'up':'dn'}">${x.rong_taker>0?'+':''}${x.rong_taker.toFixed(2)}%</td><td class="${x.rong_limit>0?'up':'dn'}">${x.rong_limit>0?'+':''}${x.rong_limit.toFixed(2)}%</td><td class="mu">${x.thang_taker}%</td>`:'<td colspan="3" class="mu">ít lệnh</td>';
+ const mxh=Math.max(...K.bien_do_theo_gio),hb=K.bien_do_theo_gio.map((v,i)=>`<i title="${i}h: ${v.toFixed(2)}%" style="height:${v/mxh*100}%"></i>`).join('');
+ $('#sc_kc').innerHTML=`<p style="margin:0 0 6px">${esc(K.sym)}: ${nf(K.so_nen_1m)} nến 1 phút (${new Date(K.tu).toLocaleDateString('vi-VN')} → ${new Date(K.den).toLocaleDateString('vi-VN')}). 4 kiểu scalping kinh điển × khung 1m/5m/15m, vào ở giá mở nến kế tiếp, đã trừ phí + trượt giá (lệnh thị trường ${K.chi_phi.taker_khu_hoi_pct.toFixed(2)}% · vào limit ${K.chi_phi.limit_khu_hoi_pct.toFixed(2)}% khứ hồi).</p>
+  <div style="overflow-x:auto"><table class="d" style="font-size:11.5px"><tr><th>Kiểu (khung)</th><th colspan="3">${esc(K.giai_doan.trong_mau)}<br>ròng TT · ròng limit · thắng</th><th colspan="3">${esc(K.giai_doan.ngoai_mau)}</th></tr>
+  ${K.ket_qua.map(r=>`<tr><td>${esc(r.kieu)} (${r.khung})</td>${g(r.trong_mau)}${g(r.ngoai_mau)}</tr>`).join('')}</table></div>
+  <div class="verdict no" style="margin-top:8px">⛔ <span><b>${esc(K.ket_luan)}</b> Muốn scalp có lãi phải có lợi thế riêng (đọc sổ lệnh nhanh, phí rất thấp…) – hãy tự chứng minh bằng nhật ký ít nhất 50 lệnh với khối lượng nhỏ.</span></div>
+  ${SCS!==K.sym?`<div class="note" style="margin-top:6px">Kết quả trên là của ${esc(K.sym)}; ${esc(SCS)} chưa được kiểm chứng riêng.</div>`:''}
+  <div style="margin-top:10px"><b style="font-size:12px">Biên độ nến 1 phút theo giờ Việt Nam (${esc(K.sym)})</b><div class="hb">${hb}</div><div class="hbl"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+  <div class="note">Giờ biến động mạnh nhất: ${K.bien_do_theo_gio.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]+'h').join(', ')} – biến động lớn thì phí chiếm tỷ lệ nhỏ hơn, nhưng giật cũng mạnh hơn.</div></div>`;}
+// ---- máy tính lệnh
+function dec(st){if(!st)return 8;let d=0;while(d<10&&Math.abs(Math.round(st*Math.pow(10,d))-st*Math.pow(10,d))>1e-9)d++;return d;}
+function calc(){const d=SCD,o=$('#cc_out');if(!d||d.loi||!d.loc){o.innerHTML='–';return;}
+ const L=d.loc,s=CCD==='LONG'?1:-1,lim=$('#cc_type').value==='limit',ft=(+$('#cc_ft').value||0)/100,fm=(+$('#cc_fm').value||0)/100,slip=d.spread_pct/200;
+ const e0=CCD==='LONG'?(lim?d.bid:d.ask):(lim?d.ask:d.bid);if(!CCE)$('#cc_e').placeholder=fx(e0);
+ const e=CCE&&+$('#cc_e').value>0?+$('#cc_e').value:e0,slp=(+$('#cc_sl').value||0)/100,R=+$('#cc_r').value||1,von=+$('#cc_von').value||0,rr=+$('#cc_rr').value||0;
+ if(!(slp>0)||!(von>0)||!(rr>0)){o.innerHTML='<span class="mu">Nhập cắt lỗ, vốn và rủi ro.</span>';return;}
+ const tk=L.tick||0,pd=dec(tk),rt=(x,up)=>tk?(up?Math.ceil(x/tk-1e-9):Math.floor(x/tk+1e-9))*tk:x;
+ const sl=rt(e*(1-s*slp),s<0),dist=Math.abs(e-sl),tp=rt(e+s*R*dist,s<0?false:true),fin=lim?fm:ft+slip;
+ const perU=dist+e*fin+sl*(ft+slip),risk=von*rr/100,st=L.step||0;let q=risk/perU;q=st?Math.floor(q/st+1e-9)*st:q;
+ const nt=q*e,loss=q*perU,win=q*(Math.abs(tp-e)-e*fin-tp*fm),pbe=win>0?loss/(loss+win)*100:null,lev=Math.max(1,Math.min(10,Math.floor(1/(2*(slp+0.003)+0.025))));
+ const be=e*(1+s*(fin+ft+slip)),fee=q*(e*fin+tp*fm),atr=d.bien_dong.atr1m_pct;
+ const w=[];if(nt<L.min_notional)w.push(`Giá trị lệnh ${nf(nt,2)} USDT dưới mức tối thiểu ${L.min_notional} USDT của Binance – tăng rủi ro hoặc nới cắt lỗ.`);
+ if(q<L.min_qty)w.push(`Khối lượng dưới mức tối thiểu ${L.min_qty}.`);if(slp*100<atr)w.push(`Cắt lỗ ${(slp*100).toFixed(2)}% nhỏ hơn biến động 1 phút (${atr.toFixed(2)}%) – rất dễ bị quét do nhiễu.`);
+ if(win<=0)w.push('Chốt lời quá gần: sau phí lệnh thắng cũng lỗ.');if(!lim)w.push('Vào bằng lệnh thị trường: phí cao hơn ~2,5 lần lệnh limit.');
+ const pq=dec(st);
+ o.innerHTML=`<table><tr><td>Khối lượng</td><td class="big">${q.toFixed(pq)} ${esc(d.sym.replace(/USDT$/,''))}</td></tr><tr><td>Giá trị lệnh · ký quỹ (x${lev})</td><td>${nf(nt,2)} USDT · ${nf(nt/lev,2)} USDT</td></tr>
+  <tr><td>Giá vào</td><td>${e.toFixed(pd)} <span class="mu">(${lim?'limit':'thị trường'})</span></td></tr><tr><td>Cắt lỗ (stop market)</td><td class="dn">${sl.toFixed(pd)} (${s>0?'−':'+'}${(dist/e*100).toFixed(2)}%)</td></tr>
+  <tr><td>Chốt lời (limit)</td><td class="up">${tp.toFixed(pd)} (${s>0?'+':'−'}${(Math.abs(tp-e)/e*100).toFixed(2)}%)</td></tr><tr><td>Giá hòa vốn (đã tính phí)</td><td>${be.toFixed(pd)}</td></tr>
+  <tr><td>Chạm cắt lỗ: mất</td><td class="dn">−${nf(loss,2)} USDT</td></tr><tr><td>Chạm chốt lời: lãi</td><td class="${win>0?'up':'dn'}">${win>0?'+':''}${nf(win,2)} USDT</td></tr>
+  <tr><td>Phí cả lượt (thắng)</td><td>${nf(fee,3)} USDT = ${loss>0?(fee/loss*100).toFixed(0):'–'}% số tiền rủi ro</td></tr>
+  <tr><td><b>Cần thắng tối thiểu để hòa vốn</b></td><td class="big ${pbe!=null&&pbe>60?'dn':''}">${pbe==null?'không thể':pbe.toFixed(1)+'% số lệnh'}</td></tr></table>
+  ${w.map(x=>`<div class="dn" style="font-size:12px;margin-top:4px">⚠ ${esc(x)}</div>`).join('')}
+  <div class="note" style="margin-top:6px">Đặt trên Binance: Futures USDⓈ-M → ${esc(d.sym)} → Isolated, đòn bẩy ≤ x${lev} → ${lim?'Limit':'Market'} ${CCD==='LONG'?'Mua/Long':'Bán/Short'} ${q.toFixed(pq)} → bật TP/SL: SL ${sl.toFixed(pd)}, TP ${tp.toFixed(pd)}.</div>`;}
+// ---- nhật ký
+const NK={get(){try{return JSON.parse(ls.get('sc_nk')||'[]')}catch(e){return[]}},set(a){ls.set('sc_nk',JSON.stringify(a.slice(-1000)))}};
+const ngayVN=ms=>new Date(ms+7*3600000).toISOString().slice(0,10);
+function nkRender(){const a=NK.get(),hn=ngayVN(Date.now()),td=a.filter(x=>ngayVN(x.t)===hn),von=+$('#cc_von').value||0;
+ const sum=v=>v.reduce((s,x)=>s+x.pnl,0),wr=v=>v.length?v.filter(x=>x.pnl>0).length/v.length*100:0;
+ let lt=0;for(let i=td.length-1;i>=0&&td[i].pnl<0;i--)lt++;
+ const lo=sum(td),mx=+$('#nk_max').value||2,mt=+$('#nk_thua').value||3,stop=(von>0&&lo<=-von*mx/100)||lt>=mt;
+ const W=a.filter(x=>x.pnl>0),Lo=a.filter(x=>x.pnl<0),aw=W.length?sum(W)/W.length:0,al=Lo.length?sum(Lo)/Lo.length:0;
+ $('#nk_out').innerHTML=`${stop?`<div class="stop">⛔ ĐÃ CHẠM GIỚI HẠN HÔM NAY (${lt>=mt?lt+' lệnh thua liên tiếp':'lỗ '+nf(-lo,2)+' USDT'}) – NGỪNG SCALP, quay lại ngày mai.</div>`:''}
+  <table class="t num" style="font-size:12.5px"><tr><td class="mu">Hôm nay</td><td>${td.length} lệnh · thắng ${wr(td).toFixed(0)}% · <b class="${lo>=0?'up':'dn'}">${lo>=0?'+':''}${nf(lo,2)} USDT</b>${von>0?` (${(lo/von*100).toFixed(2)}% vốn)`:''}</td></tr>
+  <tr><td class="mu">Tất cả (${a.length} lệnh)</td><td>thắng ${wr(a).toFixed(0)}% · tổng <b class="${sum(a)>=0?'up':'dn'}">${sum(a)>=0?'+':''}${nf(sum(a),2)}</b> USDT</td></tr>
+  <tr><td class="mu">TB lệnh thắng / thua</td><td>+${nf(aw,2)} / ${nf(al,2)} · kỳ vọng ${a.length?(sum(a)/a.length>=0?'+':'')+nf(sum(a)/a.length,3):'–'} USDT/lệnh</td></tr></table>
+  ${a.length&&a.length<50?`<div class="note">Mới ${a.length} lệnh – cần ít nhất 50 lệnh mới đánh giá được bạn có lợi thế hay không.</div>`:''}
+  <div class="nkl">${a.slice(-40).reverse().map((x,i)=>`<div><span class="mu">${new Date(x.t).toLocaleString('vi-VN',{...VN,hour12:false,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><span>${esc(x.sym.replace(/USDT$/,''))} ${x.dir}</span><b class="${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${nf(x.pnl,2)}</b><span class="mu" style="flex:1;text-align:right">${esc(x.note||'')}</span></div>`).join('')}</div>
+  ${a.length?'<div style="margin-top:6px;display:flex;gap:6px"><button class="btn" id="nk_csv">Tải CSV</button><button class="btn" id="nk_undo">Xoá lệnh cuối</button></div>':''}`;
+ const c=$('#nk_csv');if(c)c.onclick=()=>{const t='thoi_gian,coin,huong,lai_lo_usdt,ghi_chu\n'+a.map(x=>[new Date(x.t).toISOString(),x.sym,x.dir,x.pnl,'"'+String(x.note||'').replace(/"/g,'""')+'"'].join(',')).join('\n');
+  const u=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='nhat_ky_scalp.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);};
+ const u=$('#nk_undo');if(u)u.onclick=()=>{if(confirm('Xoá lệnh ghi gần nhất?')){const b=NK.get();b.pop();NK.set(b);nkRender();}};}
+function scInit(){if(scInit.ok)return;scInit.ok=1;scChips();$('#sc_sym').textContent=SCS;
+ $('#sc_chips').onclick=e=>{const b=e.target.closest('[data-c]');if(b)scSet(b.dataset.c);};
+ $('#sc_in').onkeydown=e=>{if(e.key==='Enter')scSet(e.target.value);};$('#sc_in').onchange=e=>scSet(e.target.value);
+ scNum('#cc_sl','cc_sl','0.6');scNum('#cc_r','cc_r','1');scNum('#cc_von','cc_von',String((D&&D.von)||1000));scNum('#cc_rr','cc_rr','0.5');scNum('#cc_ft','sc_ft','0.05');scNum('#cc_fm','sc_fm','0.02');
+ scNum('#nk_max','nk_max','2');scNum('#nk_thua','nk_thua','3');
+ $('#cc_type').value=ls.get('cc_type')||'limit';$('#cc_type').onchange=e=>{ls.set('cc_type',e.target.value);CCE=false;$('#cc_e').value='';calc();};
+ $('#cc_dir').onclick=e=>{const b=e.target.closest('button');if(!b)return;CCD=b.dataset.d;$$('#cc_dir button').forEach(x=>x.classList.toggle('on',x===b));$('#nk_dir').value=CCD;CCE=false;$('#cc_e').value='';calc();};
+ $('#cc_e').oninput=()=>{CCE=$('#cc_e').value!=='';calc();};$('#cc_now').onclick=()=>{CCE=false;$('#cc_e').value='';calc();};
+ $('#cc_atr').onclick=()=>{if(SCD&&SCD.bien_dong){$('#cc_sl').value=(1.5*SCD.bien_dong.atr1m_pct).toFixed(2);ls.set('cc_sl',$('#cc_sl').value);calc();}};
+ $('#nk_add').onclick=()=>{const v=parseFloat($('#nk_pnl').value);if(isNaN(v)){$('#nk_pnl').focus();return;}const a=NK.get();a.push({t:Date.now(),sym:SCS,dir:$('#nk_dir').value,pnl:v,note:$('#nk_note').value.slice(0,120)});NK.set(a);$('#nk_pnl').value='';$('#nk_note').value='';nkRender();};
+ nkRender();}
+setInterval(loadScalp,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='sc')loadScalp();});
+
 loadData();setInterval(loadData,20000);setInterval(()=>{if(VIEW==='trade'&&AUTO())loadChart(false)},5000);setInterval(()=>{if(VIEW==='trade'&&AUTO())loadSide()},60000);setInterval(()=>{if(VIEW==='trade'&&AUTO())loadOI()},60000);
 if(SYM)setTimeout(()=>{if(!CT)pick(SYM)},300);
 </script></body></html>"""
