@@ -1,13 +1,19 @@
-# Coin Nóng 3.3.0 – vào lệnh sớm hơn bằng lệnh chờ (Windows + Android)
+# Coin Nóng 3.4.0 – tăng tỷ lệ thắng: tín hiệu ⭐ mạnh, chốt lời long hồi (Windows + Android)
 
-- **CoinNong_Setup_3.3.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_3.3.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_3.3.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_3.3.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_3.3.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_3.4.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_3.4.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_3.4.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_3.4.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_3.4.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 3.3.0: vào lệnh SỚM hơn với SHORT coin nóng.**
+**Mới trong 3.4.0: tăng tỷ lệ thắng (đã kiểm chứng, không làm giảm lãi).**
+- **⭐ Tín hiệu SHORT MẠNH** (tỷ lệ long/short lúc nóng ≥ 3): thắng ~68%, +0,31R mỗi lệnh (62 lệnh, dương ở cả 2 giai đoạn), xếp đầu Bảng lệnh.
+- Cài đặt mới **"⭐ Chỉ báo tín hiệu SHORT MẠNH"**: chỉ nhận tín hiệu ⭐, ít lệnh hơn nhiều.
+- **LONG hồi khi thị trường sập: chốt lời +20%** – thắng 70% / 67%, +0,29R mỗi lệnh, ổn định hơn giữ đủ 72 giờ.
+- **Thành thật:** chốt lời gần hơn nâng tỷ lệ thắng nhưng làm mất khoảng một nửa lãi nên không dùng. Tín hiệu ⭐ có mẫu nhỏ.
+
+**Từ 3.3.0: vào lệnh SỚM hơn với SHORT coin nóng.**
 - Không còn phải đợi nến 1h đóng cửa: khi coin đủ điều kiện, phần mềm đưa ngay **lệnh chờ bán (Stop Market) tại mức gãy** kèm cắt lỗ, chốt lời, khối lượng và gửi thông báo "⏳ ĐẶT LỆNH CHỜ SHORT". Giá thủng mức này là tự khớp.
 - Giá vừa thủng mức gãy là báo **SHORT NGAY** luôn; giá lập đỉnh mới thì báo mức mới để đặt lại lệnh chờ.
 - **Thành thật:** kiểm chứng cho thấy vào gần đỉnh hơn ~3% nhưng lãi trung bình tương đương cách cũ (+0,09R / +0,16R mỗi lệnh), không phải lợi thế mới. Vào sớm cho LONG hồi khi thị trường sập thì kém hơn, nên giữ nguyên.
@@ -124,9 +130,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_3.3.0.exe`: `fb10f08a1202f020fdf3244c4cc61420d2b4f6106cdf7793b7e52af96f5a7622`
-- `CoinNong_Portable_3.3.0.zip`: `c1204926045ba2fee2122fcdd6a6358469418cad34f99b2617e4deead2489e07`
-- `CoinNong_3.3.0.apk`: `63987087364c4e4f1fd28f31d72c6a50f7e1265f849aa172f22e6ac0da858f38`
+- `CoinNong_Setup_3.4.0.exe`: `8a005aed276808581f01d419b541db7237b5d5acbf99667af086ba63619de11e`
+- `CoinNong_Portable_3.4.0.zip`: `521d6af7f185bfb533db9760578d7c5d58cf16510f4e4941ee99f9a47dbc73b3`
+- `CoinNong_3.4.0.apk`: `d792602a6748e3b74f8a79fbdd98618573fbee72c0acdf9c274079e22f67e0a1`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
