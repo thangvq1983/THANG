@@ -1,13 +1,19 @@
-# Coin Nóng 3.2.0 – thêm màn hình ⚡ Scalping chuyên sâu (Windows + Android)
+# Coin Nóng 3.3.0 – vào lệnh sớm hơn bằng lệnh chờ (Windows + Android)
 
-- **CoinNong_Setup_3.2.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_3.2.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_3.2.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_3.2.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_3.2.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_3.3.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_3.3.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_3.3.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_3.3.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_3.3.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 3.2.0: màn hình ⚡ Scalping chuyên sâu (mặc định EVAA, gõ được mọi coin).**
+**Mới trong 3.3.0: vào lệnh SỚM hơn với SHORT coin nóng.**
+- Không còn phải đợi nến 1h đóng cửa: khi coin đủ điều kiện, phần mềm đưa ngay **lệnh chờ bán (Stop Market) tại mức gãy** kèm cắt lỗ, chốt lời, khối lượng và gửi thông báo "⏳ ĐẶT LỆNH CHỜ SHORT". Giá thủng mức này là tự khớp.
+- Giá vừa thủng mức gãy là báo **SHORT NGAY** luôn; giá lập đỉnh mới thì báo mức mới để đặt lại lệnh chờ.
+- **Thành thật:** kiểm chứng cho thấy vào gần đỉnh hơn ~3% nhưng lãi trung bình tương đương cách cũ (+0,09R / +0,16R mỗi lệnh), không phải lợi thế mới. Vào sớm cho LONG hồi khi thị trường sập thì kém hơn, nên giữ nguyên.
+- Sửa câu chốt lời trong thẻ "Nên làm gì?" (1R / 1,5R).
+
+**Từ 3.2.0: màn hình ⚡ Scalping chuyên sâu (mặc định EVAA, gõ được mọi coin).**
 - Biểu đồ nến 1 phút + VWAP/EMA9/EMA21, sổ lệnh 10 bậc kèm tường lệnh, dòng lệnh mua/bán chủ động, CVD, lệnh khớp lớn. Cập nhật mỗi 3 giây.
 - Bảng kiểm tra 7 điều kiện "Có nên scalp lúc này?" (spread, biến động so với phí, độ dày sổ lệnh, giờ funding, volume, cú giật, bơm/sập).
 - Máy tính lệnh: khối lượng theo số tiền rủi ro (đã gồm phí và trượt giá), giá hòa vốn, **tỷ lệ thắng tối thiểu để hòa vốn**.
@@ -118,9 +124,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_3.2.0.exe`: `cbff2ba105e36ea71790e7f4d5e1f5cca3d41e1ba973cc60d40b1b8e5aa0d601`
-- `CoinNong_Portable_3.2.0.zip`: `832da8d8678819d10aa6919281e826cb66b88368b22aadf5289f5e6a6189031b`
-- `CoinNong_3.2.0.apk`: `12328d78e1640023cbc1b0534a66b65410db55119d916034872c0a2694ad72e9`
+- `CoinNong_Setup_3.3.0.exe`: `fb10f08a1202f020fdf3244c4cc61420d2b4f6106cdf7793b7e52af96f5a7622`
+- `CoinNong_Portable_3.3.0.zip`: `c1204926045ba2fee2122fcdd6a6358469418cad34f99b2617e4deead2489e07`
+- `CoinNong_3.3.0.apk`: `63987087364c4e4f1fd28f31d72c6a50f7e1265f849aa172f22e6ac0da858f38`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
