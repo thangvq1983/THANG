@@ -29,6 +29,7 @@ class TestGiamSau(unittest.TestCase):
         self.assertEqual(r["nhom_giam"], "thi_truong_sap")
         self.assertTrue(r["trong_cua_so"])
         self.assertAlmostEqual(r["ke_hoach_long"]["sl"], 56.0)
+        self.assertAlmostEqual(r["ke_hoach_long"]["tp"], 84.0)              # chốt lời +20% (3.4)
         self.assertEqual(r["ke_hoach_long"]["rui_ro_pct"], 0.5)            # tối đa 0,5% vốn
         self.assertGreater(r["lich_su"]["n"], 60)
         r2 = GS.danh_gia(k + nen([70.0] * 3)[:3], 200, {"sym": "XUSDT", "gia": 70.0, "vol24": 5e7}, -0.06, self.K)

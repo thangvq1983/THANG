@@ -22,6 +22,7 @@ H = 3_600_000
 FUNDING_MAX = 0.0005
 VOL_MIN = 20e6
 GLOB_MIN = 2.0
+GLOB_MANH = 3.0     # 3.4: ⭐ tín hiệu mạnh – kiểm chứng 62 lệnh thắng ~68%, +0,31R/lệnh (KTC90 +0,13..+0,48), dương ở cả 2 giai đoạn
 CUA_SO = 72          # giờ sau lúc nóng để chờ gãy cấu trúc
 TRE_MAX = 1          # báo VÀO khi nến gãy là nến vừa đóng hoặc nến trước đó (kiểm chứng: trễ 1 giờ vẫn tốt, trễ 2 giờ yếu đi)
 MMR = 0.025          # ký quỹ duy trì ước tính, lấy mức cao (Binance 0,4–2,5% tùy coin) – dùng để tính đòn bẩy an toàn
@@ -87,7 +88,8 @@ def danh_gia(k, i0, funding0, glob0, gia=None):
         elif k[j]["c"] < k[pk]["l"]:
             j0 = j
             break
-    base = dict(dieu_kien=dk, dinh=k[pk]["h"], muc_gay=k[pk]["l"], gio_tu_nong=n - 1 - i0)
+    base = dict(dieu_kien=dk, dinh=k[pk]["h"], muc_gay=k[pk]["l"], gio_tu_nong=n - 1 - i0,
+                manh=glob0 is not None and glob0 >= GLOB_MANH)
     if ne:
         return dict(base, trang_thai="NE", nhan="Chưa đủ điều kiện short", ly_do=ne)
     if j0 is None:

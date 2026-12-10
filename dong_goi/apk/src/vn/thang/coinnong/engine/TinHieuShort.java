@@ -6,7 +6,7 @@ import static vn.thang.coinnong.engine.Json.*;
 /** Bản Java của coin_nong/tin_hieu_short.py – tín hiệu SHORT coin nóng (thử nghiệm), giống hệt định nghĩa đã kiểm chứng. */
 public final class TinHieuShort {
     static final long H = 3_600_000L;
-    static final double FUNDING_MAX = 0.0005, VOL_MIN = 20e6, GLOB_MIN = 2.0, TP_CHINH = 1.0, TP_PHU = 1.5;
+    static final double FUNDING_MAX = 0.0005, VOL_MIN = 20e6, GLOB_MIN = 2.0, GLOB_MANH = 3.0, TP_CHINH = 1.0, TP_PHU = 1.5;
     static final int CUA_SO = 72, TRE_MAX = 1, DON_BAY_MAX = 10;
     static final double MMR = 0.025, SL_MAX = 0.5;
 
@@ -55,7 +55,8 @@ public final class TinHieuShort {
             else if (k.get(j).c < k.get(pk).l) { j0 = j; break; }
         }
         double dinh = k.get(pk).h, mucGay = k.get(pk).l;
-        Map<String, Object> base = map("dieu_kien", dk, "dinh", dinh, "muc_gay", mucGay, "gio_tu_nong", n - 1 - i0);
+        Map<String, Object> base = map("dieu_kien", dk, "dinh", dinh, "muc_gay", mucGay, "gio_tu_nong", n - 1 - i0,
+                "manh", glob0 != null && glob0 >= GLOB_MANH);
         if (!ne.isEmpty()) return with(base, "trang_thai", "NE", "nhan", "Chưa đủ điều kiện short", "ly_do", ne);
         if (j0 == null) {
             if (n - 1 < i0 + CUA_SO - 1) {

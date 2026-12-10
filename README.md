@@ -1,11 +1,25 @@
-# Coin Nóng 3.3 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 3.4 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
-## Mới trong 3.3 – vào lệnh SỚM hơn (SHORT coin nóng gãy đà tăng)
+## Mới trong 3.4 – tăng tỷ lệ thắng (đã kiểm chứng, không làm giảm lãi kỳ vọng)
+
+- **⭐ Tín hiệu SHORT MẠNH:** tín hiệu short coin nóng có tỷ lệ tài khoản long/short lúc nóng **≥ 3** được gắn ⭐ và xếp lên đầu Bảng lệnh.
+  - Kiểm chứng 62 lệnh: thắng ~68%, +0,31R mỗi lệnh, dương ở cả hai giai đoạn. Tín hiệu thường chỉ được ~62% và +0,1R.
+  - Cài đặt mới **"⭐ Chỉ báo tín hiệu SHORT MẠNH"**: bật lên để chỉ nhận tín hiệu ⭐. Ít lệnh hơn nhiều.
+  - Lưu ý: mẫu nhỏ, và ngưỡng 3 được chọn sau khi xem dữ liệu.
+- **LONG hồi khi thị trường sập: thêm chốt lời +20%** (bằng khoảng cắt lỗ).
+  - Thắng 70% / 67%, +0,29R mỗi lệnh ở cả hai giai đoạn.
+  - Lãi tương đương cách cũ (giữ đủ 72 giờ), nhưng ổn định hơn.
+- **Đã thử và KHÔNG dùng:**
+  - Chốt lời SHORT gần hơn (0,5R): tỷ lệ thắng lên 70–73% nhưng lãi mỗi lệnh giảm khoảng một nửa.
+  - Chốt một nửa sớm, dời cắt lỗ về hòa vốn: lãi thấp hơn.
+- Chi tiết: `coin_nong/nghien_cuu_ty_le_thang/`.
+
+## Từ 3.3 – vào lệnh SỚM hơn (SHORT coin nóng gãy đà tăng)
 
 - Trước đây phải đợi **nến 1h đóng cửa** dưới mức gãy rồi mới báo, nên lúc nhận tin giá thường đã giảm khá xa đỉnh.
 - Nay khi coin đủ điều kiện, phần mềm đưa ngay **LỆNH CHỜ BÁN (Stop Market) tại mức gãy** kèm cắt lỗ, chốt lời, khối lượng, và gửi thông báo "⏳ ĐẶT LỆNH CHỜ SHORT". Đặt sẵn lệnh này trên Binance: giá thủng mức gãy là tự khớp, không phụ thuộc lúc bạn xem điện thoại.

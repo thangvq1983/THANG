@@ -18,6 +18,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 H = 3_600_000
 NGUONG = -0.20
+TP_PCT = 20.0      # 3.4: chốt lời +20% (1R): thắng 70% / 67%, +0,29R ở cả 2 giai đoạn – ổn định hơn giữ đủ 72h
 
 
 def load_kiem_chung():
@@ -78,7 +79,8 @@ def danh_gia(k, i0, row, btc24_luc_do, K, von=1000.0, rui_ro_pct=1.0, now_ms=Non
     if trong_cua_so and gia:                      # chỉ có kế hoạch khi còn trong 2 giờ đầu – quá giờ là hết lợi thế
         rr = min(rui_ro_pct, 0.5)                  # lợi thế yếu: rủi ro tối đa 0,5% vốn
         sl_pct = Q["sl_pct"] / 100
-        ke_hoach = {"vao": gia, "sl": gia * (1 - sl_pct), "sl_pct": Q["sl_pct"], "giu_gio": Q["giu_gio"],
+        ke_hoach = {"vao": gia, "sl": gia * (1 - sl_pct), "sl_pct": Q["sl_pct"], "tp": gia * (1 + TP_PCT / 100), "tp_pct": TP_PCT,
+                    "giu_gio": Q["giu_gio"],
                     "thoat_luc_ms": (now_ms or k[-1]["t"] + H) + Q["giu_gio"] * H, "rui_ro_pct": rr,
                     "rui_ro_usdt": von * rr / 100, "gia_tri_lenh": von * rr / 100 / (sl_pct + 0.003),
                     "don_bay_toi_da": max(1, min(3, int(1 / (2 * (sl_pct + 0.003) + 0.025))))}

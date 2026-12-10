@@ -5,6 +5,9 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của coin_nong/ket_luan.py – kết luận LONG / SHORT / ĐỨNG NGOÀI theo những gì đã kiểm chứng. */
 public final class KetLuan {
+    static final String MANH_TXT = "⭐ Tín hiệu MẠNH (tỷ lệ long/short lúc nóng ≥ 3): kiểm chứng 62 lệnh thắng ~68%, +0,31R mỗi lệnh, "
+            + "dương ở cả 2 giai đoạn – mẫu nhỏ, ngưỡng chọn sau khi xem dữ liệu";
+
     static final double FUNDING_CAO = 0.0005, THANH_KHOAN_THAP = 20e6;
 
     public static Map<String, Object> loadKiemChung() { return TaiNguyen.json("ket_luan_kiem_chung.json"); }
@@ -154,11 +157,12 @@ public final class KetLuan {
             String ks = "Không short tiếp: lỗ ở cả hai giai đoạn kiểm chứng (khi cả thị trường sập: −0,39R / −0,47R mỗi lệnh).";
             if (b(info, "trong_cua_so"))
                 return kq(base, "LONG", "long", "LONG HỒI NGAY – thử nghiệm (cả thị trường sập)", "Lợi thế YẾU: có lãi ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
-                        list(so, "Đúng cách vào này (long ngay, cắt lỗ −20%, giữ 72 giờ): +0,21R (giai đoạn dò, chưa chắc chắn) / +0,40R (giai đoạn kiểm tra lại) mỗi lệnh. Nhưng lãi dồn vào vài cú sập lớn: tính theo ngày chỉ +0,05R / +0,13R, khoảng một nửa số ngày sập bị lỗ.",
+                        list(so, "Đúng cách vào này (long ngay, cắt lỗ −20%, chốt lời +20%, tối đa 72 giờ): thắng 70% / 67%, +0,29R mỗi lệnh ở cả hai giai đoạn (không chốt lời, giữ đủ 72 giờ: thắng 69% / 64%, +0,21R / +0,40R – lãi tương đương nhưng thất thường hơn). Lãi vẫn dồn vào vài cú sập lớn: tính theo ngày chỉ khoảng +0,07R / +0,08R, gần một nửa số ngày sập bị lỗ.",
                                 "Vào trễ quá 2 giờ thì gần như hết lợi thế.", ks),
                         "Điểm vào: LONG ngay ở giá hiện tại" + (coGia ? " (~" + Fmt.g6(gia) + ")" : "")
                                 + ". Cắt lỗ: thấp hơn giá vào 20%" + (coGia ? " (" + Fmt.g6(gia * 0.8) + ")" : "")
-                                + ". Không chốt lời sớm: đóng lệnh sau 72 giờ. Rủi ro tối đa 0,5% vốn; nên chia nhỏ cho nhiều coin thay vì dồn một coin.", null);
+                                + ". Chốt lời: cao hơn giá vào 20%" + (coGia ? " (" + Fmt.g6(gia * 1.2) + ")" : "")
+                                + "; chưa chạm thì đóng lệnh sau 72 giờ. Rủi ro tối đa 0,5% vốn; nên chia nhỏ cho nhiều coin thay vì dồn một coin.", null);
             if ("thi_truong_sap".equals(s(info, "nhom_giam")))
                 return kq(base, "ĐỨNG NGOÀI", "dung", "ĐỨNG NGOÀI – đã quá 2 giờ sau cú sập", "Vào trễ thì gần như hết lợi thế", list(so, ks),
                         "Không còn điểm vào. Không đuổi theo – chờ lần sập sau, phần mềm sẽ báo.", null);
@@ -177,6 +181,8 @@ public final class KetLuan {
             if (th == null) th = new HashMap<>();
             Map<String, Object> tk = mm(loadKiemChung(), "tin_hieu_short");
             String soTh = tk != null && s(tk, "tom_tat") != null ? s(tk, "tom_tat") : "Lợi thế YẾU, chưa chắc chắn";
+            String sao = th != null && Boolean.TRUE.equals(th.get("manh")) ? "⭐ " : "";
+            if (!sao.isEmpty()) soTh = MANH_TXT;
             String tt = s(th, "trang_thai");
             List<Object> thLy = ll(th, "ly_do") == null ? new ArrayList<>() : ll(th, "ly_do");
             if (d0(dm, "CAM") > 0) {
@@ -211,8 +217,8 @@ public final class KetLuan {
                         ? "Điểm vào: SHORT ngay ở giá hiện tại (~" + Fmt.g6(gia) + "), chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: "
                           + Fmt.g6(gia - 1.0 * r) + " (hoặc " + Fmt.g6(gia - 1.5 * r) + "). "
                         : "Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: 1 lần khoảng cắt lỗ (hoặc 1,5 lần). ";
-                Map<String, Object> rr = kq(base, "SHORT", "short", Boolean.TRUE.equals(th.get("vao_som")) ? "SHORT NGAY – giá vừa thủng mức gãy (thử nghiệm)"
-                        : "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)", soTh, ly,
+                Map<String, Object> rr = kq(base, "SHORT", "short", sao + (Boolean.TRUE.equals(th.get("vao_som")) ? "SHORT NGAY – giá vừa thủng mức gãy (thử nghiệm)"
+                        : "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)"), soTh, ly,
                         vao + "Quá 72 giờ chưa chạm thì đóng lệnh. Rủi ro tối đa 0,5% vốn.", null);
                 rr.put("tin_hieu", th);
                 return rr;
@@ -220,7 +226,7 @@ public final class KetLuan {
             if ("CHO".equals(tt)) {
                 List<Object> ly = new ArrayList<>(thLy);
                 ly.addAll(lyDo);
-                Map<String, Object> rr = kq(base, "ĐỨNG NGOÀI", "cho", "CHỜ SHORT – đặt sẵn lệnh chờ bán", soTh, ly,
+                Map<String, Object> rr = kq(base, "ĐỨNG NGOÀI", "cho", sao + "CHỜ SHORT – đặt sẵn lệnh chờ bán", soTh, ly,
                         "Đặt sẵn LỆNH CHỜ BÁN (Sell Stop) tại " + Fmt.g6(d0(th, "muc_gay"))
                                 + (d(th, "sl_cho") != null && d0(th, "sl_cho") != 0 ? ", cắt lỗ " + Fmt.g6(d0(th, "sl_cho")) : "") + ", "
                                 + "chốt lời 1 lần khoảng cắt lỗ. Giá thủng mức này là khớp ngay – không cần đợi nến đóng. "

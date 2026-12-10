@@ -19,6 +19,9 @@ THANH_KHOAN_THAP = 20e6
 CO_SO_GIAM72 = 0.67          # tỉ lệ "giá thấp hơn sau 72h" của mọi lần tăng nóng
 
 
+MANH_TXT = ("⭐ Tín hiệu MẠNH (tỷ lệ long/short lúc nóng ≥ 3): kiểm chứng 62 lệnh thắng ~68%, +0,31R mỗi lệnh, "
+            "dương ở cả 2 giai đoạn – mẫu nhỏ, ngưỡng chọn sau khi xem dữ liệu")
+
 def load_kiem_chung():
     with open(os.path.join(HERE, "ket_luan_kiem_chung.json"), encoding="utf-8") as f:
         return json.load(f)
@@ -185,12 +188,14 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
         if info.get("trong_cua_so"):
             return dict(base, huong="LONG", muc="long", nhan="LONG HỒI NGAY – thử nghiệm (cả thị trường sập)",
                         do_tin_cay="Lợi thế YẾU: có lãi ở cả 2 giai đoạn nhưng dồn vào vài cú sập lớn",
-                        ly_do=[so, "Đúng cách vào này (long ngay, cắt lỗ −20%, giữ 72 giờ): +0,21R (giai đoạn dò, chưa chắc chắn) / +0,40R (giai đoạn kiểm tra lại) mỗi lệnh. "
-                                   "Nhưng lãi dồn vào vài cú sập lớn: tính theo ngày chỉ +0,05R / +0,13R, khoảng một nửa số ngày sập bị lỗ.", "Vào trễ quá 2 giờ thì gần như hết lợi thế.",
+                        ly_do=[so, "Đúng cách vào này (long ngay, cắt lỗ −20%, chốt lời +20%, tối đa 72 giờ): thắng 70% / 67%, +0,29R mỗi lệnh ở cả hai giai đoạn "
+                                   "(không chốt lời, giữ đủ 72 giờ: thắng 69% / 64%, +0,21R / +0,40R – lãi tương đương nhưng thất thường hơn). "
+                                   "Lãi vẫn dồn vào vài cú sập lớn: tính theo ngày chỉ khoảng +0,07R / +0,08R, gần một nửa số ngày sập bị lỗ.", "Vào trễ quá 2 giờ thì gần như hết lợi thế.",
                                khong_short],
                         neu_bat_buoc="Điểm vào: LONG ngay ở giá hiện tại" + (f" (~{_g(gia)})" if gia else "")
                                      + ". Cắt lỗ: thấp hơn giá vào 20%" + (f" ({_g(gia * 0.8)})" if gia else "")
-                                     + ". Không chốt lời sớm: đóng lệnh sau 72 giờ. Rủi ro tối đa 0,5% vốn; "
+                                     + ". Chốt lời: cao hơn giá vào 20%" + (f" ({_g(gia * 1.2)})" if gia else "")
+                                     + "; chưa chạm thì đóng lệnh sau 72 giờ. Rủi ro tối đa 0,5% vốn; "
                                        "nên chia nhỏ cho nhiều coin thay vì dồn một coin.")
         if info.get("nhom_giam") == "thi_truong_sap":
             return dict(base, huong="ĐỨNG NGOÀI", muc="dung", nhan="ĐỨNG NGOÀI – đã quá 2 giờ sau cú sập",
@@ -211,6 +216,8 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
         th = info.get("tin_hieu_short") or {}
         tk = _kiem_chung_short()
         so_th = tk.get("tom_tat") or "Lợi thế YẾU, chưa chắc chắn"
+        if th.get("manh"):
+            so_th = MANH_TXT
         if diem["CAM"]:
             cam = [r["chi_so"] + ": " + r["bang_chung"] for r in bang if r["nghieng"] == "CAM"]
             return dict(base, huong="ĐỨNG NGOÀI", muc="cam", nhan="KHÔNG VÀO LỆNH – dễ bị ép giá",
@@ -237,13 +244,13 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
             else:
                 vao = f"Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: {_g(sl)}. Chốt lời: 1 lần khoảng cắt lỗ (hoặc 1,5 lần). "
             return dict(base, huong="SHORT", muc="short",
-                        nhan=("SHORT NGAY – giá vừa thủng mức gãy (thử nghiệm)" if th.get("vao_som")
-                              else "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)"),
+                        nhan=("⭐ " if th.get("manh") else "") + ("SHORT NGAY – giá vừa thủng mức gãy (thử nghiệm)" if th.get("vao_som")
+                                                                 else "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)"),
                         do_tin_cay=so_th, tin_hieu=th,
                         ly_do=th.get("ly_do", []) + (tk.get("canh_bao") or []) + ly_do,
                         neu_bat_buoc=vao + "Quá 72 giờ chưa chạm thì đóng lệnh. Rủi ro tối đa 0,5% vốn.")
         if th.get("trang_thai") == "CHO":
-            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="CHỜ SHORT – đặt sẵn lệnh chờ bán",
+            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan=("⭐ " if th.get("manh") else "") + "CHỜ SHORT – đặt sẵn lệnh chờ bán",
                         do_tin_cay=so_th, tin_hieu=th, ly_do=th.get("ly_do", []) + ly_do,
                         neu_bat_buoc=f"Đặt sẵn LỆNH CHỜ BÁN (Sell Stop) tại {_g(th.get('muc_gay') or 0)}"
                                      + (f", cắt lỗ {_g(th['sl_cho'])}" if th.get("sl_cho") else "") + ", "

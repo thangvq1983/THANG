@@ -8,7 +8,7 @@ import static vn.thang.coinnong.engine.Json.*;
 /** Bản Java của cau_hinh.py: cau_hinh.json + .env (bí mật, không bao giờ trả giá trị ra ngoài). */
 public final class CauHinh {
     public static final String[] BI_MAT = {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GCAL_URL", "GCAL_TOKEN"};
-    static final String[] TB = {"windows", "am_thanh", "telegram", "google_calendar", "coin_vua_nong", "tin_huy_niem_yet", "coin_giam_sau", "tin_hieu_short", "dau_hieu_giam", "bat_dau_chay"};
+    static final String[] TB = {"windows", "am_thanh", "telegram", "google_calendar", "coin_vua_nong", "tin_huy_niem_yet", "coin_giam_sau", "tin_hieu_short", "chi_short_manh", "dau_hieu_giam", "bat_dau_chay"};
     final File path, envPath;
     public volatile Map<String, Object> c;
 
@@ -20,7 +20,7 @@ public final class CauHinh {
 
     static Map<String, Object> macDinh() {
         Map<String, Object> tb = new LinkedHashMap<>();
-        for (String k : TB) tb.put(k, !k.equals("google_calendar"));
+        for (String k : TB) tb.put(k, !k.equals("google_calendar") && !k.equals("chi_short_manh"));
         return map("von_usdt", 1000.0, "rui_ro_pct", 1.0, "cap_nhat_phut", 1.0, "port", 8687.0, "tu_dong_cap_nhat", false, "chay_nen", false, "thong_bao", tb,
                 "du_lieu", map("san_khac", true, "oi_tat_ca", true));
     }

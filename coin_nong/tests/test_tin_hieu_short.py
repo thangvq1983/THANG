@@ -56,6 +56,16 @@ class TestTinHieuShort(unittest.TestCase):
         self.assertEqual(T.danh_gia(k2, i0, 0.0001, 2.5, gia=1.33)["t_gay"], 34 * H)   # nến đóng gãy: cùng mốc, không báo trùng
         self.assertEqual(T.danh_gia(k, i0, 0.0006, 2.5, gia=1.37)["trang_thai"], "NE")  # thiếu điều kiện: không vào sớm
 
+    def test_tin_hieu_manh(self):
+        k, i0 = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35)])
+        self.assertFalse(T.danh_gia(k, i0, 0.0001, 2.9)["manh"])
+        r = T.danh_gia(k, i0, 0.0001, 3.0)
+        self.assertTrue(r["manh"])
+        info = {"danh_sach": "da_nong", "funding": 0.0001, "vol24": 8e7, "tin_hieu_short": r}
+        kl = KL.ket_luan(info, None, None, None, 1.35)
+        self.assertTrue(kl["nhan"].startswith("⭐ SHORT NGAY"))
+        self.assertIn("68%", kl["do_tin_cay"])
+
     def test_dieu_kien_luc_nong(self):
         k, i0 = mau([(1.4, 1.6, 1.38, 1.55), (1.55, 1.58, 1.3, 1.35)])
         for f, g in ((0.0006, 2.5), (0.0001, 1.9), (None, 2.5), (0.0001, None)):

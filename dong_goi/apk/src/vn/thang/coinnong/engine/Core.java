@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "3.3.0";
+    public static final String PHIEN_BAN = "3.4.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -167,6 +167,8 @@ public final class Core {
             Map<String, Object> r = m(o), th = mm(r, "tin_hieu_short");
             if (th == null || !("VAO".equals(s(th, "trang_thai")) || "CHO".equals(s(th, "trang_thai")))) continue;
             Map<String, Object> k = KetLuan.ketLuan(with(r, "danh_sach", lst), null, tin.get(s(r, "sym")), null, d(r, "gia"));
+            if (Json.b(CFG.tb(), "chi_short_manh") && !Boolean.TRUE.equals(th.get("manh"))) continue;   // chỉ tín hiệu ⭐ mạnh
+            String sao = Boolean.TRUE.equals(th.get("manh")) ? "⭐ " : "";
             if ("CHO".equals(s(th, "trang_thai"))) {      // vào sớm: LỆNH CHỜ BÁN tại mức gãy; mức đổi thì báo lại
                 Map<String, Object> kh = "cho".equals(k.get("muc")) && k.get("tin") == null
                         ? TinHieuShort.keHoach(th, null, CFG.von(), Math.min(CFG.rr(), 0.5)) : null;
@@ -177,7 +179,7 @@ public final class Core {
                                 + " USDT) · giá hiện tại " + Fmt.g6(d0(r, "gia")),
                         "Giá thủng mức này là khớp ngay, không cần đợi nến 1h đóng. Có thông báo mức mới thì hủy lệnh chờ cũ, đặt lại. "
                                 + "Thử nghiệm, lợi thế nhỏ." + oiTxt(r));
-                items.add(new Object[]{"shortcho|" + s(r, "sym") + "|" + Fmt.g8(d0(th, "muc_gay")), "⏳ ĐẶT LỆNH CHỜ SHORT " + base(s(r, "sym"))
+                items.add(new Object[]{"shortcho|" + s(r, "sym") + "|" + Fmt.g8(d0(th, "muc_gay")), "⏳ ĐẶT LỆNH CHỜ SHORT " + sao + base(s(r, "sym"))
                         + " tại " + Fmt.g6(d0(kh, "vao")), dong, s(r, "sym")});
                 continue;
             }
@@ -189,7 +191,7 @@ public final class Core {
                     "Đóng lệnh lúc " + (d0(kh, "dong_truoc_ms") > 0 ? Fmt.gioVN("HH:mm dd/MM", (long) d0(kh, "dong_truoc_ms")) : "–") + " nếu chưa chạm · Khối lượng ~"
                             + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT (chạm cắt lỗ mất " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2) + " USDT)",
                     "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo." + oiTxt(r));
-            items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT NGAY " + base(s(r, "sym"))
+            items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT NGAY " + sao + base(s(r, "sym"))
                     + (Boolean.TRUE.equals(th.get("vao_som")) ? " – giá vừa thủng mức gãy" : " – vào trước " + hm(d0(kh, "vao_truoc_ms"))), dong, s(r, "sym")});
         }
         if (!Json.b(CFG.tb(), "tin_hieu_short")) return ghiNhan(items, now);
@@ -296,7 +298,7 @@ public final class Core {
             if (moi.size() > 8) b.append(" … +").append(moi.size() - 8);
             Map<String, Object> khT = mm(top, "ke_hoach_long");
             Double nDot = d(khT, "so_coin_cung_dot");
-            List<Object> dong = list(b.toString(), "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh 72 giờ sau khi vào",
+            List<Object> dong = list(b.toString(), "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · Chốt lời: cao hơn giá vào 20% · chưa chạm thì đóng lệnh 72 giờ sau khi vào",
                     Fmt.f("Rủi ro: TỔNG tối đa 1%% vốn cho CẢ ĐỢT sập (~%.2f%% mỗi coin, %d coin cùng đợt) – đã vào đủ 1%% thì không vào thêm. Lợi thế yếu, thử nghiệm.",
                             d0(khT, "rui_ro_pct"), nDot != null ? nDot.longValue() : (long) moi.size()));
             themCanhBao("giam", tieu, dong, s(top, "sym"), now);

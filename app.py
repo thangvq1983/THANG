@@ -39,7 +39,7 @@ from coin_nong import tong_hop as TH  # noqa: E402
 from coin_nong import bang_lenh as BL  # noqa: E402
 from coin_nong import scalping as SC  # noqa: E402
 
-PHIEN_BAN = "3.3.0"
+PHIEN_BAN = "3.4.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -192,8 +192,10 @@ def bao_tin_hieu_short(out, now):
             th = r.get("tin_hieu_short") or {}
             if th.get("trang_thai") not in ("VAO", "CHO"):
                 continue
+            if c["thong_bao"].get("chi_short_manh") and not th.get("manh"):
+                continue                                  # người dùng chỉ muốn tín hiệu ⭐ mạnh
             k = KL.ket_luan(dict(r, danh_sach=lst), None, tin.get(r["sym"]), None, r.get("gia"))
-            base = r["sym"].replace("USDT", "")
+            base = ("⭐ " if th.get("manh") else "") + r["sym"].replace("USDT", "")
             gio = lambda ms, f="%H:%M": datetime.fromtimestamp(ms / 1000, GIO_VN).strftime(f) if ms else "–"
             if th["trang_thai"] == "CHO":
                 # vào sớm: đưa LỆNH CHỜ BÁN tại mức gãy ngay khi đủ điều kiện; mức gãy đổi (đỉnh mới) thì báo lại
@@ -243,7 +245,7 @@ def bao_giam_sau(out, now):
         tieu = (f"📉 Thị trường sập (BTC {top['btc24_luc_do'] * 100:+.1f}%/24h) – LONG HỒI NGAY {len(moi)} coin (thử nghiệm)")
         dong = [", ".join(f"{r['sym'].replace('USDT', '')} {r['giam_luc_phat_hien'] * 100:.0f}%" for r in moi[:8])
                 + (f" … +{len(moi) - 8}" if len(moi) > 8 else ""),
-                "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · đóng lệnh 72 giờ sau khi vào",
+                "Vào lệnh: LONG ngay ở giá hiện tại, trong 2 giờ đầu · Cắt lỗ: thấp hơn giá vào 20% · Chốt lời: cao hơn giá vào 20% · chưa chạm thì đóng lệnh 72 giờ sau khi vào",
                 f"Rủi ro: TỔNG tối đa 1% vốn cho CẢ ĐỢT sập (~{top['ke_hoach_long']['rui_ro_pct']:.2f}% mỗi coin, "
                 f"{top['ke_hoach_long'].get('so_coin_cung_dot', len(moi))} coin cùng đợt) – đã vào đủ 1% thì không vào thêm. Lợi thế yếu, thử nghiệm."]
         them_canh_bao("giam", tieu, dong, top["sym"], now)

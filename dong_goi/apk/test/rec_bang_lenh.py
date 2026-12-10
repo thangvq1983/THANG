@@ -26,14 +26,16 @@ def ca(rd):
         tr = rd.random() < 0.6
         kl = {"huong": "LONG" if tr else "ĐỨNG NGOÀI", "muc": "long" if tr else "dung"}
         d["giam_sau"].append({"sym": s, "gia": g, "trong_cua_so": tr, "kl": kl,
-                              "ke_hoach_long": {"vao": g, "sl": g * 0.8, "sl_pct": 20, "giu_gio": 72, "thoat_luc_ms": T + 72 * H,
+                              "ke_hoach_long": {"vao": g, "sl": g * 0.8, "sl_pct": 20, "tp": g * 1.2, "tp_pct": 20.0, "giu_gio": 72, "thoat_luc_ms": T + 72 * H,
                                                 "rui_ro_usdt": 5.0, "gia_tri_lenh": 24.6, "don_bay_toi_da": 2}})
     for lst in ("dang_nong", "da_nong"):
         for i in range(rd.randint(0, 5)):
             s = rd.choice(["T1USDT", "G0USDT", f"N{lst[1]}{i}USDT"])
             g = rd.uniform(0.01, 5)
             tt = rd.choice(["VAO", "CHO", "NE", "QUA"])
-            th = {"trang_thai": tt, "dinh": g * 1.3, "muc_gay": g * 1.1, "dieu_kien": {"t_nong": T - 10 * H}}
+            th = {"trang_thai": tt, "dinh": g * 1.3, "muc_gay": g * 1.1, "dieu_kien": {"t_nong": T - 10 * H}, "manh": rd.random() < 0.4}
+            if tt == "CHO" and rd.random() < 0.7:
+                th["sl_cho"] = g * 1.35
             if tt == "VAO":
                 th.update(sl=g * rd.uniform(0.9, 1.4), vao_truoc_ms=T + H, dong_truoc_ms=T + 73 * H)
             cam = rd.random() < 0.25

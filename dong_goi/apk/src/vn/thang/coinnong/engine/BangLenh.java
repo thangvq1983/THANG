@@ -19,6 +19,12 @@ public final class BangLenh {
         return new String[]{"Coin nóng gãy đà tăng", "Thử nghiệm: lợi thế yếu"};
     }
 
+    /** ⭐ tín hiệu short mạnh (tỷ lệ long/short lúc nóng ≥ 3): ghi đè độ tin cậy. */
+    static Map<String, Object> manh(Map<String, Object> r, Map<String, Object> th) {
+        if (Boolean.TRUE.equals(th.get("manh"))) r.put("tin_cay", "⭐ Mạnh: thắng ~68%, +0,31R/lệnh (62 lệnh)");
+        return r;
+    }
+
     static Map<String, Object> dong(String sym, String lenh, String tt, String loai, Object gia, Object... kv) {
         String[] ng = nguon(loai);
         Map<String, Object> r = map("sym", sym, "lenh", lenh, "trang_thai", tt, "loai", loai, "nguon", ng[0], "tin_cay", ng[1], "gia", gia);
@@ -54,7 +60,7 @@ public final class BangLenh {
             String sym = s(r, "sym");
             if (out.containsKey(sym) || !(b(r, "trong_cua_so") && p != null && kl != null && "LONG".equals(s(kl, "huong")))) continue;
             out.put(sym, dong(sym, "LONG", "VAO", "sap", r.get("gia"), "vao", p.get("vao"), "dieu_kien", "Vào ngay ở giá hiện tại",
-                    "sl", p.get("sl"), "sl_pct", p.get("sl_pct"), "dong_luc_ms", p.get("thoat_luc_ms"), "giu_gio", p.get("giu_gio"),
+                    "sl", p.get("sl"), "sl_pct", p.get("sl_pct"), "tp1", p.get("tp"), "dong_luc_ms", p.get("thoat_luc_ms"), "giu_gio", p.get("giu_gio"),
                     "rui_ro_usdt", p.get("rui_ro_usdt"), "gia_tri_lenh", p.get("gia_tri_lenh"), "don_bay", p.get("don_bay_toi_da")));
         }
         for (String lst : new String[]{"dang_nong", "da_nong"}) {
@@ -68,23 +74,24 @@ public final class BangLenh {
                 if ("VAO".equals(s(th, "trang_thai")) && "SHORT".equals(s(kl, "huong"))) {
                     Map<String, Object> p = TinHieuShort.keHoach(th, d(r, "gia"), von, Math.min(rr, 0.5));
                     if (p == null) continue;
-                    out.put(sym, dong(sym, "SHORT", "VAO", "nong", r.get("gia"), "vao", p.get("vao"), "vao_truoc_ms", p.get("vao_truoc_ms"),
+                    Map<String, Object> rv = dong(sym, "SHORT", "VAO", "nong", r.get("gia"), "vao", p.get("vao"), "vao_truoc_ms", p.get("vao_truoc_ms"),
                             "dieu_kien", "Vào ngay ở giá hiện tại", "sl", p.get("sl"), "sl_pct", p.get("sl_pct"), "tp1", p.get("tp1"),
                             "tp2", p.get("tp2"), "dong_luc_ms", p.get("dong_truoc_ms"), "giu_gio", 72, "rui_ro_usdt", p.get("rui_ro_usdt"),
-                            "gia_tri_lenh", p.get("gia_tri_lenh"), "don_bay", p.get("don_bay_toi_da")));
+                            "gia_tri_lenh", p.get("gia_tri_lenh"), "don_bay", p.get("don_bay_toi_da"));
+                    out.put(sym, manh(rv, th));
                 } else if ("CHO".equals(s(th, "trang_thai")) && "cho".equals(s(kl, "muc"))) {
                     Double t0 = d(mm(th, "dieu_kien"), "t_nong");
                     Double mg = d(th, "muc_gay");
                     Map<String, Object> p = TinHieuShort.keHoach(th, null, von, Math.min(rr, 0.5));
                     if (p == null) p = new HashMap<>();
                     Object slc = th.get("sl_cho") != null ? th.get("sl_cho") : th.get("dinh");
-                    out.put(sym, dong(sym, "SHORT", "CHO", "nong", r.get("gia"), "vao", th.get("muc_gay"),
+                    out.put(sym, manh(dong(sym, "SHORT", "CHO", "nong", r.get("gia"), "vao", th.get("muc_gay"),
                             "vao_truoc_ms", t0 == null ? null : (Object) (t0.longValue() + TinHieuShort.CUA_SO * H),
                             "dieu_kien", "Đặt LỆNH CHỜ BÁN (Stop Market) tại " + Fmt.g6(mg == null ? 0 : mg) + " – giá thủng là khớp, "
                                     + "không đợi nến đóng. Có mức mới thì hủy, đặt lại",
                             "sl", p.containsKey("sl") ? p.get("sl") : slc, "sl_pct", p.get("sl_pct"), "tp1", p.get("tp1"),
                             "tp2", p.get("tp2"), "giu_gio", 72, "rui_ro_usdt", p.get("rui_ro_usdt"),
-                            "gia_tri_lenh", p.get("gia_tri_lenh"), "don_bay", p.get("don_bay_toi_da")));
+                            "gia_tri_lenh", p.get("gia_tri_lenh"), "don_bay", p.get("don_bay_toi_da")), th));
                 }
             }
         }
@@ -102,6 +109,8 @@ public final class BangLenh {
                 int x = Boolean.compare(!"VAO".equals(a.get("trang_thai")), !"VAO".equals(c.get("trang_thai")));
                 if (x != 0) return x;
                 x = s(a, "loai").compareTo(s(c, "loai"));
+                if (x != 0) return x;
+                x = Boolean.compare(!s(a, "tin_cay").startsWith("⭐"), !s(c, "tin_cay").startsWith("⭐"));
                 return x != 0 ? x : s(a, "sym").compareTo(s(c, "sym"));
             }
         });

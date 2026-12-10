@@ -23,6 +23,7 @@ MAC_DINH = {
         "tin_huy_niem_yet": True,   # tin hủy niêm yết spot (kịch bản short có kiểm chứng)
         "coin_giam_sau": True,      # coin giảm sâu khi cả thị trường sập (long hồi – thử nghiệm)
         "tin_hieu_short": True,     # coin nóng gãy cấu trúc đủ điều kiện short (thử nghiệm)
+        "chi_short_manh": False,    # chỉ báo tín hiệu short ⭐ mạnh (tỷ lệ long/short lúc nóng ≥ 3) – ít lệnh, tỷ lệ thắng cao hơn
         "bat_dau_chay": True,       # báo sớm coin bắt đầu tăng/giảm mạnh (±10%/4h) – để theo dõi, không phải lệnh
         "dau_hieu_giam": True,      # coin có đủ 3/3 dấu hiệu sắp giảm trong 4h (cảnh báo, không phải lệnh)
     },

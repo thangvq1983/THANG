@@ -7,6 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 public final class GiamSau {
     static final long H = 3_600_000L;
     static final double NGUONG = -0.20;
+    static final double TP_PCT = 20.0;   // 3.4: chốt lời +20% (1R)
 
     public static Map<String, Object> loadKiemChung() { return TaiNguyen.json("giam_sau_kiem_chung.json"); }
 
@@ -65,7 +66,7 @@ public final class GiamSau {
         Map<String, Object> kh = null;
         if (tcs && gia != 0) {                 // chỉ có kế hoạch khi còn trong 2 giờ đầu
             double r = Math.min(rr, 0.5), slPct = d0(Q, "sl_pct") / 100;
-            kh = map("vao", gia, "sl", gia * (1 - slPct), "sl_pct", Q.get("sl_pct"), "giu_gio", Q.get("giu_gio"),
+            kh = map("vao", gia, "sl", gia * (1 - slPct), "sl_pct", Q.get("sl_pct"), "tp", gia * (1 + TP_PCT / 100), "tp_pct", TP_PCT, "giu_gio", Q.get("giu_gio"),
                     "thoat_luc_ms", (double) (nowMs + (long) (d0(Q, "giu_gio") * H)), "rui_ro_pct", r,
                     "rui_ro_usdt", von * r / 100, "gia_tri_lenh", von * r / 100 / (slPct + 0.003),
                     "don_bay_toi_da", (double) Math.max(1, Math.min(3, (int) (1 / (2 * (slPct + 0.003) + 0.025)))));
