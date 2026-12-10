@@ -14,7 +14,7 @@ public class TinHieuTest {
                 Map<String, Object> b = Json.m(x);
                 k.add(new K(Json.d(b, "t").longValue(), Json.d(b, "o"), Json.d(b, "h"), Json.d(b, "l"), Json.d(b, "c"), Json.d(b, "qv"), 0));
             }
-            Map<String, Object> r = TinHieuShort.danhGia(k, Json.d(c, "i0").intValue(), Json.d(c, "f"), Json.d(c, "g"));
+            Map<String, Object> r = TinHieuShort.danhGia(k, Json.d(c, "i0").intValue(), Json.d(c, "f"), Json.d(c, "g"), Json.d(c, "gth"));
             Map<String, Object> info = Json.map("danh_sach", "da_nong", "funding", 0.0001, "vol24", 8e7, "tin_hieu_short", r);
             List<Object> tin = Json.l(c.get("tin"));
             out.add(Json.map("th", r, "kh", TinHieuShort.keHoach(r, Json.d(c, "gia"), 1000, 0.5),

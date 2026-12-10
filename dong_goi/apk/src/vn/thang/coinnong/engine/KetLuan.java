@@ -209,9 +209,10 @@ public final class KetLuan {
                 double sl = d0(th, "sl"), r = coGia ? sl - gia : 0;
                 String vao = coGia && r > 0
                         ? "Điểm vào: SHORT ngay ở giá hiện tại (~" + Fmt.g6(gia) + "), chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: "
-                          + Fmt.g6(gia - 1.5 * r) + " (hoặc " + Fmt.g6(gia - 2 * r) + "). "
+                          + Fmt.g6(gia - 1.0 * r) + " (hoặc " + Fmt.g6(gia - 1.5 * r) + "). "
                         : "Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: " + Fmt.g6(sl) + ". Chốt lời: 1 lần khoảng cắt lỗ (hoặc 1,5 lần). ";
-                Map<String, Object> rr = kq(base, "SHORT", "short", "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)", soTh, ly,
+                Map<String, Object> rr = kq(base, "SHORT", "short", Boolean.TRUE.equals(th.get("vao_som")) ? "SHORT NGAY – giá vừa thủng mức gãy (thử nghiệm)"
+                        : "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)", soTh, ly,
                         vao + "Quá 72 giờ chưa chạm thì đóng lệnh. Rủi ro tối đa 0,5% vốn.", null);
                 rr.put("tin_hieu", th);
                 return rr;
@@ -219,10 +220,11 @@ public final class KetLuan {
             if ("CHO".equals(tt)) {
                 List<Object> ly = new ArrayList<>(thLy);
                 ly.addAll(lyDo);
-                Map<String, Object> rr = kq(base, "ĐỨNG NGOÀI", "cho", "CHỜ SHORT – chưa vào lệnh", soTh, ly,
-                        "Điểm vào: khi một nến 1h ĐÓNG CỬA dưới " + Fmt.g6(d0(th, "muc_gay")) + ". "
-                                + "Phần mềm sẽ báo ngay lúc đó (nếu dùng chế độ thủ công trên điện thoại thì bấm 🔄 để kiểm tra). "
-                                + "Chưa đóng dưới mức này thì chưa vào.", null);
+                Map<String, Object> rr = kq(base, "ĐỨNG NGOÀI", "cho", "CHỜ SHORT – đặt sẵn lệnh chờ bán", soTh, ly,
+                        "Đặt sẵn LỆNH CHỜ BÁN (Sell Stop) tại " + Fmt.g6(d0(th, "muc_gay"))
+                                + (d(th, "sl_cho") != null && d0(th, "sl_cho") != 0 ? ", cắt lỗ " + Fmt.g6(d0(th, "sl_cho")) : "") + ", "
+                                + "chốt lời 1 lần khoảng cắt lỗ. Giá thủng mức này là khớp ngay – không cần đợi nến đóng. "
+                                + "Giá lập đỉnh mới thì phần mềm báo mức mới: hủy lệnh chờ cũ, đặt lại.", null);
                 rr.put("tin_hieu", th);
                 return rr;
             }

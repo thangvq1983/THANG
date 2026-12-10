@@ -34,7 +34,10 @@ public final class TinHieuShort {
         return bv != null && (lech < 0 || ts - bt <= lech) ? bv : null;
     }
 
-    public static Map<String, Object> danhGia(List<K> k, int i0, Double funding0, Double glob0) {
+    public static Map<String, Object> danhGia(List<K> k, int i0, Double funding0, Double glob0) { return danhGia(k, i0, funding0, glob0, null); }
+
+    /** gia: giá hiện tại; đang CHỜ mà giá đã thủng mức gãy → VÀO SỚM (vao_som), không đợi nến đóng. */
+    public static Map<String, Object> danhGia(List<K> k, int i0, Double funding0, Double glob0, Double gia) {
         int n = k.size();
         double vol0 = 0;
         for (int i = Math.max(0, i0 - 23); i <= i0; i++) vol0 += k.get(i).qv;
@@ -55,11 +58,23 @@ public final class TinHieuShort {
         Map<String, Object> base = map("dieu_kien", dk, "dinh", dinh, "muc_gay", mucGay, "gio_tu_nong", n - 1 - i0);
         if (!ne.isEmpty()) return with(base, "trang_thai", "NE", "nhan", "Chưa đủ điều kiện short", "ly_do", ne);
         if (j0 == null) {
-            if (n - 1 < i0 + CUA_SO - 1)
-                return with(base, "trang_thai", "CHO", "nhan", "CHỜ SHORT – chờ nến 1h đóng dưới " + Fmt.g6(mucGay),
+            if (n - 1 < i0 + CUA_SO - 1) {
+                double at = atr(k, 14), sl = dinh + 0.5 * at;
+                if (gia != null && gia != 0 && gia < mucGay && gia < sl) {
+                    long t1 = k.get(n - 1).t + H;                 // mở nến đang chạy
+                    return with(base, "trang_thai", "VAO", "vao_som", true, "nhan", "SHORT NGAY – giá vừa thủng mức gãy (vào sớm)",
+                            "sl", sl, "atr", at, "t_gay", t1 + H, "tre_gio", 0, "vao_truoc_ms", t1 + H, "dong_truoc_ms", t1 + 72 * H,
+                            "ly_do", list("Lúc bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long (tỷ lệ long/short từ 2).",
+                                    "Giá hiện tại " + Fmt.g6(gia) + " vừa thủng mức gãy " + Fmt.g6(mucGay) + " – vào ngay, không đợi nến 1h đóng cửa.",
+                                    "Nếu nến 1h này đóng cửa lại trên mức gãy: vẫn giữ lệnh với cắt lỗ cũ (đã tính trong kiểm chứng)."));
+                }
+                return with(base, "trang_thai", "CHO", "sl_cho", sl, "atr", at, "nhan", "CHỜ SHORT – đặt lệnh chờ bán tại " + Fmt.g6(mucGay),
                         "ly_do", list("Đã đủ 3 điều kiện lúc coin bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long.",
-                                "Chưa gãy đà tăng: cần một nến 1h ĐÓNG CỬA dưới " + Fmt.g6(mucGay) + " (đáy của nến đỉnh). Còn "
-                                        + (i0 + CUA_SO - 1 - (n - 1)) + " giờ để chờ."));
+                                "Chưa gãy đà tăng. Đặt sẵn LỆNH CHỜ BÁN (Sell Stop) tại " + Fmt.g6(mucGay) + " (đáy của nến đỉnh), cắt lỗ "
+                                        + Fmt.g6(sl) + ": giá thủng mức này là khớp ngay, không phải đợi nến đóng. Còn "
+                                        + (i0 + CUA_SO - 1 - (n - 1)) + " giờ để chờ.",
+                                "Giá lập đỉnh mới thì mức gãy dời lên: phần mềm báo, hủy lệnh chờ cũ và đặt lại."));
+            }
             return with(base, "trang_thai", "HET", "nhan", "Hết thời gian chờ short (72 giờ)",
                     "ly_do", list("Giá không gãy đà tăng trong 72 giờ sau khi nóng – bỏ qua."));
         }
@@ -77,13 +92,23 @@ public final class TinHieuShort {
     }
 
     public static Map<String, Object> keHoach(Map<String, Object> th, Double gia, double von, double ruiRoPct) {
-        if (th == null || !"VAO".equals(s(th, "trang_thai")) || gia == null || gia == 0) return null;
-        double sl = d0(th, "sl"), risk = sl - gia;
+        if (th == null) return null;
+        boolean cho = "CHO".equals(s(th, "trang_thai"));
+        if (!cho && !"VAO".equals(s(th, "trang_thai"))) return null;
+        double sl;
+        if (cho) {
+            gia = d(th, "muc_gay");
+            Double sc = d(th, "sl_cho");
+            if (gia == null || gia == 0 || sc == null || sc == 0) return null;
+            sl = sc;
+        } else sl = d0(th, "sl");
+        if (gia == null || gia == 0) return null;
+        double risk = sl - gia;
         if (risk <= 0 || risk / gia > SL_MAX) return null;
         double pct = risk / gia;
         ruiRoPct = Math.min(ruiRoPct, 0.5);              // lợi thế yếu: tối đa 0,5% vốn mỗi lệnh
         return map("vao", gia, "sl", sl, "sl_pct", pct * 100, "tp1", gia - TP_CHINH * risk, "tp2", gia - TP_PHU * risk,
                 "giu_toi_da_gio", 72, "vao_truoc_ms", th.get("vao_truoc_ms"), "dong_truoc_ms", th.get("dong_truoc_ms"), "rui_ro_pct", ruiRoPct, "rui_ro_usdt", von * ruiRoPct / 100,
-                "gia_tri_lenh", von * ruiRoPct / 100 / (pct + 0.003), "don_bay_toi_da", Math.max(1, Math.min(DON_BAY_MAX, (int) (1 / (2 * (pct + 0.003) + MMR)))));
+                "gia_tri_lenh", von * ruiRoPct / 100 / (pct + 0.003), "don_bay_toi_da", Math.max(1, Math.min(DON_BAY_MAX, (int) (1 / (2 * (pct + 0.003) + MMR)))), "cho_kich_hoat", cho);
     }
 }

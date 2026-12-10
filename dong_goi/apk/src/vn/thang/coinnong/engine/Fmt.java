@@ -67,12 +67,17 @@ public final class Fmt {
         return f.format(new java.util.Date(ms));
     }
 
-    public static String g6(double x) {
+    public static String g6(double x) { return g(x, 6); }
+
+    /** {x:.8g} */
+    public static String g8(double x) { return g(x, 8); }
+
+    static String g(double x, int p) {
         if (x == 0) return "0";
         if (Double.isNaN(x) || Double.isInfinite(x)) return String.valueOf(x);
-        BigDecimal b = new BigDecimal(x).round(new java.math.MathContext(6));
+        BigDecimal b = new BigDecimal(x).round(new java.math.MathContext(p));
         int exp = b.precision() - b.scale() - 1;
-        if (exp < -4 || exp >= 6) {
+        if (exp < -4 || exp >= p) {
             String m = new BigDecimal(b.unscaledValue(), b.precision() - 1).stripTrailingZeros().toPlainString();
             return m + (exp < 0 ? "e-" : "e+") + (Math.abs(exp) < 10 ? "0" : "") + Math.abs(exp);
         }

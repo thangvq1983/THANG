@@ -260,7 +260,7 @@ class ThiTruong:
                     continue
                 try:
                     f0, g0 = self._so_lieu_luc_nong(r["sym"], k[i0]["t"])
-                    r["tin_hieu_short"] = THS.danh_gia(k, i0, f0, g0)
+                    r["tin_hieu_short"] = THS.danh_gia(k, i0, f0, g0, r.get("gia"))
                 except Exception as e:
                     r["tin_hieu_short"] = {"trang_thai": "LOI", "nhan": f"Không lấy được số liệu lúc nóng: {type(e).__name__}", "ly_do": []}
 

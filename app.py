@@ -39,7 +39,7 @@ from coin_nong import tong_hop as TH  # noqa: E402
 from coin_nong import bang_lenh as BL  # noqa: E402
 from coin_nong import scalping as SC  # noqa: E402
 
-PHIEN_BAN = "3.2.0"
+PHIEN_BAN = "3.3.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -176,7 +176,7 @@ def gan_ke_hoach_short(ct):
     th = k.get("tin_hieu")
     if not th:
         return
-    if k.get("muc") == "short":
+    if k.get("muc") in ("short", "cho"):              # CHO: phiếu LỆNH CHỜ BÁN tại mức gãy
         k["ke_hoach_short"] = THS.ke_hoach(th, ct.get("gia"), CFG.c["von_usdt"], min(CFG.c["rui_ro_pct"], 0.5))
     k["thong_ke_short"] = (KL.load_kiem_chung().get("tin_hieu_short") or {}).get("ket_qua")
 
@@ -190,21 +190,34 @@ def bao_tin_hieu_short(out, now):
     for lst in ("dang_nong", "da_nong"):
         for r in out.get(lst) or []:
             th = r.get("tin_hieu_short") or {}
-            if th.get("trang_thai") != "VAO":
+            if th.get("trang_thai") not in ("VAO", "CHO"):
                 continue
             k = KL.ket_luan(dict(r, danh_sach=lst), None, tin.get(r["sym"]), None, r.get("gia"))
+            base = r["sym"].replace("USDT", "")
+            gio = lambda ms, f="%H:%M": datetime.fromtimestamp(ms / 1000, GIO_VN).strftime(f) if ms else "–"
+            if th["trang_thai"] == "CHO":
+                # vào sớm: đưa LỆNH CHỜ BÁN tại mức gãy ngay khi đủ điều kiện; mức gãy đổi (đỉnh mới) thì báo lại
+                kh = THS.ke_hoach(th, None, c["von_usdt"], min(c["rui_ro_pct"], 0.5)) if k["muc"] == "cho" and not k.get("tin") else None
+                if not kh:
+                    continue
+                dong = [f"Đặt LỆNH CHỜ BÁN (Sell Stop) tại {kh['vao']:.6g} · Cắt lỗ: {kh['sl']:.6g} · Chốt lời: {kh['tp1']:.6g} (hoặc {kh['tp2']:.6g})",
+                        f"Khối lượng ~{kh['gia_tri_lenh']:,.0f} USDT (chạm cắt lỗ mất {kh['rui_ro_usdt']:.2f} USDT) · giá hiện tại {r.get('gia') or 0:.6g}",
+                        "Giá thủng mức này là khớp ngay, không cần đợi nến 1h đóng. Có thông báo mức mới thì hủy lệnh chờ cũ, đặt lại. "
+                        "Thử nghiệm, lợi thế nhỏ." + oi_txt(r)]
+                items.append((f"shortcho|{r['sym']}|{th.get('muc_gay'):.8g}", f"⏳ ĐẶT LỆNH CHỜ SHORT {base} tại {kh['vao']:.6g}", dong, r["sym"]))
+                continue
             if k["muc"] != "short" or k.get("tin"):       # bị luật né / tin hủy hợp đồng chặn, hoặc là lệnh theo tin (báo riêng)
                 continue
             kh = THS.ke_hoach(th, r.get("gia"), c["von_usdt"], min(c["rui_ro_pct"], 0.5))
             if not kh:
                 continue
-            base = r["sym"].replace("USDT", "")
-            gio = lambda ms, f="%H:%M": datetime.fromtimestamp(ms / 1000, GIO_VN).strftime(f) if ms else "–"
             dong = [f"Vào lệnh: SHORT ở giá ~{kh['vao']:.6g} · Cắt lỗ: {kh['sl']:.6g} · Chốt lời: {kh['tp1']:.6g} (hoặc {kh['tp2']:.6g})",
                     f"Đóng lệnh lúc {gio(kh.get('dong_truoc_ms'), '%H:%M %d/%m')} nếu chưa chạm · Khối lượng ~{kh['gia_tri_lenh']:,.0f} USDT "
                     f"(chạm cắt lỗ mất {kh['rui_ro_usdt']:.2f} USDT)",
                     "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo." + oi_txt(r)]
-            items.append((f"short|{r['sym']}|{th.get('t_gay')}", f"🔻 SHORT NGAY {base} – vào trước {gio(kh.get('vao_truoc_ms'))}", dong, r["sym"]))
+            tieu = (f"🔻 SHORT NGAY {base} – giá vừa thủng mức gãy" if th.get("vao_som")
+                    else f"🔻 SHORT NGAY {base} – vào trước {gio(kh.get('vao_truoc_ms'))}")
+            items.append((f"short|{r['sym']}|{th.get('t_gay')}", tieu, dong, r["sym"]))
     if not c["thong_bao"].get("tin_hieu_short", True):
         return ghi_nhan(items, now)
     return gui_thong_bao(items, now, "short")

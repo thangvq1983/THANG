@@ -47,9 +47,9 @@ class TestKetLuan(unittest.TestCase):
         k = KL.ket_luan(info, None, None, gia=1.0)
         self.assertIn("Điểm vào: SHORT ngay ở giá hiện tại (~1)", k["neu_bat_buoc"])
         self.assertIn("Cắt lỗ: 1.1", k["neu_bat_buoc"])
-        self.assertIn("Chốt lời: 0.85 (hoặc 0.8)", k["neu_bat_buoc"])
+        self.assertIn("Chốt lời: 0.9 (hoặc 0.85)", k["neu_bat_buoc"])
         k = KL.ket_luan(nong(tin_hieu_short={"trang_thai": "CHO", "muc_gay": 1.38, "ly_do": []}))
-        self.assertIn("ĐÓNG CỬA dưới 1.38", k["neu_bat_buoc"])
+        self.assertIn("LỆNH CHỜ BÁN (Sell Stop) tại 1.38", k["neu_bat_buoc"])
 
     def test_bang_oi(self):
         lmb = {"chi_so": {"oi24": 0.8, "glob": 2.5, "taker1": 1.3, "oi4": None},

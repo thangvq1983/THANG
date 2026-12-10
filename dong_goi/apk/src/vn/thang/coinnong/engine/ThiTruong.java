@@ -266,7 +266,7 @@ public final class ThiTruong {
             if (i0 == null) { r.put("tin_hieu_short", null); continue; }
             try {
                 Double[] v = soLieuLucNong(s(r, "sym"), kk.get(i0).t);
-                r.put("tin_hieu_short", TinHieuShort.danhGia(kk, i0, v[0], v[1]));
+                r.put("tin_hieu_short", TinHieuShort.danhGia(kk, i0, v[0], v[1], d(r, "gia")));
             } catch (Exception e) {
                 r.put("tin_hieu_short", map("trang_thai", "LOI", "nhan", "Không lấy được số liệu lúc nóng: " + e.getClass().getSimpleName(), "ly_do", list()));
             }

@@ -75,10 +75,16 @@ public final class BangLenh {
                 } else if ("CHO".equals(s(th, "trang_thai")) && "cho".equals(s(kl, "muc"))) {
                     Double t0 = d(mm(th, "dieu_kien"), "t_nong");
                     Double mg = d(th, "muc_gay");
+                    Map<String, Object> p = TinHieuShort.keHoach(th, null, von, Math.min(rr, 0.5));
+                    if (p == null) p = new HashMap<>();
+                    Object slc = th.get("sl_cho") != null ? th.get("sl_cho") : th.get("dinh");
                     out.put(sym, dong(sym, "SHORT", "CHO", "nong", r.get("gia"), "vao", th.get("muc_gay"),
                             "vao_truoc_ms", t0 == null ? null : (Object) (t0.longValue() + TinHieuShort.CUA_SO * H),
-                            "dieu_kien", "Chờ nến 1h ĐÓNG CỬA dưới " + Fmt.g6(mg == null ? 0 : mg) + ", phần mềm sẽ báo",
-                            "sl", th.get("dinh"), "giu_gio", 72));
+                            "dieu_kien", "Đặt LỆNH CHỜ BÁN (Stop Market) tại " + Fmt.g6(mg == null ? 0 : mg) + " – giá thủng là khớp, "
+                                    + "không đợi nến đóng. Có mức mới thì hủy, đặt lại",
+                            "sl", p.containsKey("sl") ? p.get("sl") : slc, "sl_pct", p.get("sl_pct"), "tp1", p.get("tp1"),
+                            "tp2", p.get("tp2"), "giu_gio", 72, "rui_ro_usdt", p.get("rui_ro_usdt"),
+                            "gia_tri_lenh", p.get("gia_tri_lenh"), "don_bay", p.get("don_bay_toi_da")));
                 }
             }
         }

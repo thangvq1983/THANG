@@ -233,19 +233,22 @@ def ket_luan(info, lmb=None, tin=None, ema20=None, gia=None):
             r = sl - gia if gia else 0
             if gia and r > 0:
                 vao = (f"Điểm vào: SHORT ngay ở giá hiện tại (~{_g(gia)}), chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: {_g(sl)}. "
-                       f"Chốt lời: {_g(gia - 1.5 * r)} (hoặc {_g(gia - 2 * r)}). ")
+                       f"Chốt lời: {_g(gia - 1.0 * r)} (hoặc {_g(gia - 1.5 * r)}). ")
             else:
                 vao = f"Điểm vào: SHORT ngay, chậm nhất trước giờ ghi trong khung bên dưới. Cắt lỗ: {_g(sl)}. Chốt lời: 1 lần khoảng cắt lỗ (hoặc 1,5 lần). "
-            return dict(base, huong="SHORT", muc="short", nhan="SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)",
+            return dict(base, huong="SHORT", muc="short",
+                        nhan=("SHORT NGAY – giá vừa thủng mức gãy (thử nghiệm)" if th.get("vao_som")
+                              else "SHORT NGAY – coin đã gãy đà tăng (thử nghiệm)"),
                         do_tin_cay=so_th, tin_hieu=th,
                         ly_do=th.get("ly_do", []) + (tk.get("canh_bao") or []) + ly_do,
                         neu_bat_buoc=vao + "Quá 72 giờ chưa chạm thì đóng lệnh. Rủi ro tối đa 0,5% vốn.")
         if th.get("trang_thai") == "CHO":
-            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="CHỜ SHORT – chưa vào lệnh",
+            return dict(base, huong="ĐỨNG NGOÀI", muc="cho", nhan="CHỜ SHORT – đặt sẵn lệnh chờ bán",
                         do_tin_cay=so_th, tin_hieu=th, ly_do=th.get("ly_do", []) + ly_do,
-                        neu_bat_buoc=f"Điểm vào: khi một nến 1h ĐÓNG CỬA dưới {_g(th.get('muc_gay') or 0)}. "
-                                     "Phần mềm sẽ báo ngay lúc đó (nếu dùng chế độ thủ công trên điện thoại thì bấm 🔄 để kiểm tra). "
-                                     "Chưa đóng dưới mức này thì chưa vào.")
+                        neu_bat_buoc=f"Đặt sẵn LỆNH CHỜ BÁN (Sell Stop) tại {_g(th.get('muc_gay') or 0)}"
+                                     + (f", cắt lỗ {_g(th['sl_cho'])}" if th.get("sl_cho") else "") + ", "
+                                     "chốt lời 1 lần khoảng cắt lỗ. Giá thủng mức này là khớp ngay – không cần đợi nến đóng. "
+                                     "Giá lập đỉnh mới thì phần mềm báo mức mới: hủy lệnh chờ cũ, đặt lại.")
         if th.get("trang_thai") in ("NE", "QUA", "HET"):
             ly_do = ly_do + [f"{th.get('nhan')}: " + "; ".join(th.get("ly_do") or [])]
         ly_do += ["Long coin nóng: lỗ ở mọi cách vào đã kiểm chứng.",

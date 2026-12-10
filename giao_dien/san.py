@@ -330,7 +330,7 @@ function tinRows(){return ((D&&D.tin&&D.tin.su_kien)||[]).map(e=>{const r=rowOf(
 function oiTxt(o){if(!o)return'';const tk=o.taker1;return `<br>OI 4h <b class="${o.oi4>=0?'up':'dn'}">${SP(o.oi4,0)}</b> · 24h <b class="${o.oi24>=0?'up':'dn'}">${SP(o.oi24,0)}</b>`+
  (tk!=null?` · mua/bán CĐ <b class="${tk>=1.05?'up':tk<=0.95?'dn':''}">${tk.toFixed(2)}</b>`:'')+(o.glob!=null?` · TK long/short ${o.glob.toFixed(2)}`:'');}
 const hmd=ms=>ms?new Date(ms).toLocaleString('vi-VN',{...VN,hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',hour12:false}):'–';
-const THS=r=>{const t=r.tin_hieu_short;if(!t)return'';if(t.trang_thai==='VAO')return `<span class="dn"><b>🔻 SHORT NGAY · vào trước ${hm(t.vao_truoc_ms)}</b></span> · `;if(t.trang_thai==='CHO')return `<span class="mu">⏳ chờ: short nếu nến 1 giờ đóng dưới ${fx(t.muc_gay)}</span> · `;return'';};
+const THS=r=>{const t=r.tin_hieu_short;if(!t)return'';if(t.trang_thai==='VAO')return `<span class="dn"><b>🔻 SHORT NGAY · ${t.vao_som?'giá vừa thủng mức gãy':'vào trước '+hm(t.vao_truoc_ms)}</b></span> · `;if(t.trang_thai==='CHO')return `<span class="mu">⏳ đặt lệnh chờ bán tại ${fx(t.muc_gay)}${t.sl_cho?` · cắt lỗ ${fx(t.sl_cho)}`:''}</span> · `;return'';};
 const KLB=k=>k?`<span class="klb ${k.muc}">${esc(k.huong==='SHORT'?'SHORT NGAY':k.huong==='LONG'?'LONG HỒI':k.muc==='cam'?'KHÔNG VÀO':k.muc==='cho'?'CHỜ':'ĐỨNG NGOÀI')}</span>`:'';
 function metric(t,r){
  if(t==='tin')return `<span class="${TT[r.trang_thai]||'mu'}"><b>${esc(r.trang_thai)}</b></span> · ${esc(r.ten_loai)} · ${ago(r.phut)}`;
@@ -469,8 +469,8 @@ function drawLines(){if(!cs||!S)return;lines.forEach(l=>cs.removePriceLine(l));l
  const gl=S.info&&S.info.danh_sach==='giam_sau'&&S.info.trong_cua_so&&S.info.ke_hoach_long;if(gl){add(gl.sl,css('--dn'),'Long hồi SL −20%',0);return;}
  const tp=tinRows().find(e=>e.sym===SYM&&e.ke_hoach);if(tp)add(tp.ke_hoach.sl,css('--dn'),'Tin: SL short',0);
  const ks=S.ket_luan&&S.ket_luan.ke_hoach_short,th=S.ket_luan&&S.ket_luan.tin_hieu;
- if(ks){add(ks.sl,css('--dn'),'Tín hiệu SL',0);add(ks.tp1,css('--up'),'TP 1R',0);add(ks.tp2,css('--up'),'TP 1,5R');return;}
- if(th&&th.trang_thai==='CHO')add(th.muc_gay,css('--y'),'Mức gãy (chờ đóng dưới)',0);
+ if(ks){if(ks.cho_kich_hoat)add(ks.vao,css('--y'),'Lệnh chờ bán',0);add(ks.sl,css('--dn'),'Tín hiệu SL',0);add(ks.tp1,css('--up'),'TP 1R',0);add(ks.tp2,css('--up'),'TP 1,5R');return;}
+ if(th&&th.trang_thai==='CHO')add(th.muc_gay,css('--y'),'Mức gãy',0);
  const auto=!(S.ket_luan&&S.ket_luan.muc==='cam');
  for(const side of ['LONG','SHORT'])if((SHOW[side]??auto)&&kh[side]){const p=kh[side];add(p.sl,css('--dn'),side+' SL');if(p.tp2)add(p.tp2,css('--up'),side+' TP 2R');}}
 
@@ -540,7 +540,12 @@ const shown=side=>SHOW[side]??!(S&&S.ket_luan&&S.ket_luan.muc==='cam');
 const LEAN={SHORT:'▼ SHORT',LONG:'▲ LONG',CAM:'⛔ CẤM',N:'–'};
 const QDT={LONG:'▲ NÊN LONG',SHORT:'▼ NÊN SHORT','KHÔNG VÀO':'⛔ KHÔNG VÀO LỆNH','CHỜ':'⏸ CHƯA VÀO LỆNH'};
 const C95=(tb,ci)=>ci?[tb-(tb-ci[0])*1.96/1.645,tb+(ci[1]-tb)*1.96/1.645].map(x=>(x>0?'+':'')+x.toFixed(2)):['–','–'];   // đổi khoảng tin cậy 90% → 95%
-function huongDan(p,side){if(!p)return'';return `<details class="must" style="margin-top:10px"><summary style="cursor:pointer"><b>📱 Cách đặt lệnh trên Binance (an toàn)</b></summary><ol style="margin:6px 0 0;padding-left:18px">
+function huongDan(p,side){if(!p)return'';if(p.cho_kich_hoat)return `<details class="must" style="margin-top:10px"><summary style="cursor:pointer"><b>📱 Cách đặt LỆNH CHỜ BÁN trên Binance</b></summary><ol style="margin:6px 0 0;padding-left:18px">
+ <li>Mở Binance → <b>Futures (Hợp đồng) USDⓈ-M</b> → chọn đúng coin → <b>Isolated (Ký quỹ riêng)</b>, đòn bẩy <b>không quá x${p.don_bay_toi_da}</b>.</li>
+ <li>Chọn loại lệnh <b>Stop Market</b> (lệnh dừng thị trường). <b>Giá kích hoạt (Stop price): ${fx(p.vao)}</b>, chọn theo <b>Giá gần nhất (Last)</b>.</li>
+ <li>Nhập khối lượng <b>~${Math.round(p.gia_tri_lenh).toLocaleString('en-US')} USDT</b>, bật <b>TP/SL</b>: Cắt lỗ <b>${fx(p.sl)}</b>, Chốt lời <b>${fx(p.tp1)}</b>, rồi bấm <b class="dn">Bán / Short</b>.</li>
+ <li>Lệnh nằm chờ; giá thủng ${fx(p.vao)} là tự khớp. Khi phần mềm báo <b>mức gãy mới</b> (giá lập đỉnh mới): <b>hủy lệnh chờ cũ, đặt lại</b> theo số mới.</li>
+ <li>Sau khi khớp: chưa chạm cắt lỗ / chốt lời thì đóng lệnh sau tối đa 72 giờ. Không dời cắt lỗ ra xa.</li></ol></details>`;return `<details class="must" style="margin-top:10px"><summary style="cursor:pointer"><b>📱 Cách đặt lệnh trên Binance (an toàn)</b></summary><ol style="margin:6px 0 0;padding-left:18px">
  <li>Mở Binance → <b>Futures (Hợp đồng) USDⓈ-M</b> → chọn đúng coin.</li>
  <li>Chọn chế độ ký quỹ <b>Isolated (Ký quỹ riêng)</b> – nếu sai chỉ mất tiền của lệnh này.</li>
  <li>Đặt đòn bẩy <b>không quá x${p.don_bay_toi_da}</b> (thấp hơn càng an toàn).</li>
@@ -598,6 +603,13 @@ function thBox(T){if(!T)return'';const S2=T.san||{},Pp=T.phieu||{},c=T.coin||{},
  <div class="pv"><div><b>Tổng phiếu ${PH(Pp)}</b><span>${esc(Pp.nghieng||'')}</span></div></div></div>
  <div class="note" style="margin-top:6px">⚠️ Phiếu <b>không</b> quyết định lệnh: kiểm chứng 758 coin (2024–2026) cho thấy gộp 6 chỉ số này không có lãi ổn định – lãi ở giai đoạn này thì lỗ ở giai đoạn kia. Xem trang Kiểm chứng.</div></details>`;}
 function sigBox(K){const p=K.ke_hoach_short,T=K.thong_ke_short;if(!p&&!T)return'';
+ if(p&&p.cho_kich_hoat)return `<div class="box plan s" style="margin-top:10px"><div class="bh"><b class="dn">⏳ Đặt sẵn LỆNH CHỜ BÁN (vào sớm)</b><span class="mu">rủi ro ${p.rui_ro_pct}% vốn</span></div><table class="t num">
+ <tr><td class="mu">① Lệnh chờ bán (Stop Market)</td><td>giá kích hoạt <b class="dn">${fx(p.vao)}</b><br><small class="mu">giá hiện tại ${fx(S&&S.gia)} – thủng mức này là khớp, không đợi nến đóng</small></td></tr>
+ <tr><td class="mu">② Cắt lỗ (Stop Loss)</td><td class="dn">${fx(p.sl)} <small>(+${p.sl_pct.toFixed(1)}%)</small></td></tr>
+ <tr><td class="mu">③ Chốt lời (Take Profit)</td><td class="up">${fx(p.tp1)}<br><small class="mu">hoặc ${fx(p.tp2)} nếu muốn chờ lâu hơn</small></td></tr>
+ <tr><td class="mu">④ Sau khi khớp</td><td>giữ tối đa 72 giờ</td></tr>
+ <tr><td class="mu">Khối lượng lệnh</td><td>~${Math.round(p.gia_tri_lenh).toLocaleString('en-US')} USDT<br><small class="mu">chạm cắt lỗ mất ${(+p.rui_ro_usdt).toFixed(2)} USDT · đòn bẩy tối đa x${p.don_bay_toi_da}</small></td></tr></table>
+ <div class="note" style="margin-top:4px">Giá lập đỉnh mới thì mức gãy dời lên – phần mềm báo, bạn hủy lệnh chờ cũ và đặt lại. Kiểm chứng vào sớm kiểu này: lãi tương đương đợi nến đóng (+0,09R / +0,16R mỗi lệnh ở 2 giai đoạn) nhưng vào gần đỉnh hơn ~3%.</div></div>`;
  const r=(x,k)=>{if(!x)return'<td colspan=3>–</td>';const c=C95(x.tbR,x.ci90);return `<td>${x.tbR>0?'+':''}${x.tbR.toFixed(2)}R <span class="mu">[${c[0]}, ${c[1]}]</span></td><td>${x.thang_pct}%</td><td>${x.n}</td>`;};
  const tk=T?`<table class="sc" style="margin-top:8px"><tr><td></td><td>lãi TB mỗi lệnh [khoảng tin cậy 95%]</td><td>thắng</td><td>số lệnh</td></tr>${Object.entries(T).map(([n,v])=>`<tr><td>${esc(n)} – trước 07/2025</td>${r(v.trong_mau)}</tr><tr><td>${esc(n)} – từ 07/2025</td>${r(v.ngoai_mau)}</tr>`).join('')}</table><div class="note" style="margin-top:4px">1R = số tiền mất khi chạm cắt lỗ. +0,1R nghĩa là rủi ro 10 USDT thì lãi trung bình ~1 USDT mỗi lệnh. Khoảng tin cậy có số âm = <b>chưa chắc có lãi</b>. Quy tắc được chọn sau khi xem cả hai giai đoạn nên kết quả thật có thể kém hơn.</div>`:'';
  return `${p?`<div class="box plan s" style="margin-top:10px"><div class="bh"><b class="dn">🔻 Cách vào lệnh SHORT</b><span class="mu">rủi ro ${p.rui_ro_pct}% vốn</span></div><table class="t num">

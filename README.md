@@ -1,11 +1,21 @@
-# Coin Nóng 3.2 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 3.3 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
-## Mới trong 3.2 – ⚡ màn hình Scalping chuyên sâu (mặc định EVAA, dùng được mọi coin)
+## Mới trong 3.3 – vào lệnh SỚM hơn (SHORT coin nóng gãy đà tăng)
+
+- Trước đây phải đợi **nến 1h đóng cửa** dưới mức gãy rồi mới báo, nên lúc nhận tin giá thường đã giảm khá xa đỉnh.
+- Nay khi coin đủ điều kiện, phần mềm đưa ngay **LỆNH CHỜ BÁN (Stop Market) tại mức gãy** kèm cắt lỗ, chốt lời, khối lượng, và gửi thông báo "⏳ ĐẶT LỆNH CHỜ SHORT". Đặt sẵn lệnh này trên Binance: giá thủng mức gãy là tự khớp, không phụ thuộc lúc bạn xem điện thoại.
+- Giá lập đỉnh mới thì mức gãy dời lên: phần mềm báo mức mới để hủy lệnh cũ, đặt lại.
+- Nếu không đặt lệnh chờ: giá hiện tại vừa thủng mức gãy là báo **SHORT NGAY** luôn, không đợi nến đóng.
+- **Kiểm chứng** (cùng bộ lọc, có phí + trượt giá + funding): vào sớm kiểu này vào gần đỉnh hơn (trung vị −9,5% so với −12,3%); lãi +0,09R (trước 07/2025, 141 lệnh) và +0,16R (từ 07/2025, 210 lệnh), so với đợi nến đóng +0,14R / +0,12R – **tương đương, không phải lợi thế mới**.
+- Đã thử vào sớm cho **LONG hồi khi thị trường sập** (ngưỡng −12%, −15%, lệnh mua chờ ở −20%): đều **kém hơn** cách hiện tại → giữ nguyên. Tin hủy niêm yết: 30 phút sau tin vẫn là mốc sớm nhất có lãi → giữ nguyên.
+- Sửa lỗi câu hướng dẫn: thẻ "Nên làm gì?" còn ghi chốt lời 1,5R/2R, đúng ra là 1R/1,5R từ bản 3.1.
+
+## Từ 3.2 – ⚡ màn hình Scalping chuyên sâu (mặc định EVAA, dùng được mọi coin)
 
 Nút **⚡ Scalping** trên thanh trên cùng. Cập nhật mỗi 3 giây, chỉ đọc dữ liệu công khai, không đặt lệnh.
 

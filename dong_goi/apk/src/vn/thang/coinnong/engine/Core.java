@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "3.2.0";
+    public static final String PHIEN_BAN = "3.3.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -165,8 +165,22 @@ public final class Core {
         Map<String, List<Object>> tin = tinTheoCoin();
         for (String lst : new String[]{"dang_nong", "da_nong"}) for (Object o : ll(out, lst)) {
             Map<String, Object> r = m(o), th = mm(r, "tin_hieu_short");
-            if (th == null || !"VAO".equals(s(th, "trang_thai"))) continue;
+            if (th == null || !("VAO".equals(s(th, "trang_thai")) || "CHO".equals(s(th, "trang_thai")))) continue;
             Map<String, Object> k = KetLuan.ketLuan(with(r, "danh_sach", lst), null, tin.get(s(r, "sym")), null, d(r, "gia"));
+            if ("CHO".equals(s(th, "trang_thai"))) {      // vào sớm: LỆNH CHỜ BÁN tại mức gãy; mức đổi thì báo lại
+                Map<String, Object> kh = "cho".equals(k.get("muc")) && k.get("tin") == null
+                        ? TinHieuShort.keHoach(th, null, CFG.von(), Math.min(CFG.rr(), 0.5)) : null;
+                if (kh == null) continue;
+                List<Object> dong = list("Đặt LỆNH CHỜ BÁN (Sell Stop) tại " + Fmt.g6(d0(kh, "vao")) + " · Cắt lỗ: " + Fmt.g6(d0(kh, "sl"))
+                                + " · Chốt lời: " + Fmt.g6(d0(kh, "tp1")) + " (hoặc " + Fmt.g6(d0(kh, "tp2")) + ")",
+                        "Khối lượng ~" + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT (chạm cắt lỗ mất " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2)
+                                + " USDT) · giá hiện tại " + Fmt.g6(d0(r, "gia")),
+                        "Giá thủng mức này là khớp ngay, không cần đợi nến 1h đóng. Có thông báo mức mới thì hủy lệnh chờ cũ, đặt lại. "
+                                + "Thử nghiệm, lợi thế nhỏ." + oiTxt(r));
+                items.add(new Object[]{"shortcho|" + s(r, "sym") + "|" + Fmt.g8(d0(th, "muc_gay")), "⏳ ĐẶT LỆNH CHỜ SHORT " + base(s(r, "sym"))
+                        + " tại " + Fmt.g6(d0(kh, "vao")), dong, s(r, "sym")});
+                continue;
+            }
             if (!"short".equals(k.get("muc")) || k.get("tin") != null) continue;   // luật né / tin hủy hợp đồng chặn, hoặc lệnh theo tin
             Map<String, Object> kh = TinHieuShort.keHoach(th, d(r, "gia"), CFG.von(), Math.min(CFG.rr(), 0.5));
             if (kh == null) continue;
@@ -175,7 +189,8 @@ public final class Core {
                     "Đóng lệnh lúc " + (d0(kh, "dong_truoc_ms") > 0 ? Fmt.gioVN("HH:mm dd/MM", (long) d0(kh, "dong_truoc_ms")) : "–") + " nếu chưa chạm · Khối lượng ~"
                             + Fmt.comma0(d0(kh, "gia_tri_lenh")) + " USDT (chạm cắt lỗ mất " + Fmt.fix(d0(kh, "rui_ro_usdt"), 2) + " USDT)",
                     "Thử nghiệm, lợi thế nhỏ (~+0,1R/lệnh). Quá giờ vào thì bỏ, không đuổi theo." + oiTxt(r));
-            items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT NGAY " + base(s(r, "sym")) + " – vào trước " + hm(d0(kh, "vao_truoc_ms")), dong, s(r, "sym")});
+            items.add(new Object[]{"short|" + s(r, "sym") + "|" + (long) d0(th, "t_gay"), "🔻 SHORT NGAY " + base(s(r, "sym"))
+                    + (Boolean.TRUE.equals(th.get("vao_som")) ? " – giá vừa thủng mức gãy" : " – vào trước " + hm(d0(kh, "vao_truoc_ms"))), dong, s(r, "sym")});
         }
         if (!Json.b(CFG.tb(), "tin_hieu_short")) return ghiNhan(items, now);
         return guiThongBao(items, now, "short");
@@ -553,7 +568,7 @@ public final class Core {
         Map<String, Object> k = KetLuan.ketLuan(mm(ct, "info"), mm(ct, "luc_mua_ban"), tinC, d(ct, "ema20_1h"), d(ct, "gia"));
         Map<String, Object> th = mm(k, "tin_hieu");
         if (th != null) {
-            if ("short".equals(s(k, "muc"))) k.put("ke_hoach_short", TinHieuShort.keHoach(th, d(ct, "gia"), CFG.von(), Math.min(CFG.rr(), 0.5)));
+            if ("short".equals(s(k, "muc")) || "cho".equals(s(k, "muc"))) k.put("ke_hoach_short", TinHieuShort.keHoach(th, d(ct, "gia"), CFG.von(), Math.min(CFG.rr(), 0.5)));
             Map<String, Object> tk = mm(KetLuan.loadKiemChung(), "tin_hieu_short");
             k.put("thong_ke_short", tk == null ? null : tk.get("ket_qua"));
         }

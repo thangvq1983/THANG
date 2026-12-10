@@ -7,6 +7,9 @@ Tín hiệu SHORT coin tăng nóng (thử nghiệm) – đúng định nghĩa đ
     • tỷ lệ TÀI KHOẢN long/short (toàn sàn) ≥ 2  – đám đông nghiêng long
   Điểm vào: trong 72 giờ sau lúc nóng, nến 1h ĐÓNG dưới đáy của nến tạo đỉnh cao nhất (gãy cấu trúc);
             vào ở giá mở nến kế tiếp; báo VÀO trong 2 giờ sau khi nến gãy đóng (vào trễ 1 giờ vẫn giữ lợi thế; trễ hơn: không báo).
+  VÀO SỚM (3.3): khi đang CHỜ, phần mềm đưa sẵn LỆNH CHỜ BÁN (Sell Stop) đúng tại mức gãy; giá hiện tại vừa thủng mức gãy
+            là báo VÀO ngay, không đợi nến đóng. Kiểm chứng cùng bộ lọc: vào gần đỉnh hơn (trung vị −9,5% so với −12,3%),
+            +0,09R (trước 07/2025, 141 lệnh) / +0,16R (sau, 210 lệnh) so với đợi nến đóng +0,14R / +0,12R – tương đương.
   Cắt lỗ: đỉnh cao nhất sau lúc nóng + 0,5 × ATR(1h).  Chốt lời: 1R (chính – tỷ lệ thắng cao nhất) hoặc 1,5R.  Giữ tối đa 72 giờ.
 
 Đo các chỉ số này ở lúc gãy cấu trúc (thay vì lúc nóng) thì lợi thế MẤT – nên phần mềm lấy lại số liệu lịch sử
@@ -54,9 +57,10 @@ def gia_tri_luc(rows, ts, key, lech=20 * 60_000):
     return best[1] if best and (lech is None or ts - best[0] <= lech) else None
 
 
-def danh_gia(k, i0, funding0, glob0):
+def danh_gia(k, i0, funding0, glob0, gia=None):
     """
     k: nến 1h đã đóng; i0: chỉ số nến lúc nóng; funding0 / glob0: số liệu tại lúc nóng (None nếu thiếu).
+    gia: giá hiện tại (nến đang chạy). Đang CHỜ mà giá đã thủng mức gãy → VÀO SỚM (vao_som=True), không đợi nến đóng.
     Trả dict: trang_thai VAO / CHO / NE / QUA / HET, nhan, ly_do[], muc_gay, dinh, ke_hoach (khi VAO).
     """
     n = len(k)
@@ -88,10 +92,21 @@ def danh_gia(k, i0, funding0, glob0):
         return dict(base, trang_thai="NE", nhan="Chưa đủ điều kiện short", ly_do=ne)
     if j0 is None:
         if n - 1 < i0 + CUA_SO - 1:
-            return dict(base, trang_thai="CHO", nhan=f"CHỜ SHORT – chờ nến 1h đóng dưới {k[pk]['l']:.6g}",
+            at = _atr(k)[-1]
+            sl = k[pk]["h"] + 0.5 * at
+            if gia and gia < k[pk]["l"] and gia < sl:
+                t1 = k[-1]["t"] + H                     # mở nến đang chạy
+                return dict(base, trang_thai="VAO", vao_som=True, nhan="SHORT NGAY – giá vừa thủng mức gãy (vào sớm)",
+                            sl=sl, atr=at, t_gay=t1 + H, tre_gio=0, vao_truoc_ms=t1 + H, dong_truoc_ms=t1 + 72 * H,
+                            ly_do=["Lúc bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long (tỷ lệ long/short từ 2).",
+                                   f"Giá hiện tại {gia:.6g} vừa thủng mức gãy {k[pk]['l']:.6g} – vào ngay, không đợi nến 1h đóng cửa.",
+                                   "Nếu nến 1h này đóng cửa lại trên mức gãy: vẫn giữ lệnh với cắt lỗ cũ (đã tính trong kiểm chứng)."])
+            return dict(base, trang_thai="CHO", sl_cho=sl, atr=at, nhan=f"CHỜ SHORT – đặt lệnh chờ bán tại {k[pk]['l']:.6g}",
                         ly_do=["Đã đủ 3 điều kiện lúc coin bắt đầu nóng: funding thấp, đủ thanh khoản, đám đông nghiêng long.",
-                               f"Chưa gãy đà tăng: cần một nến 1h ĐÓNG CỬA dưới {k[pk]['l']:.6g} (đáy của nến đỉnh). "
-                               f"Còn {i0 + CUA_SO - 1 - (n - 1)} giờ để chờ."])
+                               f"Chưa gãy đà tăng. Đặt sẵn LỆNH CHỜ BÁN (Sell Stop) tại {k[pk]['l']:.6g} (đáy của nến đỉnh), "
+                               f"cắt lỗ {sl:.6g}: giá thủng mức này là khớp ngay, không phải đợi nến đóng. "
+                               f"Còn {i0 + CUA_SO - 1 - (n - 1)} giờ để chờ.",
+                               "Giá lập đỉnh mới thì mức gãy dời lên: phần mềm báo, hủy lệnh chờ cũ và đặt lại."])
         return dict(base, trang_thai="HET", nhan="Hết thời gian chờ short (72 giờ)",
                     ly_do=["Giá không gãy đà tăng trong 72 giờ sau khi nóng – bỏ qua."])
     tre = n - 1 - j0
@@ -109,10 +124,17 @@ def danh_gia(k, i0, funding0, glob0):
 
 
 def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
-    """Phiếu lệnh cho tín hiệu VAO ở giá hiện tại. None nếu giá đã vượt cắt lỗ."""
-    if not tin_hieu or tin_hieu.get("trang_thai") != "VAO" or not gia:
+    """Phiếu lệnh: VAO → vào ở giá hiện tại; CHO → LỆNH CHỜ BÁN tại mức gãy (cho_kich_hoat=True). None nếu không hợp lệ."""
+    if not tin_hieu or tin_hieu.get("trang_thai") not in ("VAO", "CHO"):
         return None
-    sl = tin_hieu["sl"]
+    if tin_hieu["trang_thai"] == "CHO":
+        gia, sl = tin_hieu.get("muc_gay"), tin_hieu.get("sl_cho")
+        if not gia or not sl:
+            return None
+    else:
+        sl = tin_hieu["sl"]
+    if not gia:
+        return None
     risk = sl - gia
     if risk <= 0 or risk / gia > SL_MAX:
         return None
@@ -121,7 +143,8 @@ def ke_hoach(tin_hieu, gia, von, rui_ro_pct):
     return {"vao": gia, "sl": sl, "sl_pct": pct * 100, "tp1": gia - TP_CHINH * risk, "tp2": gia - TP_PHU * risk,
             "giu_toi_da_gio": 72, "vao_truoc_ms": tin_hieu.get("vao_truoc_ms"), "dong_truoc_ms": tin_hieu.get("dong_truoc_ms"),
             "rui_ro_pct": rui_ro_pct, "rui_ro_usdt": von * rui_ro_pct / 100,
-            "gia_tri_lenh": von * rui_ro_pct / 100 / (pct + 0.003), "don_bay_toi_da": don_bay_an_toan(pct)}
+            "gia_tri_lenh": von * rui_ro_pct / 100 / (pct + 0.003), "don_bay_toi_da": don_bay_an_toan(pct),
+            "cho_kich_hoat": tin_hieu["trang_thai"] == "CHO"}
 
 
 def don_bay_an_toan(sl_pct):

@@ -85,10 +85,14 @@ def tao(d, tin, von, rr, now_ms=None):
                                  gia_tri_lenh=p["gia_tri_lenh"], don_bay=p["don_bay_toi_da"])
             elif th.get("trang_thai") == "CHO" and kl.get("muc") == "cho":
                 t0 = (th.get("dieu_kien") or {}).get("t_nong")
+                p = THS.ke_hoach(th, None, von, min(rr, 0.5)) or {}
                 out[sym] = _dong(sym, "SHORT", "CHO", "nong", r.get("gia"), vao=th.get("muc_gay"),
                                  vao_truoc_ms=None if t0 is None else t0 + THS.CUA_SO * H,
-                                 dieu_kien=f"Chờ nến 1h ĐÓNG CỬA dưới {th.get('muc_gay', 0):.6g}, phần mềm sẽ báo",
-                                 sl=th.get("dinh"), giu_gio=72)
+                                 dieu_kien=f"Đặt LỆNH CHỜ BÁN (Stop Market) tại {th.get('muc_gay', 0):.6g} – giá thủng là khớp, "
+                                           "không đợi nến đóng. Có mức mới thì hủy, đặt lại",
+                                 sl=p.get("sl", th.get("sl_cho") or th.get("dinh")), sl_pct=p.get("sl_pct"), tp1=p.get("tp1"),
+                                 tp2=p.get("tp2"), giu_gio=72, rui_ro_usdt=p.get("rui_ro_usdt"),
+                                 gia_tri_lenh=p.get("gia_tri_lenh"), don_bay=p.get("don_bay_toi_da"))
     cu = du_lieu_cu(d, now_ms)
     rows = [r for r in out.values() if r and not (r["trang_thai"] == "VAO" and now_ms and
                                                    (cu or (r["vao_truoc_ms"] and now_ms > r["vao_truoc_ms"])))]

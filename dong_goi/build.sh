@@ -3,7 +3,7 @@
 # Cần: python3 + pip, makensis (gói nsis), curl, unzip, zip, Pillow.   Dùng:  bash dong_goi/build.sh
 set -euo pipefail
 
-VERSION="${VERSION:-3.2.0}"
+VERSION="${VERSION:-3.3.0}"
 PYVER="${PYVER:-3.12.10}"                      # Python cho Windows lấy từ gói NuGet chính thức "python"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$HERE/.." && pwd)"
