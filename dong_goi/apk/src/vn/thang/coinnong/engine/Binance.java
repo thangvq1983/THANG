@@ -192,6 +192,11 @@ public class Binance {
         return Json.l(get("/fapi/v1/aggTrades", Json.map("symbol", sym, "limit", Math.min(limit, 1000)), 20, null));
     }
     public Map<String, Object> premiumIndex(String sym) { return Json.m(get("/fapi/v1/premiumIndex", Json.map("symbol", sym), 1, null)); }
+    /** Nến từ một mốc thời gian (startTime). */
+    public List<Object> klinesTu(String sym, String interval, long startMs, int limit) {
+        return Json.l(get("/fapi/v1/klines", Json.map("symbol", sym, "interval", interval, "startTime", startMs, "limit", limit), klineWeight(limit), null));
+    }
+
     public List<Object> klines(String sym, String interval, int limit) {
         return Json.l(get("/fapi/v1/klines", Json.map("symbol", sym, "interval", interval, "limit", limit), klineWeight(limit), null));
     }

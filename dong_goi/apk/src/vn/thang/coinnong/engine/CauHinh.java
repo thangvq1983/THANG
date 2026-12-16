@@ -20,7 +20,7 @@ public final class CauHinh {
 
     static Map<String, Object> macDinh() {
         Map<String, Object> tb = new LinkedHashMap<>();
-        for (String k : TB) tb.put(k, !k.equals("google_calendar") && !k.equals("chi_short_manh"));
+        for (String k : TB) tb.put(k, !k.equals("google_calendar"));
         return map("von_usdt", 1000.0, "rui_ro_pct", 1.0, "cap_nhat_phut", 1.0, "port", 8687.0, "tu_dong_cap_nhat", false, "chay_nen", false, "thong_bao", tb,
                 "du_lieu", map("san_khac", true, "oi_tat_ca", true));
     }

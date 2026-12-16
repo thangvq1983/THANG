@@ -1,11 +1,23 @@
-# Coin Nóng 3.4 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 3.5 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
-## Mới trong 3.4 – tăng tỷ lệ thắng (đã kiểm chứng, không làm giảm lãi kỳ vọng)
+## Mới trong 3.5 – 📒 Kết quả THẬT của các tín hiệu + mặc định chỉ báo tín hiệu ⭐
+
+- **Kết quả thật:**
+  - Phần mềm tự ghi lại mọi tín hiệu VÀO NGAY đã báo: giá lúc báo, cắt lỗ, chốt lời, giờ đóng.
+  - Sau đó tự chấm thắng/thua theo nến 15 phút thật trên Binance, dùng cùng quy ước thận trọng như kiểm chứng: cùng nến chạm cả cắt lỗ và chốt lời thì tính thua; trừ ~0,2% phí + trượt giá.
+  - Khung **"📒 Kết quả THẬT các tín hiệu đã báo"** nằm ở tab Bảng lệnh: tỷ lệ thắng, lãi trung bình mỗi lệnh (R), tổng R theo từng loại tín hiệu và riêng tín hiệu ⭐, cùng 30 lệnh gần nhất.
+  - So con số này với kiểm chứng để biết lợi thế còn hay đã mất. Chạy cả trên máy tính và điện thoại. Dữ liệu lưu trong `du_lieu/nhat_ky_tin_hieu.json`.
+- **Mặc định chỉ báo tín hiệu SHORT ⭐ mạnh**, vì đây là nhóm có tỷ lệ thắng cao nhất đã kiểm chứng (~68%).
+  - Bảng lệnh vẫn hiện mọi tín hiệu.
+  - Muốn nhận cả tín hiệu thường thì tắt mục "⭐ Chỉ báo tín hiệu SHORT MẠNH" trong Cài đặt.
+- Bảng lệnh: dòng CHỜ của SHORT coin nóng ghi rõ "đặt lệnh chờ bán (Stop Market)" thay cho "chờ nến đóng".
+
+## Từ 3.4 – tăng tỷ lệ thắng (đã kiểm chứng, không làm giảm lãi kỳ vọng)
 
 - **⭐ Tín hiệu SHORT MẠNH:** tín hiệu short coin nóng có tỷ lệ tài khoản long/short lúc nóng **≥ 3** được gắn ⭐ và xếp lên đầu Bảng lệnh.
   - Kiểm chứng 62 lệnh: thắng ~68%, +0,31R mỗi lệnh, dương ở cả hai giai đoạn. Tín hiệu thường chỉ được ~62% và +0,1R.

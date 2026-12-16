@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "3.4.0";
+    public static final String PHIEN_BAN = "3.5.0";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -367,6 +367,7 @@ public final class Core {
             try { baoTinHieuShort(out, now); } catch (Throwable e) { System.err.println("báo short: " + e); }
             try { baoDauHieu(out, now, gieo); } catch (Throwable e) { System.err.println("báo dấu hiệu: " + e); }
             try { baoBatDau(out, now, gieo); } catch (Throwable e) { System.err.println("báo sớm: " + e); }
+            try { theoDoiBuoc(); } catch (Throwable e) { System.err.println("kết quả thật: " + e); }
             tt.luuBoDem(new File(thuMuc, "nen_1h.bin"));
         } catch (Throwable e) {
             loi = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -486,6 +487,11 @@ public final class Core {
         d.put("tat_ca", quyetDinhTatCa(d, tin));
         d.put("bang_lenh", BangLenh.tao(d, tin, CFG.von(), CFG.rr(), System.currentTimeMillis()));
         d.put("du_lieu_cu", BangLenh.duLieuCu(d, System.currentTimeMillis()));
+        synchronized (nkLock) {
+            List<Object> cp = new ArrayList<>();
+            for (Object x : nk()) cp.add(new LinkedHashMap<>(m(x)));
+            d.put("theo_doi", TheoDoi.thongKe(cp));
+        }
         List<Object> cb;
         synchronized (canhBao) { cb = new ArrayList<>(canhBao.subList(Math.max(0, canhBao.size() - 20), canhBao.size())); }
         d.put("busy", busy);
@@ -498,6 +504,56 @@ public final class Core {
         d.put("rui_ro_pct", CFG.rr());
         d.put("thu_cong", !tuDong());
         return d;
+    }
+
+    // ------------------------------------------------------------ kết quả thật của tín hiệu
+    final Object nkLock = new Object();
+    List<Object> nk = null;
+
+    File nkTep() { return new File(thuMuc, "nhat_ky_tin_hieu.json"); }
+
+    List<Object> nk() {            // gọi khi đã giữ nkLock
+        if (nk == null) {
+            nk = new ArrayList<>();
+            try {
+                List<Object> L = l(Json.parse(CauHinh.readFile(nkTep())));
+                if (L != null) for (Object o : L) if (m(o) != null && m(o).containsKey("sym")) nk.add(o);
+            } catch (Exception ignored) {}
+        }
+        return nk;
+    }
+
+    /** Ghi tín hiệu VÀO NGAY mới, chấm các lệnh đang mở bằng nến 15 phút thật (tối đa 6 lệnh mỗi lượt). */
+    void theoDoiBuoc() {
+        long now = System.currentTimeMillis();
+        List<Object> rows = ll(duLieuSan(), "bang_lenh");
+        boolean doi;
+        List<Map<String, Object>> cho = new ArrayList<>();
+        synchronized (nkLock) {
+            doi = TheoDoi.ghi(nk(), rows, now) > 0;
+            for (Map<String, Object> x : TheoDoi.canCham(nk, now, 6)) cho.add(new LinkedHashMap<>(x));
+        }
+        for (Map<String, Object> x : cho) {
+            Map<String, Object> r;
+            try {
+                long can = (Math.min(now, (long) d0(x, "het")) - (long) d0(x, "t")) / TheoDoi.M15 + 2;
+                r = TheoDoi.cham(x, cli.klinesTu(s(x, "sym"), "15m", (long) d0(x, "t"), (int) Math.max(2, Math.min(1000, can))), now);
+            } catch (Exception e) {
+                r = TheoDoi.cham(x, new ArrayList<Object>(), now);
+            }
+            synchronized (nkLock) {
+                for (int i = 0; i < nk.size(); i++) {
+                    Map<String, Object> y = m(nk.get(i));
+                    if (s(y, "sym").equals(s(x, "sym")) && s(y, "loai").equals(s(x, "loai")) && d0(y, "t") == d0(x, "t")) {
+                        nk.set(i, with(r != null ? r : y, "t_kt", (double) now));
+                        doi = true;
+                    }
+                }
+            }
+        }
+        if (doi) synchronized (nkLock) {
+            try { CauHinh.writeFile(nkTep(), Json.dump(nk)); } catch (IOException ignored) {}
+        }
     }
 
     /** Quyết định cuối cho mọi coin: kết luận của danh sách coin đang nằm (giảm sâu ưu tiên), không có thì CHỜ. */

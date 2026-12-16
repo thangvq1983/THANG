@@ -39,7 +39,7 @@ from coin_nong import tong_hop as TH  # noqa: E402
 from coin_nong import bang_lenh as BL  # noqa: E402
 from coin_nong import scalping as SC  # noqa: E402
 
-PHIEN_BAN = "3.4.0"
+PHIEN_BAN = "3.5.0"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -345,6 +345,61 @@ def load_bat_dau():
     return _BD
 
 
+# ---------------------------------------------------------------- kết quả thật của tín hiệu
+_NK = {"ds": None}
+_NK_LOCK = threading.Lock()
+
+
+def _nk_tep():
+    return os.path.join(DATA_DIR, "nhat_ky_tin_hieu.json")
+
+
+def _nk():
+    """Nhật ký tín hiệu (gọi khi đã giữ _NK_LOCK)."""
+    if _NK["ds"] is None:
+        try:
+            with open(_nk_tep(), encoding="utf-8") as f:
+                _NK["ds"] = [x for x in json.load(f) if isinstance(x, dict) and "sym" in x]
+        except Exception:
+            _NK["ds"] = []
+    return _NK["ds"]
+
+
+def _nk_luu():
+    tmp = _nk_tep() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(_NK["ds"], f, ensure_ascii=False)
+    os.replace(tmp, _nk_tep())
+
+
+def theo_doi_buoc():
+    """Ghi tín hiệu VÀO NGAY mới vào nhật ký, chấm các lệnh đang mở bằng nến 15 phút thật (tối đa 6 lệnh mỗi lượt)."""
+    from coin_nong import theo_doi as TD
+    now = int(time.time() * 1000)
+    rows = du_lieu_san().get("bang_lenh") or []
+    with _NK_LOCK:
+        nk = _nk()
+        doi = TD.ghi(nk, rows, now) > 0
+        cho = [dict(x) for x in TD.can_cham(nk, now)]
+    cli = client()
+    for x in cho:
+        try:
+            can = int((min(now, x["het"]) - x["t"]) // TD.M15) + 2
+            k = cli.klines(x["sym"], "15m", limit=max(2, min(1000, can)), start_time=x["t"])
+            r = TD.cham(x, k, now)
+        except Exception as e:
+            log.warning("Chấm tín hiệu %s lỗi: %s", x["sym"], e)
+            r = TD.cham(x, [], now)          # chỉ đánh dấu LOI khi đã quá hạn rất lâu
+        with _NK_LOCK:
+            for i, y in enumerate(_NK["ds"]):
+                if (y["sym"], y["loai"], y["t"]) == (x["sym"], x["loai"], x["t"]):
+                    _NK["ds"][i] = dict(r or y, t_kt=now)
+                    doi = True
+    if doi:
+        with _NK_LOCK:
+            _nk_luu()
+
+
 # ---------------------------------------------------------------- luồng nền
 def chay_thi_truong():
     from coin_nong.thi_truong import ThiTruong
@@ -366,7 +421,8 @@ def chay_thi_truong():
                        ("giảm sâu", lambda: bao_giam_sau(out, time.time())),
                        ("short", lambda: bao_tin_hieu_short(out, time.time())),
                        ("dấu hiệu", lambda: bao_dau_hieu(out, time.time(), gieo=gieo)),
-                       ("báo sớm", lambda: bao_bat_dau(out, time.time(), gieo=gieo))):
+                       ("báo sớm", lambda: bao_bat_dau(out, time.time(), gieo=gieo)),
+                       ("kết quả thật", theo_doi_buoc)):
             try:                                      # một loại thông báo lỗi không chặn các loại khác
                 f()
             except Exception:
@@ -454,6 +510,9 @@ def du_lieu_san():
     now_ms = int(time.time() * 1000)
     d["bang_lenh"] = BL.tao(d, tin, CFG.c["von_usdt"], CFG.c["rui_ro_pct"], now_ms)
     d["du_lieu_cu"] = BL.du_lieu_cu(d, now_ms)
+    from coin_nong import theo_doi as TD
+    with _NK_LOCK:
+        d["theo_doi"] = TD.thong_ke([dict(x) for x in _nk()])
     d.update(busy=S["busy"], message=(tt.msg if tt and S["busy"] else S["msg"]), loi=S["loi"], tin=S["tin_out"],
              canh_bao=S["canh_bao"][-20:], phien_ban=PHIEN_BAN, von=CFG.c["von_usdt"], rui_ro_pct=CFG.c["rui_ro_pct"])
     return d
