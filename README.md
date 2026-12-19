@@ -285,3 +285,23 @@ Mở `config.yaml` bằng Notepad (lưu dạng UTF-8). Ví dụ:
 | `app.py` | Ứng dụng: máy chủ nội bộ + bảng điều khiển trong trình duyệt |
 | `report_html.py` | Giao diện trang kết quả và trang kiểm chứng |
 | `dong_goi/` | Script dựng bộ cài: `bash dong_goi/build.sh` (Linux/WSL, cần `nsis`, `zip`, Pillow) tạo `dong_goi/dist/BinanceScanner_Setup_*.exe` và bản portable |
+
+## 6. Agent chạy trên đám mây (`cloud_agent.py`)
+
+Binance Futures chặn các máy chủ đám mây ở Mỹ (HTTP 451). `cloud_agent.py` chạy **nguyên bộ chấm điểm**
+của scanner trên dữ liệu thay thế do `bitget_adapter.py` cung cấp, theo đúng định dạng của Binance:
+
+- Danh sách coin: các hợp đồng USDT perpetual của Binance Futures (lấy từ kho `data.binance.vision`), bỏ
+  hợp đồng vàng/cổ phiếu, giao với các hợp đồng đang giao dịch trên Bitget.
+- Giá, nến, funding, sổ lệnh: Bitget USDT-M Futures.
+- Lịch sử OI, taker buy/sell, L/S tài khoản, L/S vị thế top trader, ngày niêm yết: OKX (coin không có trên
+  OKX thì lấy từ Bitget nếu có).
+- Khối lượng Bitget chỉ khoảng 1/10 Binance, nên các ngưỡng khối lượng được nhân `VOL_SCALE = 0.1`.
+
+```bash
+python cloud_agent.py
+```
+
+Kết quả: `ket_qua/agent_moi_nhat.html` (trang báo cáo tĩnh, xem được trên điện thoại),
+`ket_qua/agent_tom_tat.md` (tóm tắt lệnh gợi ý) và `ket_qua/agent_ket_qua.json`.
+Số liệu là của sàn khác nên lệch nhẹ so với Binance. Hãy kiểm tra lại giá trên Binance trước khi vào lệnh.
