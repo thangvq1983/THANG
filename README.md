@@ -1,11 +1,20 @@
-# Coin Nóng 3.5 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
+# Coin Nóng 3.5.1 – theo dõi coin tăng nóng và toàn thị trường trên Binance Futures
 
 Phần mềm Windows (và Android) chỉ làm **một việc**: theo dõi các coin **tăng nóng** trên Binance Futures (USDT-M), báo cho bạn khi có coin vừa nóng hoặc có tin hủy niêm yết, và cho bạn xem số liệu **kiểm chứng trên dữ liệu thật** trước khi vào lệnh.
 
 > Chỉ đọc dữ liệu công khai của Binance. **Không cần API key, không đặt lệnh, không giữ tiền của bạn.**
 > Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
-## Mới trong 3.5 – 📒 Kết quả THẬT của các tín hiệu + mặc định chỉ báo tín hiệu ⭐
+## Mới trong 3.5.1 – 🆕 cập nhật coin mới
+
+- Danh sách coin **tự cập nhật mỗi giờ** từ Binance: coin mới niêm yết tự có mặt, không cần cài lại phần mềm.
+- Toàn thị trường có thêm bộ lọc **"🆕 Mới niêm yết (60 ngày)"**: xếp coin mới nhất lên đầu, ghi số ngày/giờ đã niêm yết, kèm danh sách coin **sắp niêm yết** (nếu Binance đã công bố).
+- Coin vừa niêm yết dưới 30 giờ nay cũng hiện ở Toàn thị trường (trước đây phải đợi đủ 30 nến 1h).
+- Bỏ hợp đồng chỉ số (ALL, BTCDOM) và cổ phiếu/hàng hóa TradFi khỏi danh sách coin.
+- Coin tên chữ Hán (牛来, 哈基米, 币安人生…) mở được ở màn hình chi tiết, Scalping và khi bấm thông báo.
+- Tín hiệu Coin nóng vẫn chỉ áp dụng cho coin đã niêm yết ≥ 7 ngày (đúng phạm vi đã kiểm chứng).
+
+## Từ 3.5 – 📒 Kết quả THẬT của các tín hiệu + mặc định chỉ báo tín hiệu ⭐
 
 - **Kết quả thật:**
   - Phần mềm tự ghi lại mọi tín hiệu VÀO NGAY đã báo: giá lúc báo, cắt lỗ, chốt lời, giờ đóng.

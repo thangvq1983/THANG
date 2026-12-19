@@ -78,6 +78,7 @@ class ThiTruong:
         self.cli = cli
         self.k = {}                    # sym -> nến 1h đã đóng
         self.onboard = {}
+        self.sap_ny = []               # coin sắp niêm yết (PENDING_TRADING)
         self.tick, self.prem = {}, {}
         self.stats = PT.load_stats()
         self.model = DB.load_model()
@@ -99,9 +100,13 @@ class ThiTruong:
     # ------------------------------------------------------------------ dữ liệu
     def _universe(self):
         info = self.cli.exchange_info()
-        self.onboard = {s["symbol"]: s.get("onboardDate") for s in info["symbols"]
-                        if s.get("contractType") == "PERPETUAL" and s.get("quoteAsset") == "USDT"
-                        and s.get("status") == "TRADING" and s["symbol"] not in LOAI}
+        coin = lambda s: (s.get("contractType") == "PERPETUAL" and s.get("quoteAsset") == "USDT"
+                          and (s.get("underlyingType") or "COIN") == "COIN" and s["symbol"] not in LOAI)
+        # Tự cập nhật coin mới mỗi giờ từ Binance; bỏ hợp đồng chỉ số (BTCDOM, ALL…) và cổ phiếu/hàng hóa TradFi.
+        self.onboard = {s["symbol"]: s.get("onboardDate") for s in info["symbols"] if coin(s) and s.get("status") == "TRADING"}
+        self.sap_ny = sorted(({"sym": s["symbol"], "t": s.get("onboardDate")} for s in info["symbols"]
+                              if coin(s) and s.get("status") == "PENDING_TRADING"
+                              and (s.get("onboardDate") or 0) > time.time() * 1000 - 24 * H), key=lambda x: x["t"] or 0)
 
     def _mot_coin(self, s, hour, now_ms):
         k = self.k.get(s)
@@ -318,7 +323,8 @@ class ThiTruong:
         c = TH.chi_so(k)
         if c:
             r.update({key: c[key] for key in ("r4", "r24", "r7", "xe20", "taker", "vsurge", "pos30", "atrp")})
-        r["bd"] = BD.su_kien(k, r.get("gia"))           # báo sớm: coin bắt đầu chạy mạnh (±10%/4h)
+        r["bd"] = BD.su_kien(k, r.get("gia"))
+        r["ny"] = self.onboard.get(s)                    # thời điểm niêm yết hợp đồng (ms)           # báo sớm: coin bắt đầu chạy mạnh (±10%/4h)
         return r
 
     def compute(self, now_ms):
@@ -327,10 +333,12 @@ class ThiTruong:
         btc_map = {x["t"]: j for j, x in enumerate(btc)}
         sap, dang, da, giam, all_rows = [], [], [], [], []
         for s, k in self.k.items():
+            if not k:
+                continue
+            all_rows.append(self._row_day_du(s, k))      # coin mới niêm yết (<30 nến) vẫn hiện ở Toàn thị trường
             if len(k) < 30:
                 continue
             row = self._row(s)
-            all_rows.append(self._row_day_du(s, k))
             price = row["gia"]
             f = PT.features(k, row["funding"], self.onboard.get(s), now_ms, price=price)
             if f is None:
@@ -364,7 +372,7 @@ class ThiTruong:
         giam.sort(key=lambda r: (not r["trong_cua_so"], r["gio_tu_su_kien"], r["giam_luc_phat_hien"]))
         all_rows.sort(key=lambda r: -r["vol24"])
         return {"time": now_ms, "sap_nong": sap[:40], "dang_nong": dang, "da_nong": da, "giam_sau": giam, "tat_ca": all_rows,
-                "btc24": btc24, "so_coin": len(self.k),
+                "btc24": btc24, "so_coin": len(self.k), "sap_niem_yet": list(self.sap_ny),
                 "mo_hinh": {"goc": self.model["goc"], "bins": [{"phan_vi": b["phan_vi"], **b["ngoai_mau"]} for b in self.model["bins"]]},
                 "tong_ket": {"so_su_kien": self.stats.get("so_su_kien"), "so_coin": self.stats.get("so_coin"),
                              "giai_doan": self.stats.get("giai_doan"), "dinh_nghia": self.stats.get("dinh_nghia"),

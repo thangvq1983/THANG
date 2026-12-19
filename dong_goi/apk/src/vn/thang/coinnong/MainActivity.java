@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
                 if (p > 0 && ok(p)) {
                     String sym = symCho;
                     symCho = null;
-                    final String url = "http://127.0.0.1:" + p + "/" + (sym != null && sym.matches("[A-Z0-9]{2,30}") ? "?s=" + sym : "") + (CoinService.khoa != null ? "#k=" + CoinService.khoa : "");
+                    final String url = "http://127.0.0.1:" + p + "/" + (sym != null && sym.matches("[\\p{L}\\p{N}]{2,30}") ? "?s=" + enc(sym) : "") + (CoinService.khoa != null ? "#k=" + CoinService.khoa : "");
                     runOnUiThread(new Runnable() { public void run() { web.loadUrl(url); } });
                     return;
                 }
@@ -132,4 +132,5 @@ public class MainActivity extends Activity {
         if (web != null) web.destroy();
         super.onDestroy();
     }
+    static String enc(String x) { try { return java.net.URLEncoder.encode(x, "UTF-8"); } catch (Exception e) { return x; } }
 }

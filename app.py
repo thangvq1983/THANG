@@ -39,7 +39,7 @@ from coin_nong import tong_hop as TH  # noqa: E402
 from coin_nong import bang_lenh as BL  # noqa: E402
 from coin_nong import scalping as SC  # noqa: E402
 
-PHIEN_BAN = "3.5.0"
+PHIEN_BAN = "3.5.1"
 DATA_DIR = os.path.join(BASE_DIR, "du_lieu")
 os.makedirs(DATA_DIR, exist_ok=True)
 log = logging.getLogger("coin_nong")
@@ -77,7 +77,7 @@ def gui_sau(tieu_de, dong, sym):
     with _GUI_CV:
         if not any(t.name == "gui-thong-bao" for t in threading.enumerate()):
             threading.Thread(target=_luong_gui, name="gui-thong-bao", daemon=True).start()
-        _GUI_Q.append((tieu_de, dong, f"http://127.0.0.1:{c['port']}/?s={sym}", dict(c["thong_bao"]), CFG.env(), time.time()))
+        _GUI_Q.append((tieu_de, dong, f"http://127.0.0.1:{c['port']}/?s={urllib.parse.quote(sym)}", dict(c["thong_bao"]), CFG.env(), time.time()))
         _GUI_CV.notify()
 
 
@@ -499,7 +499,7 @@ def quyet_dinh_tat_ca(d, tin):
 def du_lieu_san():
     tt = S["tt"]
     o = (tt.out if tt else None) or {"sap_nong": [], "dang_nong": [], "da_nong": [], "tat_ca": [], "chua_co": True}
-    keep = ("sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co", "tong_quan")
+    keep = ("sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co", "tong_quan", "sap_niem_yet")
     d = {k: o[k] for k in keep if k in o}
     tin = {}
     for e in (S["tin_out"] or {}).get("su_kien") or []:
@@ -532,7 +532,7 @@ def _so(q, k, mac, lo, hi):
 
 def du_lieu_scalp(q):
     """Màn hình Scalping: số liệu thời gian thực của 1 coin (mặc định EVAAUSDT)."""
-    sym = "".join(ch for ch in (q.get("s") or ["EVAAUSDT"])[0].upper() if ch.isalnum() and ch.isascii())[:30] or "EVAAUSDT"
+    sym = "".join(ch for ch in (q.get("s") or ["EVAAUSDT"])[0].upper() if ch.isalnum())[:30] or "EVAAUSDT"
     if not sym.endswith("USDT"):
         sym += "USDT"
     with _SCALP_LOCK:

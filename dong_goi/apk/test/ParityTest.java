@@ -36,7 +36,7 @@ public class ParityTest {
         Map<String, Object> out = tt.update(now);
         Map<String, Object> res = new LinkedHashMap<>();
         Map<String, Object> o = new LinkedHashMap<>();
-        for (String k : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau", "btc24", "so_coin", "tat_ca", "tong_quan"}) o.put(k, out.get(k));
+        for (String k : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau", "btc24", "so_coin", "tat_ca", "tong_quan", "sap_niem_yet"}) o.put(k, out.get(k));
         res.put("out", o);
         Map<String, Object> ct = new LinkedHashMap<>();
         for (String s : Json.m(py.get("chi_tiet")).keySet()) {

@@ -14,7 +14,8 @@ public final class ThiTruong {
 
     final Binance cli;
     public final Map<String, List<K>> k = new ConcurrentHashMap<>();
-    public volatile Map<String, Double> onboard = new LinkedHashMap<>();   // giá trị null nếu Binance không có ngày niêm yết
+    public volatile Map<String, Double> onboard = new LinkedHashMap<>();
+    public volatile List<Map<String, Object>> sapNy = new ArrayList<>();   // coin sắp niêm yết (PENDING_TRADING)   // giá trị null nếu Binance không có ngày niêm yết
     public volatile Map<String, Map<String, Object>> tick = new HashMap<>(), prem = new HashMap<>();
     final Map<String, Object> stats = PhanTich.loadStats(), model = DuBao.loadModel(), gs = GiamSau.loadKiemChung();
     public volatile double von, rr;
@@ -67,13 +68,19 @@ public final class ThiTruong {
     void universe() {
         Map<String, Object> info = cli.exchangeInfo();
         Map<String, Double> ob = new LinkedHashMap<>();
+        List<Map<String, Object>> sap = new ArrayList<>();
         for (Object o : ll(info, "symbols")) {
             Map<String, Object> s = m(o);
             String sym = s(s, "symbol");
-            if ("PERPETUAL".equals(s(s, "contractType")) && "USDT".equals(s(s, "quoteAsset")) && "TRADING".equals(s(s, "status")) && !LOAI.contains(sym))
-                ob.put(sym, d(s, "onboardDate"));
+            String ut = s(s, "underlyingType");
+            // Tự cập nhật coin mới mỗi giờ từ Binance; bỏ hợp đồng chỉ số (BTCDOM, ALL…) và cổ phiếu/hàng hóa TradFi.
+            if (!"PERPETUAL".equals(s(s, "contractType")) || !"USDT".equals(s(s, "quoteAsset")) || !(ut == null || "COIN".equals(ut)) || LOAI.contains(sym)) continue;
+            if ("TRADING".equals(s(s, "status"))) ob.put(sym, d(s, "onboardDate"));
+            else if ("PENDING_TRADING".equals(s(s, "status")) && d0(s, "onboardDate") > System.currentTimeMillis() - 24 * H) sap.add(map("sym", sym, "t", d(s, "onboardDate")));
         }
+        Collections.sort(sap, new Comparator<Map<String, Object>>() { public int compare(Map<String, Object> a, Map<String, Object> b) { return Double.compare(d0(a, "t"), d0(b, "t")); } });
         onboard = ob;
+        sapNy = sap;
     }
 
     List<K> motCoin(String s, long hour, long nowMs) {
@@ -335,13 +342,15 @@ public final class ThiTruong {
         Collections.sort(syms);
         for (String s : syms) {
             List<K> kk = k.get(s);
-            if (kk == null || kk.size() < 30) continue;
+            if (kk == null || kk.isEmpty()) continue;
             Map<String, Object> row = row(s);
             Map<String, Object> full = new LinkedHashMap<>(row);
             Map<String, Object> cs = TongHop.chiSo(kk);
             if (cs != null) for (String key : new String[]{"r4", "r24", "r7", "xe20", "taker", "vsurge", "pos30", "atrp"}) full.put(key, cs.get(key));
             full.put("bd", BatDau.suKien(kk, d(row, "gia")));   // báo sớm: coin bắt đầu chạy mạnh (±10%/4h)
-            all.add(full);
+            full.put("ny", onboard.get(s));                       // thời điểm niêm yết hợp đồng (ms)
+            all.add(full);                                        // coin mới niêm yết (<30 nến) vẫn hiện ở Toàn thị trường
+            if (kk.size() < 30) continue;
             Double price = d(row, "gia");
             Map<String, Object> f = PhanTich.features(kk, d0(row, "funding"), onboard.get(s), nowMs, price);
             if (f == null) continue;
@@ -382,7 +391,7 @@ public final class ThiTruong {
         List<Object> bins = new ArrayList<>();
         for (Object o : ll(model, "bins")) { Map<String, Object> b = m(o); Map<String, Object> x = map("phan_vi", b.get("phan_vi")); x.putAll(mm(b, "ngoai_mau")); bins.add(x); }
         return map("time", (double) nowMs, "sap_nong", new ArrayList<Object>(sap.subList(0, Math.min(40, sap.size()))), "dang_nong", new ArrayList<Object>(dang),
-                "da_nong", new ArrayList<Object>(da), "giam_sau", new ArrayList<Object>(giam), "tat_ca", new ArrayList<Object>(all), "btc24", btc24, "so_coin", (double) k.size(),
+                "da_nong", new ArrayList<Object>(da), "giam_sau", new ArrayList<Object>(giam), "tat_ca", new ArrayList<Object>(all), "btc24", btc24, "so_coin", (double) k.size(), "sap_niem_yet", new ArrayList<Object>(sapNy),
                 "mo_hinh", map("goc", model.get("goc"), "bins", bins),
                 "tong_ket", map("so_su_kien", stats.get("so_su_kien"), "so_coin", stats.get("so_coin"), "giai_doan", stats.get("giai_doan"),
                         "dinh_nghia", stats.get("dinh_nghia"), "chien_luoc", stats.get("chien_luoc"), "chi_phi", stats.get("chi_phi")));

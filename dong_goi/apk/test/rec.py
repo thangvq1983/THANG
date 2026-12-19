@@ -36,7 +36,7 @@ SK.SanKhac._get = _get
 now = int(time.time() * 1000)
 tt = ThiTruong(Rec(fallback_url="https://www.binance.com"))
 out = tt.update(now)
-res = {"now": now, "out": {k: out[k] for k in ("sap_nong", "dang_nong", "da_nong", "giam_sau", "btc24", "so_coin", "tat_ca", "tong_quan")}}
+res = {"now": now, "out": {k: out[k] for k in ("sap_nong", "dang_nong", "da_nong", "giam_sau", "btc24", "so_coin", "tat_ca", "tong_quan", "sap_niem_yet")}}
 syms = [r["sym"] for lst in ("dang_nong", "da_nong", "giam_sau", "sap_nong") for r in out[lst][:4]] + ["BTCUSDT", out["tat_ca"][5]["sym"], out["tat_ca"][-1]["sym"]]
 ct = {}
 for s in syms:

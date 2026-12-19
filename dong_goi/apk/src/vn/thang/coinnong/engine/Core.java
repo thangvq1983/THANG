@@ -7,7 +7,7 @@ import static vn.thang.coinnong.engine.Json.*;
 
 /** Bản Java của app.py: luồng nền + dữ liệu cho giao diện + thông báo. Không phụ thuộc Android. */
 public final class Core {
-    public static final String PHIEN_BAN = "3.5.0";
+    public static final String PHIEN_BAN = "3.5.1";
 
     /** Phần riêng của nền tảng (Android / máy tính). */
     public interface NenTang {
@@ -466,7 +466,7 @@ public final class Core {
         Map<String, Object> o = t != null ? t.out : null;
         if (o == null) o = map("sap_nong", new ArrayList<>(), "dang_nong", new ArrayList<>(), "da_nong", new ArrayList<>(), "tat_ca", new ArrayList<>(), "chua_co", true);
         Map<String, Object> d = new LinkedHashMap<>();
-        for (String k : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co", "tong_quan"})
+        for (String k : new String[]{"sap_nong", "dang_nong", "da_nong", "giam_sau", "tat_ca", "btc24", "so_coin", "time", "chua_co", "tong_quan", "sap_niem_yet"})
             if (o.containsKey(k)) d.put(k, o.get(k));
         Map<String, List<Object>> tin = new HashMap<>();
         Map<String, Object> to = tinOut;
@@ -599,7 +599,7 @@ public final class Core {
     public Map<String, Object> duLieuScalp(Map<String, String> q) {
         StringBuilder sb = new StringBuilder();
         String s0 = q.get("s") == null ? "EVAAUSDT" : q.get("s");
-        for (char ch : s0.toUpperCase(Locale.ROOT).toCharArray()) if (Character.isLetterOrDigit(ch) && ch < 128) sb.append(ch);
+        for (char ch : s0.toUpperCase(Locale.ROOT).toCharArray()) if (Character.isLetterOrDigit(ch)) sb.append(ch);
         String sym = sb.length() > 30 ? sb.substring(0, 30) : sb.toString();
         if (sym.isEmpty()) sym = "EVAAUSDT";
         if (!sym.endsWith("USDT")) sym += "USDT";

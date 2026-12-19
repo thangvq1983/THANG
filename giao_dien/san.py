@@ -362,8 +362,10 @@ function tqBox(T){if(!T)return'';const b=T.btc||{},f=T.fng,c=T.cg,st=T.trang_tha
  <div class="note">Nguồn: ${Object.entries(st).map(([n,v])=>`${n} <span class="${/coin/.test(v)?'up':'mu'}">${esc(/coin/.test(v)?'✔':v.startsWith('lỗi')?'✖ không truy cập được':v)}</span>`).join(' · ')} · OI Binance đã có ${T.oi_da_co}/${T.so_coin} coin (tải dần mỗi lượt)</div>
  <div class="lc">${LOCS.map(([k,n])=>`<button data-l="${k}" class="${LOC===k?'on':''}">${n}<small> ${(D.tat_ca||[]).filter(LOCF[k]).length}</small></button>`).join('')}</div></div>`;}
 const NONG=30,SAU=-20;
-const LOCS=[['all','Tất cả'],['bdt','🚀 Bắt đầu tăng'],['bdg','🔻 Bắt đầu giảm'],['dh','⚠️ Dấu hiệu sắp giảm'],['nong','🔥 Tăng cực nóng ≥+30%'],['sau','📉 Giảm cực sâu ≤−20%'],['lenh','Có lệnh LONG/SHORT'],['pl','Phiếu nghiêng LONG'],['ps','Phiếu nghiêng SHORT']];
-const LOCF={all:()=>true,bdt:r=>r.bd&&r.bd.huong==='tang',bdg:r=>r.bd&&r.bd.huong==='giam',dh:r=>r.dh&&r.dh.so>=2,nong:r=>+r.pct24>=NONG,sau:r=>+r.pct24<=SAU,lenh:r=>r.qd&&(r.qd.lenh==='LONG'||r.qd.lenh==='SHORT'),pl:r=>r.ph&&r.ph.diem>=2,ps:r=>r.ph&&r.ph.diem<=-2};
+const LOCS=[['all','Tất cả'],['bdt','🚀 Bắt đầu tăng'],['bdg','🔻 Bắt đầu giảm'],['dh','⚠️ Dấu hiệu sắp giảm'],['nong','🔥 Tăng cực nóng ≥+30%'],['sau','📉 Giảm cực sâu ≤−20%'],['lenh','Có lệnh LONG/SHORT'],['pl','Phiếu nghiêng LONG'],['ps','Phiếu nghiêng SHORT'],['moi','🆕 Mới niêm yết (60 ngày)']];
+const LOCF={all:()=>true,bdt:r=>r.bd&&r.bd.huong==='tang',bdg:r=>r.bd&&r.bd.huong==='giam',dh:r=>r.dh&&r.dh.so>=2,nong:r=>+r.pct24>=NONG,sau:r=>+r.pct24<=SAU,lenh:r=>r.qd&&(r.qd.lenh==='LONG'||r.qd.lenh==='SHORT'),pl:r=>r.ph&&r.ph.diem>=2,ps:r=>r.ph&&r.ph.diem<=-2,moi:r=>r.ny&&D&&D.time-r.ny<60*864e5};
+function nyTxt(t){if(!t)return'';const h=(D.time-t)/36e5;return h<48?Math.max(0,Math.round(h))+' giờ':Math.round(h/24)+' ngày';}
+function moiBox(){const sp=D.sap_niem_yet||[];return`<div style="margin:6px 0;padding:0 6px;font-size:12.5px;line-height:1.5">🆕 Danh sách coin tự cập nhật mỗi giờ từ Binance – coin mới niêm yết tự có mặt, không cần cài lại phần mềm.${sp.length?`<br>⏳ <b>Sắp niêm yết:</b> ${sp.map(x=>esc(x.sym.replace(/USDT$/,''))+(x.t?' ('+new Date(x.t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+')':'')).join(', ')}`:''}<br><span class="mu">⚠️ Coin mới niêm yết dao động rất mạnh. Tín hiệu Coin nóng chỉ áp dụng cho coin đã niêm yết ≥ 7 ngày (đúng phạm vi đã kiểm chứng).</span></div>`;}
 let SX=ls.get('sx')||'mac';
 const SXS=[['mac','Mặc định'],['tang','% 24h tăng dần ↑'],['giam','% 24h giảm dần ↓'],['t7','7 ngày giảm dần ↓']];
 function sxBar(){return TAB==='tin'?'':`<span class="mu">Sắp xếp:</span>${SXS.filter(([k])=>k!=='t7'||TAB==='tat_ca').map(([k,n])=>`<button data-x="${k}" class="${SX===k?'on':''}">${n}</button>`).join('')}`;}
@@ -402,15 +404,16 @@ function renderList(){if(!D)return;const q=$('#q').value.trim().toUpperCase();
   $('#list').innerHTML=rl.length?rl.map(lenhRow).join(''):`<div class="empty">${D.chua_co?'⏳ Đang tải dữ liệu lần đầu (khoảng 2–3 phút)…':'Hiện chưa có coin nào có tín hiệu đã kiểm chứng.<br><small>Bình thường: tín hiệu tốt hiếm, thường vài lần mỗi tuần. Phần mềm sẽ báo (chuông 🔔, Telegram, điện thoại) khi có – không cần ngồi canh.</small>'}</div>`;return;}
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));$('#desc').textContent=DESC[TAB];
  let rs=(TAB==='tin'?TR:(D[TAB]||[])).filter(r=>!q||r.sym.includes(q));let ngoai=false;if(q&&!rs.length&&TAB!=='tat_ca'){rs=(D.tat_ca||[]).filter(r=>r.sym.includes(q));ngoai=true;}
- $('#tq').innerHTML=TAB==='tat_ca'?tqBox(D.tong_quan):'';
+ $('#tq').innerHTML=TAB==='tat_ca'?tqBox(D.tong_quan)+(LOC==='moi'?moiBox():''):'';
  if(TAB==='tat_ca'&&LOC!=='all'&&!ngoai)rs=rs.filter(LOCF[LOC]||LOCF.all);
  $('#sx').innerHTML=sxBar();
  const sx=SX!=='mac'?SX:TAB==='tat_ca'&&LOC==='nong'?'giam':TAB==='tat_ca'&&LOC==='sau'?'tang':'mac';
  if(TAB==='tat_ca'&&(LOC==='bdt'||LOC==='bdg')&&SX==='mac')rs=rs.slice().sort((a,b)=>Math.abs(b.bd.r4)-Math.abs(a.bd.r4));
+ if(TAB==='tat_ca'&&LOC==='moi'&&SX==='mac')rs=rs.slice().sort((a,b)=>b.ny-a.ny);
  if(TAB==='tat_ca'&&LOC==='dh'&&SX==='mac')rs=rs.slice().sort((a,b)=>(b.dh.so-a.dh.so)||(b.pct24-a.pct24));
  if(TAB!=='tin'&&sx!=='mac'){const f=sx==='t7'?(r=>r.r7==null?-1e9:r.r7):(r=>+r.pct24||0);rs=rs.slice().sort(sx==='tang'?(a,b)=>f(a)-f(b):(a,b)=>f(b)-f(a));}
  $('#list').innerHTML=rs.length?rs.slice(0,300).map(r=>`<div class="row ${r.sym===SYM?'on':''}" data-s="${r.sym}"><span class="s">${esc(r.sym.replace(/USDT$/,''))}<small>/USDT</small></span>
-  <span class="r num">${fx(r.gia)}</span><span class="r"><span class="chg num ${r.pct24>=0?'up':'dn'}">${r.pct24>=0?'+':''}${(+r.pct24).toFixed(2)}%</span></span><span class="m">${TAB==='tin'?'':BDB(BDM[r.sym])+DHB(DHM[r.sym])}${ngoai?'<span class="mu">(không có trong danh sách này) </span>'+tcRow(r):metric(TAB,r)}</span></div>`).join('')
+  <span class="r num">${fx(r.gia)}</span><span class="r"><span class="chg num ${r.pct24>=0?'up':'dn'}">${r.pct24>=0?'+':''}${(+r.pct24).toFixed(2)}%</span></span><span class="m">${TAB==='tin'?'':BDB(BDM[r.sym])+DHB(DHM[r.sym])}${TAB==='tat_ca'&&LOC==='moi'&&r.ny?'<span class="mu">🆕 niêm yết '+nyTxt(r.ny)+' trước · </span>':''}${ngoai?'<span class="mu">(không có trong danh sách này) </span>'+tcRow(r):metric(TAB,r)}</span></div>`).join('')
   :`<div class="empty">${TAB==='tin'?'Chưa có tin niêm yết / hủy niêm yết nào trong 3 ngày qua với coin có hợp đồng vĩnh cửu.<br><small>'+esc((D.tin&&D.tin.msg)||'')+'</small>':D.chua_co?'⏳ Đang tải dữ liệu lần đầu (khoảng 2–3 phút)…':'Hiện không có coin nào trong danh sách này.'}</div>`;}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;ls.set('tab',TAB);renderList();};
 $('#q').oninput=renderList;
