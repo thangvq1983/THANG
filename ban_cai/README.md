@@ -1,13 +1,18 @@
-# Coin Nóng 3.5.0 – kết quả THẬT của tín hiệu, mặc định tín hiệu ⭐ (Windows + Android)
+# Coin Nóng 3.5.1 – tự cập nhật coin mới, kết quả THẬT của tín hiệu (Windows + Android)
 
-- **CoinNong_Setup_3.5.0.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_3.5.0.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
-- **CoinNong_Portable_3.5.0.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
-- **CoinNong_3.5.0.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_3.5.0.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
+- **CoinNong_Setup_3.5.1.exe**: bộ cài Windows. Tải tại https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_Setup_3.5.1.exe, rồi bấm đúp để cài. Nếu Windows cảnh báo: **More info → Run anyway**. Cài đè lên bản cũ được, cài đặt cũ vẫn giữ nguyên.
+- **CoinNong_Portable_3.5.1.zip**: bản không cần cài. Giải nén ra rồi chạy `Mo Coin Nong.bat`.
+- **CoinNong_3.5.1.apk**: bản Android (Redmi, Xiaomi, Samsung…, Android 7 trở lên), đủ các chỉ số như bản máy tính. Trên điện thoại mở https://github.com/thangvq1983/THANG/raw/ban-cai/ban_cai/CoinNong_3.5.1.apk để tải, rồi mở file vừa tải để cài (cài đè bản cũ được).
   - Máy hỏi thì cho phép **cài ứng dụng không rõ nguồn gốc**. Play Protect cảnh báo thì bấm **Thêm chi tiết → Vẫn cài đặt**.
   - **Mặc định cập nhật thủ công:** chỉ tải dữ liệu khi mở ứng dụng và khi bấm nút **🔄**. Ứng dụng không chạy ẩn và không giữ máy thức, nên không hao pin. Mỗi lần cập nhật thường tốn khoảng 1–3 MB; riêng lần đầu khoảng 20 MB. Bấm **Quay lại** là thoát hẳn.
   - Tín hiệu SHORT chỉ đúng trong 1–2 giờ. Muốn được báo kịp: vào **Cài đặt → 📱 Điện thoại → Chạy nền để báo tin**. Chế độ này tốn pin và khoảng 10–15 MB mỗi giờ.
 
-**Mới trong 3.5.0: 📒 Kết quả THẬT của các tín hiệu.**
+**Mới trong 3.5.1: 🆕 cập nhật coin mới.**
+- Danh sách coin tự cập nhật mỗi giờ từ Binance: coin mới niêm yết tự có mặt, không cần cài lại.
+- Toàn thị trường có bộ lọc "🆕 Mới niêm yết (60 ngày)" (coin mới nhất lên đầu) kèm danh sách coin sắp niêm yết.
+- Bỏ hợp đồng chỉ số và cổ phiếu/hàng hóa TradFi; coin tên chữ Hán mở được ở mọi màn hình.
+
+**Từ 3.5.0: 📒 Kết quả THẬT của các tín hiệu.**
 - Phần mềm tự ghi lại mọi tín hiệu VÀO NGAY đã báo và tự chấm thắng/thua theo giá thật trên Binance (nến 15 phút, đã trừ phí).
 - Tab Bảng lệnh có khung "Kết quả THẬT": tỷ lệ thắng, lãi trung bình mỗi lệnh, tổng lãi theo từng loại tín hiệu và riêng tín hiệu ⭐, cùng 30 lệnh gần nhất. Có trên cả máy tính và điện thoại.
 - Mặc định chỉ báo tín hiệu SHORT ⭐ mạnh (tỷ lệ thắng kiểm chứng cao nhất, ~68%). Muốn nhận mọi tín hiệu thì tắt trong Cài đặt.
@@ -135,9 +140,9 @@ Bản 2.1.0 đã có:
 Phần mềm chỉ đọc dữ liệu công khai. Không cần API key và **không đặt lệnh**.
 
 sha256:
-- `CoinNong_Setup_3.5.0.exe`: `33cc5db88d5f042b2112ef9591ac12bb37844b9fb1f3890dbe57bdf9e0467244`
-- `CoinNong_Portable_3.5.0.zip`: `bcfaab5e0abd30e5a30d086dad3193a00a8510a93ebf59d4251f0659796df2fe`
-- `CoinNong_3.5.0.apk`: `7d878d8eaf7713fa589d72e043019067bb0732616e9ccd8bc3d428b4b33a5b74`
+- `CoinNong_Setup_3.5.1.exe`: `b64cc30ce41451673c65ab6dfe36bea4eddbb98915b92fe70b6089b07dbf3e86`
+- `CoinNong_Portable_3.5.1.zip`: `84e4c5c4d318ae2916fd5be6f9907c3543b6c7985a12d3adb3e4157143f16540`
+- `CoinNong_3.5.1.apk`: `cdf98671fb1bb71a5ef1646dd6f8a2f020043b9fe6dd102200f29e3f07ccce42`
 
 Đây là công cụ tham khảo, không phải khuyến nghị đầu tư.
 
